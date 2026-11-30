@@ -264,5 +264,13 @@
  "Beleg in {0}, Umrechnung nicht möglich, Werte nicht in {2}! Original: {1}": "Irċevuta f'{0}, il-konverżjoni mhix possibbli, il-valuri MHUMIEX f'{2}! Oriġinali: {1}",
  "Liter": "Litri",
  "Gallonen": "Galuni",
- "Einheiten: national oder SI (zum Wechseln klicken)": "Unitajiet: nazzjonali jew SI (ikklikkja biex tibdel)"
+ "Einheiten: national oder SI (zum Wechseln klicken)": "Unitajiet: nazzjonali jew SI (ikklikkja biex tibdel)",
+ "Ladung während einer Datenlücke des Autos: Ort und Menge geschätzt": "Iċċarġjar matul waqfa fid-dejta tal-karozza: post u kwantità stmati",
+ "{0}/100 {1} (12 Monate)": "{0}/100 {1} (12-il xahar)",
+ "Importiert, Werte im alten Ladebuch unplausibel": "Importat, valuri mhux plawsibbli fil-logg l-antik tal-iċċarġjar",
+ "Diagramm": "Grafika",
+ "keins": "xejn",
+ "Statistik": "Statistika",
+ "Netz": "Grilja",
+ "Klick: Zahlen an/aus": "Ikklikkja: numri mixgħul/mitfi"
 }

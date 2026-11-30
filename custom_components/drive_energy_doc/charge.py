@@ -103,3 +103,53 @@ def avg_power_kw(qty_kwh: float | None, start_ts: float | None, end_ts: float | 
     if minutes < MIN_AVG_MINUTES:
         return None
     return qty_kwh / (minutes / 60)
+
+
+def merge(a: dict, b: dict) -> dict:
+    """Zwei Einträge derselben Ladung zu einem zusammenführen (z. B. Ladeziel erreicht und danach erhöht, Ladung dazwischen abgeschlossen).
+
+    ``a`` ist der frühere Eintrag; Mengen, Beträge und Energie werden addiert, Leistungen und Solaranteil nach Menge gewichtet,
+    Beginn und Ladestand „von“ kommen vom früheren, Ende und Ladestand „bis“ vom späteren Eintrag."""
+    if b["ts"] < a["ts"]:
+        a, b = b, a
+    out = dict(b)
+    out.update({k: v for k, v in a.items() if v not in (None, "", [], {})})
+
+    def add(k):
+        x, y = a.get(k), b.get(k)
+        return round(x + y, 3) if (x is not None and y is not None) else (x if y is None else y)
+
+    def wavg(k):
+        pairs = [(e.get(k), e.get("quantity") or 0) for e in (a, b) if e.get(k) is not None]
+        w = sum(q for _, q in pairs)
+        return round(sum(v * q for v, q in pairs) / w, 1) if pairs and w else (pairs[0][0] if pairs else None)
+
+    out["id"] = a["id"]
+    out["ts_start"] = min(a.get("ts_start", a["ts"]), b.get("ts_start", b["ts"]))
+    out["ts"] = b["ts"]
+    out["level_from"] = a.get("level_from") if a.get("level_from") is not None else b.get("level_from")
+    out["level_to"] = b.get("level_to") if b.get("level_to") is not None else a.get("level_to")
+    for k in ("quantity", "est_quantity", "wb_kwh", "gap_kwh"):
+        out[k] = add(k)
+    t = add("total")
+    out["total"] = round(t, 2) if t is not None else None
+    if out.get("quantity") and out.get("total"):
+        out["unit_price"] = round(out["total"] / out["quantity"], 4)
+    for k in ("avg_kw", "solar_pct"):
+        out[k] = wavg(k)
+    if out.get("solar_pct") is not None:
+        out["solar_pct"] = round(out["solar_pct"])
+    for k in ("peak_kw", "charge_kw"):
+        vals = [e.get(k) for e in (a, b) if e.get(k) is not None]
+        out[k] = max(vals) if vals else None
+    if "dc" in (a.get("charge_type"), b.get("charge_type")):
+        src = a if a.get("charge_type") == "dc" else b
+        out["charge_type"], out["charge_src"] = "dc", src.get("charge_src")
+    out["photos"] = list(a.get("photos") or []) + [p for p in (b.get("photos") or []) if p not in (a.get("photos") or [])]
+    out["receipt"] = bool(a.get("receipt") or b.get("receipt"))
+    notes = [n for n in (a.get("note"), b.get("note")) if n]
+    out["note"] = " / ".join(dict.fromkeys(notes))
+    out["curve"] = bool(a.get("curve") or b.get("curve"))
+    for k in ("ack", "consumption", "cons_km", "warn", "photo_urls", "est_factor"):
+        out.pop(k, None)   # Warnungen (z. B. „doppelt“) und Verbrauch werden neu berechnet
+    return {k: v for k, v in out.items() if v is not None or k in ("total", "unit_price", "quantity", "odometer", "station", "address", "station_id", "lat", "lon", "price_source")}

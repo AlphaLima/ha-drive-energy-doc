@@ -185,3 +185,16 @@ def test_finish_now():
     done = d.finish_now()
     assert done and done["level"] == 88 and d.pending is None
     assert d.finish_now() is None
+
+def test_charge_in_data_gap():
+    # Backend liefert stundenlang nichts, dann auf einmal: 31 km gefahren und Akku 32 -> 40 % (unterwegs geladen)
+    d = det.FuelDetector(settle_seconds=60, require_distance=False, reject_moving=True)
+    d.on_level(32, 0, FAR, 42399)
+    assert d.on_level(40, 18000, FAR, 42430) == "valid"
+    p = d.pending
+    assert p.extras["gap_km"] == 31 and p.lat is None   # veraltete Position wird nicht übernommen
+    # normale Ladung im Stand: keine Lücke
+    d2 = det.FuelDetector(settle_seconds=60, require_distance=False, reject_moving=True)
+    d2.on_level(32, 0, HOME, 42430)
+    d2.on_level(40, 600, HOME, 42430)
+    assert "gap_km" not in d2.pending.extras and d2.pending.lat == HOME[0]

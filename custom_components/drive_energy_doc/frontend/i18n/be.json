@@ -264,5 +264,13 @@
  "Beleg in {0}, Umrechnung nicht möglich, Werte nicht in {2}! Original: {1}": "Чэк у {0}, канвертацыя немагчымая, значэнні НЕ ў {2}! Арыгінал: {1}",
  "Liter": "Літры",
  "Gallonen": "Галоны",
- "Einheiten: national oder SI (zum Wechseln klicken)": "Адзінкі: нацыянальныя або SI (націсніце, каб пераключыць)"
+ "Einheiten: national oder SI (zum Wechseln klicken)": "Адзінкі: нацыянальныя або SI (націсніце, каб пераключыць)",
+ "Ladung während einer Datenlücke des Autos: Ort und Menge geschätzt": "Зарадка падчас разрыву даных аўтамабіля: месца і колькасць ацэненыя",
+ "{0}/100 {1} (12 Monate)": "{0}/100 {1} (12 месяцаў)",
+ "Importiert, Werte im alten Ladebuch unplausibel": "Імпартавана, значэнні ў старым журнале зарадкі непраўдападобныя",
+ "Diagramm": "Дыяграма",
+ "keins": "няма",
+ "Statistik": "Статыстыка",
+ "Netz": "Сетка",
+ "Klick: Zahlen an/aus": "Пстрычка: лічбы ўкл./выкл."
 }

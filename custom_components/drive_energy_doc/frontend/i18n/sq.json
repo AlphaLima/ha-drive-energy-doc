@@ -264,5 +264,13 @@
  "Beleg in {0}, Umrechnung nicht möglich, Werte nicht in {2}! Original: {1}": "Faturë në {0}, konvertimi nuk është i mundur, vlerat NUK janë në {2}! Origjinali: {1}",
  "Liter": "Litra",
  "Gallonen": "Galona",
- "Einheiten: national oder SI (zum Wechseln klicken)": "Njësitë: kombëtare ose SI (klikoni për të ndërruar)"
+ "Einheiten: national oder SI (zum Wechseln klicken)": "Njësitë: kombëtare ose SI (klikoni për të ndërruar)",
+ "Ladung während einer Datenlücke des Autos: Ort und Menge geschätzt": "Karikim gjatë një ndërprerjeje të të dhënave të makinës: vendi dhe sasia të vlerësuara",
+ "{0}/100 {1} (12 Monate)": "{0}/100 {1} (12 muaj)",
+ "Importiert, Werte im alten Ladebuch unplausibel": "U importua, vlerat në regjistrin e vjetër të karikimit janë të pabesueshme",
+ "Diagramm": "Grafik",
+ "keins": "asnjë",
+ "Statistik": "Statistika",
+ "Netz": "Rrjeti",
+ "Klick: Zahlen an/aus": "Kliko: numrat ndez/fik"
 }

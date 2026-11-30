@@ -264,5 +264,13 @@
  "Beleg in {0}, Umrechnung nicht möglich, Werte nicht in {2}! Original: {1}": "Scontrino in {0}, conversione impossibile, i valori NON sono in {2}! Originale: {1}",
  "Liter": "Litri",
  "Gallonen": "Galloni",
- "Einheiten: national oder SI (zum Wechseln klicken)": "Unità: nazionali o SI (clic per cambiare)"
+ "Einheiten: national oder SI (zum Wechseln klicken)": "Unità: nazionali o SI (clic per cambiare)",
+ "Ladung während einer Datenlücke des Autos: Ort und Menge geschätzt": "Ricarica durante un'interruzione dei dati dell'auto: luogo e quantità stimati",
+ "{0}/100 {1} (12 Monate)": "{0}/100 {1} (12 mesi)",
+ "Importiert, Werte im alten Ladebuch unplausibel": "Importato, valori poco plausibili nel vecchio registro di ricarica",
+ "Diagramm": "Grafico",
+ "keins": "nessuno",
+ "Statistik": "Statistiche",
+ "Netz": "Rete",
+ "Klick: Zahlen an/aus": "Clic: numeri sì/no"
 }

@@ -264,5 +264,13 @@
  "Beleg in {0}, Umrechnung nicht möglich, Werte nicht in {2}! Original: {1}": "Admháil i {0}, ní féidir tiontú, NÍL na luachanna i {2}! Bunaidh: {1}",
  "Liter": "Lítir",
  "Gallonen": "Galúin",
- "Einheiten: national oder SI (zum Wechseln klicken)": "Aonaid: náisiúnta nó SI (cliceáil chun athrú)"
+ "Einheiten: national oder SI (zum Wechseln klicken)": "Aonaid: náisiúnta nó SI (cliceáil chun athrú)",
+ "Ladung während einer Datenlücke des Autos: Ort und Menge geschätzt": "Luchtú le linn bearna sonraí an chairr: suíomh agus méid measta",
+ "{0}/100 {1} (12 Monate)": "{0}/100 {1} (12 mhí)",
+ "Importiert, Werte im alten Ladebuch unplausibel": "Iompórtáilte, luachanna dochreidte sa sean-loga luchtaithe",
+ "Diagramm": "Cairt",
+ "keins": "dada",
+ "Statistik": "Staitisticí",
+ "Netz": "Greille",
+ "Klick: Zahlen an/aus": "Cliceáil: uimhreacha ar/as"
 }

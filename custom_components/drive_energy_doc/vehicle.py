@@ -720,6 +720,20 @@ class Vehicle:
         await self._finish(done, det is self.detector_el)
         return True
 
+    def _soc_cap(self) -> dict[str, float]:
+        """Akkugröße je Energieart für die Verbrauchsrechnung mit Akku-Bilanz (Elektroauto: alle Einträge, Plug-in-Hybrid: nur Strom)."""
+        if self.electric and self.capacity:
+            return {"fuel": self.capacity}   # beim reinen Elektroauto tragen die Einträge keine Energieart
+        if self.phev and self.capacity_el:
+            return {"electric": self.capacity_el}
+        return {}
+
+    def _avg_cons_el(self) -> float:
+        """Ø Stromverbrauch kWh/100 km der letzten fünf Ladungen, sonst 20."""
+        es = stats.add_consumption(self.data["entries"], soc_capacity=self._soc_cap())
+        c = [e["consumption"] for e in es if e.get("consumption") and e.get("kind") != "extra" and (self.electric or stats.energy_of(e) == "electric")][-5:]
+        return sum(c) / len(c) if c else 20.0
+
     def _live_ctype(self, ex: dict) -> str | None:
         """Ladeart der laufenden Ladung aus der Ladeart-Entität des Autos: der während der Ladung gemerkte Wert (DC gewinnt), sonst der aktuelle Zustand."""
         if ex.get("ctype"):
@@ -835,6 +849,11 @@ class Vehicle:
         cap = self.capacity_el if el else self.capacity   # Plug-in-Hybrid: Akku (kWh) oder Tank (l)
         est = round(pct / 100 * cap, 2) if cap else None   # Schätzung: Zuwachs mal Kapazität; sie bleibt am Eintrag, auch wenn ein Beleg die Menge ersetzt
         kind = "electric" if (el or self.electric) else "fuel"
+        gap_km = ex.get("gap_km") if kind == "electric" else None
+        gap_kwh = None
+        if gap_km and est:   # Ladung in einer Datenlücke: die Fahrt seit der letzten Meldung hat einen Teil der Ladung schon wieder verbraucht
+            gap_kwh = round(gap_km * self._avg_cons_el() / 100, 2)
+            est = round(est + gap_kwh, 2)
         ctype = csrc = ckw = None
         if kind == "electric":
             ctype, csrc, ckw = charge.classify(ex.get("ctype"), ex.get("peak_w"), charge.avg_power_kw(est, done.get("start_ts"), done.get("last_increase_ts"), pct), self._ac_max())
@@ -870,6 +889,8 @@ class Vehicle:
         }
         if el:
             entry["energy"] = "electric"
+        if gap_km:
+            entry["gap_km"], entry["gap_kwh"] = gap_km, gap_kwh   # Ort und Menge geschätzt (Warnung in der Liste)
         if est:
             entry["est_quantity"] = est
         if est and fac:
@@ -2010,6 +2031,67 @@ class Vehicle:
         self._notify_entities()
         return True
 
+    IMPORT_KEYS = ("ts", "ts_start", "odometer", "level_from", "level_to", "quantity", "unit_price", "total", "note", "wb_kwh", "est_quantity",
+                   "avg_kw", "peak_kw", "solar_pct", "charge_type", "price_source", "quantity_source", "energy", "lat", "lon", "station", "address", "import_key", "import_warn")
+
+    def import_entries(self, items: list[dict], update: bool = False) -> dict:
+        """Einträge aus einem anderen Tank- oder Ladebuch übernehmen (z. B. altes Node-RED-Ladebuch). Schon importierte (gleicher ``import_key``) werden
+        übersprungen, mit ``update`` stattdessen mit den mitgegebenen Werten aktualisiert (Import korrigieren, Fotos und Bestätigungen bleiben)."""
+        have = {e.get("import_key"): e for e in self.data["entries"] if e.get("import_key")}
+        added = skipped = updated = 0
+        for it in items:
+            old = have.get(it.get("import_key")) if isinstance(it, dict) and it.get("import_key") else None
+            if old is not None and update:
+                for k in self.IMPORT_KEYS:
+                    if k in ("ts", "ts_start", "import_key"):
+                        continue
+                    if it.get(k) not in (None, ""):
+                        old[k] = it[k]
+                    elif k in it and k in old:   # nur mitgeschickte Felder ändern, leer = entfernen
+                        old.pop(k)
+                updated += 1
+                continue
+            if not isinstance(it, dict) or not it.get("ts") or old is not None:
+                skipped += 1
+                continue
+            e = {k: it[k] for k in self.IMPORT_KEYS if it.get(k) not in (None, "")}
+            e.update(id=uuid.uuid4().hex[:12], ts=float(it["ts"]), ts_start=float(it.get("ts_start") or it["ts"]), photos=[], receipt=False, note=str(it.get("note") or ""))
+            e.setdefault("quantity_source", "import")
+            e.setdefault("price_source", "import")
+            if e.get("odometer") is not None:
+                e["odometer_source"] = "import"
+            if e.get("charge_type"):
+                e["charge_src"] = "import"
+            self.data["entries"].append(e)
+            have[e.get("import_key")] = e
+            added += 1
+        self.data["entries"].sort(key=lambda x: x["ts"])
+        self._save()
+        self._notify_entities()
+        return {"added": added, "skipped": skipped, "updated": updated}
+
+    async def merge_entries(self, entry_id: str, other_id: str) -> bool:
+        """Zwei Einträge derselben Ladung zusammenführen; die Ladekurven werden aneinandergehängt, der spätere Eintrag entfällt."""
+        a, b = self.get_entry(entry_id), self.get_entry(other_id)
+        if not a or not b or a is b or "extra" in (a.get("kind"), b.get("kind")):
+            return False
+        if b["ts"] < a["ts"]:
+            a, b = b, a
+        merged = charge.merge(a, b)
+        pa, pb = self.curve_dir / f"{a['id']}.json", self.curve_dir / f"{b['id']}.json"
+        pts = curve.restore(await self.hass.async_add_executor_job(curve.read, pa)) + curve.restore(await self.hass.async_add_executor_job(curve.read, pb))
+        if pts:
+            pts.sort(key=lambda p: p[0])
+            await self.hass.async_add_executor_job(curve.write, pa, pts)
+            merged["curve"] = True
+        await self.hass.async_add_executor_job(lambda: pb.unlink(missing_ok=True))
+        i = self.data["entries"].index(a)
+        self.data["entries"][i] = merged
+        self.data["entries"].remove(b)
+        self._save()
+        self._notify_entities()
+        return True
+
     async def delete_photo(self, entry_id: str, name: str) -> bool:
         """Einen einzelnen Beleg bzw. ein Zusatzfoto löschen. Ohne Foto gilt der Eintrag wieder als „Beleg fehlt“."""
         e = self.get_entry(entry_id)
@@ -2026,7 +2108,7 @@ class Vehicle:
     # ---------------------------------------------------------------- Auswertung
     def entries_with_stats(self) -> list[dict]:
         """Einträge mit Verbrauch je 100 km (Voll-zu-Voll, ab 30 % Zuwachs gilt eine Betankung als voll, siehe stats.py)."""
-        es = stats.add_consumption(self.data["entries"])
+        es = stats.add_consumption(self.data["entries"], soc_capacity=self._soc_cap())
         flags = stats.plausibility(es, self.capacity, self.capacity_el, self.phev, self.electric)
         for e in es:
             ack = e.get("ack") or {}   # quittierte Warnungen: nur ausgeblendet, solange der Hinweis genau derselbe ist (ändert sich ein Wert, erscheint er wieder)
@@ -2042,7 +2124,7 @@ class Vehicle:
         e = self.get_entry(entry_id)
         if e is None:
             return False
-        es = stats.add_consumption(self.data["entries"])
+        es = stats.add_consumption(self.data["entries"], soc_capacity=self._soc_cap())
         raw = stats.plausibility(es, self.capacity, self.capacity_el, self.phev, self.electric).get(entry_id) or {}
         if col not in raw:
             return False
@@ -2066,6 +2148,8 @@ class Vehicle:
             "avg_consumption": round(sum(cons) / len(cons), 2) if cons else None,
             "avg_consumption_electric": round(sum(cons_el) / len(cons_el), 2) if cons_el else None,
             "cost_12m": round(sum(e.get("total") or 0 for e in es if e["ts"] >= year_ago), 2),
+            "cost_100km_12m": stats.cost_per_100km(es, year_ago),
+            "adblue_100km": stats.adblue_per_100km(es) if self.energy == "diesel" else None,
             "count": len(es),
             "correction": self.correction(),
             "live": self.live(),

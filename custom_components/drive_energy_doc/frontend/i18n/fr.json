@@ -264,5 +264,13 @@
  "Beleg in {0}, Umrechnung nicht möglich, Werte nicht in {2}! Original: {1}": "Ticket en {0}, conversion impossible, valeurs pas en {2} ! Original : {1}",
  "Liter": "Litres",
  "Gallonen": "Gallons",
- "Einheiten: national oder SI (zum Wechseln klicken)": "Unités : nationales ou SI (cliquer pour changer)"
+ "Einheiten: national oder SI (zum Wechseln klicken)": "Unités : nationales ou SI (cliquer pour changer)",
+ "Ladung während einer Datenlücke des Autos: Ort und Menge geschätzt": "Recharge pendant une interruption des données du véhicule : lieu et quantité estimés",
+ "{0}/100 {1} (12 Monate)": "{0}/100 {1} (12 mois)",
+ "Importiert, Werte im alten Ladebuch unplausibel": "Importé, valeurs peu plausibles dans l'ancien journal de recharge",
+ "Diagramm": "Graphique",
+ "keins": "aucun",
+ "Statistik": "Statistiques",
+ "Netz": "Réseau",
+ "Klick: Zahlen an/aus": "Clic : chiffres oui/non"
 }

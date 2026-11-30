@@ -264,5 +264,13 @@
  "Beleg in {0}, Umrechnung nicht möglich, Werte nicht in {2}! Original: {1}": "Čeks valūtā {0}, konvertēšana nav iespējama, vērtības NAV valūtā {2}! Oriģināls: {1}",
  "Liter": "Litri",
  "Gallonen": "Galoni",
- "Einheiten: national oder SI (zum Wechseln klicken)": "Mērvienības: nacionālās vai SI (noklikšķiniet, lai pārslēgtu)"
+ "Einheiten: national oder SI (zum Wechseln klicken)": "Mērvienības: nacionālās vai SI (noklikšķiniet, lai pārslēgtu)",
+ "Ladung während einer Datenlücke des Autos: Ort und Menge geschätzt": "Uzlāde automašīnas datu pārtraukuma laikā: vieta un daudzums aprēķināti aptuveni",
+ "{0}/100 {1} (12 Monate)": "{0}/100 {1} (12 mēneši)",
+ "Importiert, Werte im alten Ladebuch unplausibel": "Importēts, vecajā uzlādes žurnālā vērtības nav ticamas",
+ "Diagramm": "Diagramma",
+ "keins": "nav",
+ "Statistik": "Statistika",
+ "Netz": "Tīkls",
+ "Klick: Zahlen an/aus": "Klikšķis: skaitļi ieslēgt/izslēgt"
 }

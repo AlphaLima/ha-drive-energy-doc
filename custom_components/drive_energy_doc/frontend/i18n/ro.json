@@ -264,5 +264,13 @@
  "Beleg in {0}, Umrechnung nicht möglich, Werte nicht in {2}! Original: {1}": "Bon în {0}, conversie imposibilă, valorile NU sunt în {2}! Original: {1}",
  "Liter": "Litri",
  "Gallonen": "Galoane",
- "Einheiten: national oder SI (zum Wechseln klicken)": "Unități: naționale sau SI (clic pentru comutare)"
+ "Einheiten: national oder SI (zum Wechseln klicken)": "Unități: naționale sau SI (clic pentru comutare)",
+ "Ladung während einer Datenlücke des Autos: Ort und Menge geschätzt": "Încărcare în timpul unei întreruperi a datelor mașinii: locul și cantitatea estimate",
+ "{0}/100 {1} (12 Monate)": "{0}/100 {1} (12 luni)",
+ "Importiert, Werte im alten Ladebuch unplausibel": "Importat, valori neplauzibile în vechiul jurnal de încărcare",
+ "Diagramm": "Grafic",
+ "keins": "niciunul",
+ "Statistik": "Statistici",
+ "Netz": "Rețea",
+ "Klick: Zahlen an/aus": "Clic: numere da/nu"
 }

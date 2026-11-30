@@ -264,5 +264,13 @@
  "Beleg in {0}, Umrechnung nicht möglich, Werte nicht in {2}! Original: {1}": "Kvitas {0}, konvertuoti neįmanoma, reikšmės NE {2}! Originalas: {1}",
  "Liter": "Litrai",
  "Gallonen": "Galonai",
- "Einheiten: national oder SI (zum Wechseln klicken)": "Vienetai: nacionaliniai arba SI (spustelėkite, kad perjungtumėte)"
+ "Einheiten: national oder SI (zum Wechseln klicken)": "Vienetai: nacionaliniai arba SI (spustelėkite, kad perjungtumėte)",
+ "Ladung während einer Datenlücke des Autos: Ort und Menge geschätzt": "Įkrovimas automobilio duomenų spragos metu: vieta ir kiekis įvertinti",
+ "{0}/100 {1} (12 Monate)": "{0}/100 {1} (12 mėn.)",
+ "Importiert, Werte im alten Ladebuch unplausibel": "Importuota, senajame įkrovimo žurnale reikšmės neįtikėtinos",
+ "Diagramm": "Diagrama",
+ "keins": "nėra",
+ "Statistik": "Statistika",
+ "Netz": "Tinklas",
+ "Klick: Zahlen an/aus": "Spustelėkite: skaičiai įj./išj."
 }

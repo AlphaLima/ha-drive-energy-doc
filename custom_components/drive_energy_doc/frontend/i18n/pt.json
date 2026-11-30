@@ -264,5 +264,13 @@
  "Beleg in {0}, Umrechnung nicht möglich, Werte nicht in {2}! Original: {1}": "Talão em {0}, conversão impossível, os valores NÃO estão em {2}! Original: {1}",
  "Liter": "Litros",
  "Gallonen": "Galões",
- "Einheiten: national oder SI (zum Wechseln klicken)": "Unidades: nacionais ou SI (clique para alternar)"
+ "Einheiten: national oder SI (zum Wechseln klicken)": "Unidades: nacionais ou SI (clique para alternar)",
+ "Ladung während einer Datenlücke des Autos: Ort und Menge geschätzt": "Carregamento durante uma falha de dados do carro: local e quantidade estimados",
+ "{0}/100 {1} (12 Monate)": "{0}/100 {1} (12 meses)",
+ "Importiert, Werte im alten Ladebuch unplausibel": "Importado, valores pouco plausíveis no registo de carregamento antigo",
+ "Diagramm": "Gráfico",
+ "keins": "nenhum",
+ "Statistik": "Estatísticas",
+ "Netz": "Rede",
+ "Klick: Zahlen an/aus": "Clique: números sim/não"
 }

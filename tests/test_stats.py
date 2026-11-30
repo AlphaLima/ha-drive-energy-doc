@@ -210,3 +210,37 @@ def test_check_consumption():
 
 test_check_consumption()
 print('ok test_check_consumption')
+
+def test_cost_and_adblue_per_100km():
+    es = [
+        {"id": "1", "ts": 100, "odometer": 10000, "total": 80.0, "quantity": 50},
+        {"id": "x", "ts": 150, "kind": "extra", "item": "AdBlue", "quantity": 10, "total": 9.0},
+        {"id": "2", "ts": 200, "odometer": 10800, "total": 70.0, "quantity": 45},
+        {"id": "3", "ts": 300, "odometer": 11000, "total": 21.0, "quantity": 14},
+    ]
+    # erster Eintrag zählt nicht (seine Menge wurde vorher verfahren): (9 + 70 + 21) € / 1000 km
+    assert st.cost_per_100km(es, 0) == 10.0
+    assert st.adblue_per_100km(es) == 1.0
+    assert st.cost_per_100km(es, 250) is None   # nur ein Eintrag mit km im Zeitraum
+    assert st.adblue_per_100km(es[:2]) is None
+
+def test_soc_balance_consumption():
+    # Elektroauto, Ladeziele wechseln: 60 % -> fährt 80 km -> lädt 3,7 kWh auf 60 % und später 14,2 kWh auf 40 % (unterwegs, Datenlücke)
+    es = [
+        {"id": "a", "ts": 1, "odometer": 1000, "level_from": 16, "level_to": 60, "quantity": 21.7},
+        {"id": "b", "ts": 2, "odometer": 1002, "level_from": 54, "level_to": 60, "quantity": 3.7},   # nur 2 km: Anker bleibt
+        {"id": "c", "ts": 3, "odometer": 1080, "level_from": 32, "level_to": 40, "quantity": 14.2},
+        {"id": "d", "ts": 4, "odometer": 1200, "level_from": 20, "level_to": 50, "quantity": 9.9, "import_warn": "x"},   # fragwürdig: Bilanz neu
+        {"id": "e", "ts": 5, "odometer": 1300, "level_from": 30, "level_to": 50, "quantity": 10.0},
+    ]
+    out = {e["id"]: e for e in st.add_consumption(es, soc_capacity={"fuel": 48.0})}
+    # (3,7 + 14,2 + (60 - 40) % * 48) / 80 km
+    assert out["c"]["consumption"] == round((3.7 + 14.2 + 9.6) / 80 * 100, 2) and out["c"]["cons_km"] == 80
+    assert out["b"]["consumption"] is None and out["d"]["consumption"] is None and out["e"]["consumption"] is None
+
+
+def test_wallbox_not_duplicate():
+    es = [{"id": "a", "ts": 1, "odometer": 1000, "quantity": 0.3, "total": 0.02, "quantity_source": "wallbox"},
+          {"id": "b", "ts": 2, "odometer": 1000, "quantity": 0.3, "total": 0.02, "quantity_source": "wallbox"}]
+    fl = st.plausibility(st.add_consumption(es), 48.0, 0, False, True)
+    assert not any(w.get("k") == "dup" for x in fl.values() for w in x.values())

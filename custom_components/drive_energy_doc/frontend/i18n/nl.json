@@ -264,5 +264,13 @@
  "Beleg in {0}, Umrechnung nicht möglich, Werte nicht in {2}! Original: {1}": "Bon in {0}, omrekenen niet mogelijk, waarden NIET in {2}! Origineel: {1}",
  "Liter": "Liter",
  "Gallonen": "Gallons",
- "Einheiten: national oder SI (zum Wechseln klicken)": "Eenheden: nationaal of SI (klik om te wisselen)"
+ "Einheiten: national oder SI (zum Wechseln klicken)": "Eenheden: nationaal of SI (klik om te wisselen)",
+ "Ladung während einer Datenlücke des Autos: Ort und Menge geschätzt": "Laden tijdens een datagat van de auto: locatie en hoeveelheid geschat",
+ "{0}/100 {1} (12 Monate)": "{0}/100 {1} (12 maanden)",
+ "Importiert, Werte im alten Ladebuch unplausibel": "Geïmporteerd, waarden in het oude laadlogboek onwaarschijnlijk",
+ "Diagramm": "Grafiek",
+ "keins": "geen",
+ "Statistik": "Statistieken",
+ "Netz": "Net",
+ "Klick: Zahlen an/aus": "Klik: getallen aan/uit"
 }

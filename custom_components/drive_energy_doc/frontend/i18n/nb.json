@@ -264,5 +264,13 @@
  "Beleg in {0}, Umrechnung nicht möglich, Werte nicht in {2}! Original: {1}": "Kvittering i {0}, omregning ikke mulig, verdiene er IKKE i {2}! Original: {1}",
  "Liter": "Liter",
  "Gallonen": "Gallon",
- "Einheiten: national oder SI (zum Wechseln klicken)": "Enheter: nasjonale eller SI (klikk for å bytte)"
+ "Einheiten: national oder SI (zum Wechseln klicken)": "Enheter: nasjonale eller SI (klikk for å bytte)",
+ "Ladung während einer Datenlücke des Autos: Ort und Menge geschätzt": "Lading under et datahull fra bilen: sted og mengde anslått",
+ "{0}/100 {1} (12 Monate)": "{0}/100 {1} (12 måneder)",
+ "Importiert, Werte im alten Ladebuch unplausibel": "Importert, verdiene i den gamle ladeloggen er usannsynlige",
+ "Diagramm": "Diagram",
+ "keins": "ingen",
+ "Statistik": "Statistikk",
+ "Netz": "Nett",
+ "Klick: Zahlen an/aus": "Klikk: tall av/på"
 }

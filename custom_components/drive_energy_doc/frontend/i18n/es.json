@@ -264,5 +264,13 @@
  "Beleg in {0}, Umrechnung nicht möglich, Werte nicht in {2}! Original: {1}": "Ticket en {0}, conversión imposible, ¡los valores NO están en {2}! Original: {1}",
  "Liter": "Litros",
  "Gallonen": "Galones",
- "Einheiten: national oder SI (zum Wechseln klicken)": "Unidades: nacionales o SI (clic para cambiar)"
+ "Einheiten: national oder SI (zum Wechseln klicken)": "Unidades: nacionales o SI (clic para cambiar)",
+ "Ladung während einer Datenlücke des Autos: Ort und Menge geschätzt": "Carga durante un hueco de datos del coche: lugar y cantidad estimados",
+ "{0}/100 {1} (12 Monate)": "{0}/100 {1} (12 meses)",
+ "Importiert, Werte im alten Ladebuch unplausibel": "Importado, valores poco plausibles en el registro de carga antiguo",
+ "Diagramm": "Gráfico",
+ "keins": "ninguno",
+ "Statistik": "Estadísticas",
+ "Netz": "Red",
+ "Klick: Zahlen an/aus": "Clic: números sí/no"
 }

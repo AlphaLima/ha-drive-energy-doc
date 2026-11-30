@@ -79,3 +79,13 @@ def test_avg_power():
 for name in [n for n in dir() if n.startswith("test_")]:
     globals()[name]()
     print("ok", name)
+
+def test_merge_same_charge():
+    a = {"id": "a", "ts": 200, "ts_start": 100, "level_from": 16, "level_to": 50, "quantity": 16.8, "total": 5.37, "unit_price": 0.32, "est_quantity": 18.7, "wb_kwh": 16.8, "avg_kw": 6.9, "peak_kw": 6.5, "solar_pct": 0, "charge_type": "ac", "photos": ["x.jpg"], "note": "", "ack": {"km": "dup"}, "curve": True}
+    b = {"id": "b", "ts": 400, "ts_start": 300, "level_from": 50, "level_to": 60, "quantity": 4.85, "total": 1.55, "unit_price": 0.32, "est_quantity": 5.5, "wb_kwh": 4.85, "avg_kw": 5.2, "peak_kw": 5.0, "solar_pct": 20, "charge_type": "dc", "photos": [], "note": "Ladeziel erhöht"}
+    m = ch.merge(b, a)   # Reihenfolge egal
+    assert m["id"] == "a" and m["ts_start"] == 100 and m["ts"] == 400
+    assert m["level_from"] == 16 and m["level_to"] == 60
+    assert abs(m["quantity"] - 21.65) < 1e-9 and m["total"] == 6.92 and abs(m["est_quantity"] - 24.2) < 1e-9
+    assert m["peak_kw"] == 6.5 and m["charge_type"] == "dc" and m["photos"] == ["x.jpg"] and m["note"] == "Ladeziel erhöht"
+    assert m["solar_pct"] == 4 and "ack" not in m

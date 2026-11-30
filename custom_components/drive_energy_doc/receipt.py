@@ -559,6 +559,21 @@ def auto_box(img) -> list[int] | None:
     return [int(y0 / h * 1000), int(x0 / w * 1000), int(y1 / h * 1000), int(x1 / w * 1000)]
 
 
+def crop_rect(box: list[int] | None, w: int, h: int) -> tuple[int, int, int, int] | None:
+    """Zuschnitt in Pixeln aus einer Box 0-1000 (ymin,xmin,ymax,xmax), großzügig: nur hohe, schmale Kassenbons werden beschnitten,
+    mit reichlich Rand. Zapfsäulen-, Ladesäulen- und Tacho-Displays (breit oder quadratisch) bleiben ganz, ebenso wenn kaum etwas wegfiele."""
+    if not box or len(box) != 4:
+        return None
+    pad = 40  # 4 % Rand je Seite, die KI-Box sitzt oft knapp
+    y0, x0, y1, x1 = max(0, box[0] - pad), max(0, box[1] - pad), min(1000, box[2] + pad), min(1000, box[3] + pad)
+    bw, bh = (x1 - x0) * w / 1000, (y1 - y0) * h / 1000
+    if bw <= 0 or bh <= 0 or bh < 1.3 * bw:   # kein Kassenbon-Format: nicht zuschneiden
+        return None
+    if bw * bh > 0.85 * w * h:   # fast das ganze Bild: Zuschnitt lohnt nicht
+        return None
+    return int(x0 * w / 1000), int(y0 * h / 1000), int(x1 * w / 1000), int(y1 * h / 1000)
+
+
 def crop_and_save(image: bytes, box: list[int] | None, folder: Path, name: str, keep_original: Path | None = None) -> str:
     """Zuschneiden (Box 0-1000: ymin,xmin,ymax,xmax), als JPEG speichern, Original optional sichern. Läuft im Executor."""
     folder.mkdir(parents=True, exist_ok=True)
@@ -572,11 +587,9 @@ def crop_and_save(image: bytes, box: list[int] | None, folder: Path, name: str, 
         img = ImageOps.exif_transpose(Image.open(io.BytesIO(image))).convert("RGB")
         if not box:
             box = auto_box(img)
-        if box:
-            w, h = img.size
-            pad = 15  # etwas Rand, die KI-Box sitzt oft knapp
-            y0, x0, y1, x1 = max(0, box[0] - pad), max(0, box[1] - pad), min(1000, box[2] + pad), min(1000, box[3] + pad)
-            img = img.crop((int(x0 * w / 1000), int(y0 * h / 1000), int(x1 * w / 1000), int(y1 * h / 1000)))
+        rect = crop_rect(box, *img.size)
+        if rect:
+            img = img.crop(rect)
         img.thumbnail((1400, 1400))
         buf = io.BytesIO()
         img.save(buf, "JPEG", quality=80, optimize=True, progressive=True)

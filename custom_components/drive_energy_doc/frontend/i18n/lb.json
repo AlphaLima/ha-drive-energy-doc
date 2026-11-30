@@ -264,5 +264,13 @@
  "Beleg in {0}, Umrechnung nicht möglich, Werte nicht in {2}! Original: {1}": "Bong an {0}, Ëmrechnung net méiglech, Wäerter NET an {2}! Original: {1}",
  "Liter": "Liter",
  "Gallonen": "Gallonen",
- "Einheiten: national oder SI (zum Wechseln klicken)": "Eenheeten: national oder SI (klicken fir ze wiesselen)"
+ "Einheiten: national oder SI (zum Wechseln klicken)": "Eenheeten: national oder SI (klicken fir ze wiesselen)",
+ "Ladung während einer Datenlücke des Autos: Ort und Menge geschätzt": "Lueden während enger Datelück vum Auto: Plaz a Quantitéit geschat",
+ "{0}/100 {1} (12 Monate)": "{0}/100 {1} (12 Méint)",
+ "Importiert, Werte im alten Ladebuch unplausibel": "Importéiert, Wäerter am ale Luedbuch onplausibel",
+ "Diagramm": "Diagramm",
+ "keins": "keent",
+ "Statistik": "Statistik",
+ "Netz": "Netz",
+ "Klick: Zahlen an/aus": "Klick: Zuelen un/aus"
 }

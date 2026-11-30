@@ -264,5 +264,13 @@
  "Beleg in {0}, Umrechnung nicht möglich, Werte nicht in {2}! Original: {1}": "Doklad v {0}, prepočet nie je možný, hodnoty NIE SÚ v {2}! Originál: {1}",
  "Liter": "Litre",
  "Gallonen": "Galóny",
- "Einheiten: national oder SI (zum Wechseln klicken)": "Jednotky: národné alebo SI (kliknutím prepnete)"
+ "Einheiten: national oder SI (zum Wechseln klicken)": "Jednotky: národné alebo SI (kliknutím prepnete)",
+ "Ladung während einer Datenlücke des Autos: Ort und Menge geschätzt": "Nabíjanie počas výpadku dát auta: miesto a množstvo odhadnuté",
+ "{0}/100 {1} (12 Monate)": "{0}/100 {1} (12 mesiacov)",
+ "Importiert, Werte im alten Ladebuch unplausibel": "Importované, hodnoty v starom denníku nabíjania sú nevierohodné",
+ "Diagramm": "Graf",
+ "keins": "žiadny",
+ "Statistik": "Štatistika",
+ "Netz": "Sieť",
+ "Klick: Zahlen an/aus": "Kliknutie: čísla zap./vyp."
 }

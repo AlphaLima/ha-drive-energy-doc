@@ -264,5 +264,13 @@
  "Beleg in {0}, Umrechnung nicht möglich, Werte nicht in {2}! Original: {1}": "{0} cinsinden fiş, dönüştürme mümkün değil, değerler {2} cinsinden DEĞİL! Orijinal: {1}",
  "Liter": "Litre",
  "Gallonen": "Galon",
- "Einheiten: national oder SI (zum Wechseln klicken)": "Birimler: ulusal veya SI (değiştirmek için tıklayın)"
+ "Einheiten: national oder SI (zum Wechseln klicken)": "Birimler: ulusal veya SI (değiştirmek için tıklayın)",
+ "Ladung während einer Datenlücke des Autos: Ort und Menge geschätzt": "Aracın veri boşluğu sırasında şarj: konum ve miktar tahmini",
+ "{0}/100 {1} (12 Monate)": "{0}/100 {1} (12 ay)",
+ "Importiert, Werte im alten Ladebuch unplausibel": "İçe aktarıldı, eski şarj günlüğündeki değerler mantıksız",
+ "Diagramm": "Grafik",
+ "keins": "yok",
+ "Statistik": "İstatistikler",
+ "Netz": "Şebeke",
+ "Klick: Zahlen an/aus": "Tıkla: sayılar açık/kapalı"
 }

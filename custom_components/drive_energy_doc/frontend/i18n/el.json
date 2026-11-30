@@ -264,5 +264,13 @@
  "Beleg in {0}, Umrechnung nicht möglich, Werte nicht in {2}! Original: {1}": "Απόδειξη σε {0}, η μετατροπή δεν είναι δυνατή, οι τιμές ΔΕΝ είναι σε {2}! Αρχικό: {1}",
  "Liter": "Λίτρα",
  "Gallonen": "Γαλόνια",
- "Einheiten: national oder SI (zum Wechseln klicken)": "Μονάδες: εθνικές ή SI (κάντε κλικ για εναλλαγή)"
+ "Einheiten: national oder SI (zum Wechseln klicken)": "Μονάδες: εθνικές ή SI (κάντε κλικ για εναλλαγή)",
+ "Ladung während einer Datenlücke des Autos: Ort und Menge geschätzt": "Φόρτιση κατά τη διάρκεια κενού δεδομένων του αυτοκινήτου: τοποθεσία και ποσότητα κατ' εκτίμηση",
+ "{0}/100 {1} (12 Monate)": "{0}/100 {1} (12 μήνες)",
+ "Importiert, Werte im alten Ladebuch unplausibel": "Εισήχθη, οι τιμές στο παλιό ημερολόγιο φόρτισης δεν είναι αληθοφανείς",
+ "Diagramm": "Διάγραμμα",
+ "keins": "κανένα",
+ "Statistik": "Στατιστικά",
+ "Netz": "Δίκτυο",
+ "Klick: Zahlen an/aus": "Κλικ: αριθμοί ναι/όχι"
 }

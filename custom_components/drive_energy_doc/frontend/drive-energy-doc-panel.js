@@ -5,7 +5,7 @@ const FUEL_GRADES = { diesel: "Diesel", diesel_premium: "Diesel Premium", e10: "
 const COLS = ["nr", "date", "start", "end", "lfrom", "lto", "km", "station", "qty", "ctype", "kcar", "kwb", "pavg", "ppk", "price", "total", "cons", "sol", "loss", "receipt", "note", "act"];
 const DEF_HIDE = ["start", "end", "lfrom", "lto", "ctype", "kcar", "kwb", "pavg", "ppk"];   // Laden von / bis: vorhanden, aber zunächst ausgeblendet
 
-const VERSION = "0.1.87";
+const VERSION = "0.1.88";
 
 class DriveEnergyDocPanel extends HTMLElement {
   set hass(h) {
@@ -168,6 +168,7 @@ class DriveEnergyDocPanel extends HTMLElement {
     return unit === "kWh" ? c * 1.609344 : (c > 0 ? 100 * U.mpg_l / 1.609344 / c : null);
   }
   _dl(v) { return this._US(v).dist === "mi" ? "mi" : this.T("km"); }   // Einheit Strecke
+  _p100(v, x) { return x == null || this._US(v).dist !== "mi" ? x : x * 1.609344; }   // Wert je 100 km -> je 100 mi
   _ql(v, unit) { return unit === "l" && this._US(v).vol === "gal" ? "gal" : this.T(unit); }   // Einheit Menge
   _cl(v, unit) { return this._US(v).dist === "mi" ? (unit === "kWh" ? "kWh/100 mi" : "mpg") : `${this.T(unit)}/100 ${this.T("km")}`; }   // Einheit Verbrauch
   _kmIn(v, x) { return x == null || isNaN(x) ? x : (this._US(v).dist === "mi" ? Math.round(x * 1.609344) : x); }   // Eingabe -> km
@@ -195,7 +196,7 @@ class DriveEnergyDocPanel extends HTMLElement {
       this.attachShadow({ mode: "open" });
       // ShadowRoot kennt kein onclick: echten Listener setzen
       this.shadowRoot.addEventListener("click", ev => { if (ev.composedPath().includes(this._mb)) return; if (this._cur) this._click(ev, this._cur); });   // Menü-Button öffnet nur die Seitenleiste, nicht die Fahrzeugwahl
-      this.shadowRoot.addEventListener("change", ev => { if (ev.target && ev.target.id === "agg") { this._agg = ev.target.value; try { localStorage.setItem("deAgg", this._agg); } catch (e) { /* ignore */ } this._render(); return; } if (ev.target && ev.target.id === "flt") { this._flt = ev.target.value; this._selId = null; this._render(); } });   // Filter der Liste
+      this.shadowRoot.addEventListener("change", ev => { if (ev.target && ev.target.id === "agg") { this._agg = ev.target.value; try { localStorage.setItem("deAgg", this._agg); } catch (e) { /* ignore */ } this._render(); return; } if (ev.target && ev.target.id === "aggc") { this._aggCol = ev.target.value === "-" ? "" : ev.target.value; try { localStorage.setItem("deAggChart", this._aggCol); } catch (e) { /* ignore */ } this._sig = null; this._render(); return; } if (ev.target && ev.target.id === "flt") { this._flt = ev.target.value; this._selId = null; this._render(); } });   // Filter der Liste
       document.addEventListener("keydown", ev => { if (this.isConnected) this._keys(ev); });
       this.shadowRoot.addEventListener("pointerdown", ev => this._rsStart(ev));
       // Beleg beim Darüberfahren vergrößern (Maus/Stift; am Handy gibt es den Foto-Viewer per Tipp)
@@ -256,9 +257,11 @@ class DriveEnergyDocPanel extends HTMLElement {
     }
     this._tab = 0;
     this._hide = [];
-    this._agg = "list";
-    try { this._agg = localStorage.getItem("deAgg") || "list"; } catch (e) { /* ignore */ }
+    this._agg = "list";   // Ansicht beim Öffnen: zuletzt gewählte (Liste oder Statistik mit Zeitraum), bleibt auch beim Wechsel des Autos
+    try { this._agg = localStorage.getItem("deAgg") || "list"; this._aggLast = localStorage.getItem("deAggLast") || null; } catch (e) { /* ignore */ }
     try { this._si = localStorage.getItem("deSI") === "1"; } catch (e) { /* ignore */ }
+    try { this._aggCol = localStorage.getItem("deAggChart"); } catch (e) { /* ignore */ }   // null = Standard (Betrag), "" = kein Diagramm
+    try { this._aggSort = JSON.parse(localStorage.getItem("deAggSort") || "null"); } catch (e) { /* ignore */ }
     try { const h = localStorage.getItem("deHide"); this._hide = h ? (JSON.parse(h) || []) : [...DEF_HIDE]; } catch (e) { /* ignore */ }
     try { if (localStorage.getItem("deHideV") !== "5") { DEF_HIDE.forEach(c => { if (!this._hide.includes(c)) this._hide.push(c); }); localStorage.setItem("deHide", JSON.stringify(this._hide)); localStorage.setItem("deHideV", "5"); } } catch (e) { /* ignore */ }   // neue Spalten zunächst aus
     this._sort = null;   // Sortierung per Klick auf die Spaltenüberschrift: {c: Spalte, dir: 1 aufsteigend | -1 absteigend}
@@ -271,8 +274,10 @@ class DriveEnergyDocPanel extends HTMLElement {
     this._ori = "portrait";
     this._rcp = true;
     try { if (localStorage.getItem("deRcp") === "0") this._rcp = false; } catch (e) { /* ignore */ }
-    this._clr = true;   // Zeilenfarben: Laden grün, Tanken orange, alles andere blau
+    this._clr = true;   // Zeilenfarben wie in den Diagrammen: Laden grün, je nach Solaranteil bis gelb, Tanken rotorange, Zubehör blau
     try { if (localStorage.getItem("deClr") === "0") this._clr = false; } catch (e) { /* ignore */ }
+    this._aggLab = true;   // Zahlen in den Statistik-Säulen; Klick ins Diagramm schaltet um
+    try { if (localStorage.getItem("deAggLab") === "0") this._aggLab = false; } catch (e) { /* ignore */ }
     try { if (localStorage.getItem("deOri") === "landscape") this._ori = "landscape"; } catch (e) { /* ignore */ }
     this._render();
     this._timer = setInterval(() => {   // Rückfall, falls ein Ereignis fehlt: nur solange ein Tank- oder Ladevorgang läuft, und dann nur die laufende Zeile
@@ -346,6 +351,7 @@ class DriveEnergyDocPanel extends HTMLElement {
       const i = this._data.findIndex(x => x.id === q);
       if (i < 0) return;
       this._tab = i;
+      this._agg = "list";
       this._render();
       setTimeout(() => { if (!this._dlg && !this.shadowRoot.querySelector(".dlg, .busy")) this._pick(this._data[i], null, true); }, 300);
     } catch (e) { /* kein Link, nichts zu tun */ }
@@ -372,15 +378,21 @@ class DriveEnergyDocPanel extends HTMLElement {
       const y = x.getUTCFullYear(), w = Math.ceil(((x - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7);
       return [`${y}-${String(w).padStart(2, "0")}`, `${this.T("KW")} ${w} ${y}`];
     };
-    const blank = () => ({ n: 0, total: 0, km: 0, q: { l: 0, kWh: 0 }, qp: { l: 0, kWh: 0 }, tp: { l: 0, kWh: 0 }, cq: { l: 0, kWh: 0 }, ck: { l: 0, kWh: 0 }, wb: 0, wbEst: 0, solQ: 0, solW: 0 });
+    const blank = () => ({ n: 0, total: 0, km: 0, kc: 0, adb: 0, q: { l: 0, kWh: 0 }, qp: { l: 0, kWh: 0 }, tp: { l: 0, kWh: 0 }, cq: { l: 0, kWh: 0 }, ck: { l: 0, kWh: 0 }, wb: 0, wbEst: 0, solQ: 0, solW: 0, tu: { l: 0, kWh: 0, x: 0, sol: 0 }, ku: { l: 0, kWh: 0, x: 0, sol: 0 } });   // tu/ku: Betrag bzw. Kosten mit Strecke je Kraftstoff, Strom, Zubehör (x); sol = Solaranteil davon (in kWh enthalten)
     const kmOf = {};   // gefahrene km je Eintrag: Abstand zum vorigen Kilometerstand (alle Einträge des Fahrzeugs, unabhängig vom Filter)
     let prevKm = null;
     [...v.entries].filter(x => x.kind !== "extra" && x.odometer != null).sort((a, b) => a.ts - b.ts).forEach(x => { if (prevKm != null && x.odometer > prevKm && x.odometer - prevKm < 5000) kmOf[x.id] = x.odometer - prevKm; prevKm = Math.max(prevKm || 0, x.odometer); });
+    // Preis des Solarstroms: Median der Ladungen mit (fast) 100 % Solar (meist die Einspeisevergütung); ohne solche Ladungen zählt der Solaranteil zum Preis der Ladung
+    const solP = (() => { const a = v.entries.filter(x => x.kind !== "extra" && x.solar_pct >= 99 && x.quantity && x.total).map(x => x.total / x.quantity).sort((p, q) => p - q); return a.length ? a[a.length >> 1] : null; })();
+    const solCost = e => e.solar_pct > 0 && e.quantity && e.total ? Math.min(e.total, e.quantity * e.solar_pct / 100 * (solP != null ? solP : e.total / e.quantity)) : 0;
     const add = (g, e) => {
       if (e.total) g.total += e.total;
-      if (e.kind === "extra") return;
-      g.n++;
+      if (e.kind === "extra") { if (e.total) { g.kc += e.total; g.tu.x += e.total; g.ku.x += e.total; } if (/ad\s*blue/i.test(e.item || "") && e.quantity) g.adb += e.quantity; return; }
       const u = unitOf(e);
+      const sc = u === "kWh" ? solCost(e) : 0;
+      if (e.total) { g.tu[u] += e.total; g.tu.sol += sc; }
+      if (kmOf[e.id] && e.total) { g.kc += e.total; g.ku[u] += e.total; g.ku.sol += sc; }   // Kosten je 100 km: nur Füllungen mit gefahrener Strecke davor (die erste Füllung wurde vorher verfahren)
+      g.n++;
       g.km += kmOf[e.id] || 0;
       if (e.consumption && e.cons_km) { g.cq[u] += e.consumption * e.cons_km / 100; g.ck[u] += e.cons_km; }   // Verbrauch nach Strecke gewichtet
       if (e.quantity) { g.q[u] += e.quantity; if (e.total) { g.qp[u] += e.quantity; g.tp[u] += e.total; } }
@@ -389,35 +401,129 @@ class DriveEnergyDocPanel extends HTMLElement {
     };
     const groups = new Map(), sum = blank();
     ents.forEach(e => { const [k, label] = key(e.ts); if (!groups.has(k)) groups.set(k, { label, ...blank() }); add(groups.get(k), e); add(sum, e); });
-    const strom = el || phev;
-    const head = [this.T("Zeitraum"), this.T("Einträge"), this._dl(v), ...units.map(u => `${this.T("Menge")} ${this._ql(v, u)}`), ...units.map(u => this._cl(v, u)), ...units.map(u => `${this._sym}/${this._ql(v, u)}`), this.T("Betrag"), ...(strom ? [this.T("Solaranteil"), this.T("Ladeverlust")] : [])];
-    const row = (g, lab, tag) => `<tr><${tag}>${this._esc(lab)}</${tag}><${tag} class="n">${g.n}</${tag}><${tag} class="n">${g.km ? this._fmt(this._dk(v, g.km), 0) : "–"}</${tag}>${units.map(u => `<${tag} class="n">${g.q[u] ? this._fmt(this._vl(v, g.q[u], u)) : "–"}</${tag}>`).join("")}${units.map(u => `<${tag} class="n">${g.ck[u] ? this._fmt(this._cn(v, g.cq[u] / g.ck[u] * 100, u)) : "–"}</${tag}>`).join("")}${units.map(u => `<${tag} class="n">${g.qp[u] ? this._fmt(this._pp(v, g.tp[u] / g.qp[u], u), 3) : "–"}</${tag}>`).join("")}<${tag} class="n">${this._fmt(g.total)} ${this._sym}</${tag}>${strom ? `<${tag} class="ctr">${g.solQ ? Math.round(g.solW / g.solQ) + " %" : "–"}</${tag}><${tag} class="n">${g.wbEst ? Math.round((g.wb / g.wbEst - 1) * 100) + " %" : "–"}</${tag}>` : ""}</tr>`;
-    const body = [...groups.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([, g]) => row(g, g.label, "td")).join("");
-    return `<div class="wrap"><table class="agg"><thead><tr>${head.map((h, i) => `<th class="${i === 0 ? "" : strom && i === head.length - 2 ? "ctr" : "n"}">${this._esc(h)}</th>`).join("")}</tr></thead><tbody>${body || `<tr><td colspan="${head.length}">–</td></tr>`}</tbody><tfoot>${row(sum, this.T("Summe"), "td")}</tfoot></table></div>`;
+    const strom = el || phev, dsl = v.energy === "diesel";
+    const head = [this.T("Zeitraum"), this.T("Einträge"), this._dl(v), ...units.map(u => `${this.T("Menge")} ${this._ql(v, u)}`), ...units.map(u => this._cl(v, u)), ...units.map(u => `${this._sym}/${this._ql(v, u)}`), this.T("Betrag"), `${this._sym}/100 ${this._dl(v)}`, ...(dsl ? [`AdBlue ${this._ql(v, "l")}/100 ${this._dl(v)}`] : []), ...(strom ? [this.T("Solaranteil"), this.T("Ladeverlust")] : [])];
+    const row = (g, lab, tag) => `<tr><${tag}>${this._esc(lab)}</${tag}><${tag} class="n">${g.n}</${tag}><${tag} class="n">${g.km ? this._fmt(this._dk(v, g.km), 0) : "–"}</${tag}>${units.map(u => `<${tag} class="n">${g.q[u] ? this._fmt(this._vl(v, g.q[u], u)) : "–"}</${tag}>`).join("")}${units.map(u => `<${tag} class="n">${g.ck[u] ? this._fmt(this._cn(v, g.cq[u] / g.ck[u] * 100, u)) : "–"}</${tag}>`).join("")}${units.map(u => `<${tag} class="n">${g.qp[u] ? this._fmt(this._pp(v, g.tp[u] / g.qp[u], u), 3) : "–"}</${tag}>`).join("")}<${tag} class="n">${this._fmt(g.total)} ${this._sym}</${tag}><${tag} class="n">${g.km >= 50 && g.kc ? this._fmt(this._p100(v, g.kc / g.km * 100)) : "–"}</${tag}>${dsl ? `<${tag} class="n">${g.km >= 300 && g.adb ? this._fmt(this._vl(v, this._p100(v, g.adb / g.km * 100), "l"), 2) : "–"}</${tag}>` : ""}${strom ? `<${tag} class="ctr">${g.solQ ? Math.round(g.solW / g.solQ) + " %" : "–"}</${tag}><${tag} class="n">${g.wbEst ? Math.round((g.wb / g.wbEst - 1) * 100) + " %" : "–"}</${tag}>` : ""}</tr>`;
+    const keys = [(g, k) => k, g => g.n, g => g.km ? this._dk(v, g.km) : null, ...units.map(u => g => g.q[u] ? this._vl(v, g.q[u], u) : null),
+      ...units.map(u => g => g.ck[u] ? this._cn(v, g.cq[u] / g.ck[u] * 100, u) : null), ...units.map(u => g => g.qp[u] ? this._pp(v, g.tp[u] / g.qp[u], u) : null),
+      g => g.total || null, g => g.km >= 50 && g.kc ? this._p100(v, g.kc / g.km * 100) : null, ...(dsl ? [g => g.km >= 300 && g.adb ? this._vl(v, this._p100(v, g.adb / g.km * 100), "l") : null] : []),
+      ...(strom ? [g => g.solQ ? g.solW / g.solQ : null, g => g.wbEst ? (g.wb / g.wbEst - 1) * 100 : null] : [])];
+    const dec = [0, 0, 0, ...units.map(() => 2), ...units.map(() => 2), ...units.map(() => 3), 2, 2, ...(dsl ? [2] : []), ...(strom ? [0, 0] : [])];
+    const cid = ["", "n", "km", ...units.map(u => "q" + u), ...units.map(u => "c" + u), ...units.map(u => "p" + u), "total", "p100", ...(dsl ? ["adb"] : []), ...(strom ? ["sol", "loss"] : [])];   // feste Kennung je Spalte für die Diagramm-Auswahl
+    const ss = this._aggSort && this._aggSort.i >= 0 && this._aggSort.i < keys.length ? this._aggSort : { i: 0, dir: -1 };   // Standard: Zeitraum, neuester oben
+    const kf = keys[ss.i];
+    const body = [...groups.entries()].sort((a, b) => {   // leere Werte immer unten
+      const x = kf(a[1], a[0]), y = kf(b[1], b[0]);
+      if (x == null || y == null) return x == null ? (y == null ? 0 : 1) : -1;
+      return (typeof x === "string" ? x.localeCompare(y) : x - y) * ss.dir;
+    }).map(([, g]) => row(g, g.label, "td")).join("");
+    // Diagramm zur gewählten Spalte (eigene Auswahl, unabhängig von der Sortierung): ein Balken je Zeitraum, zeitlich von links nach rechts
+    const short = k => mode === "year" ? k : mode === "month" ? new Date(+k.slice(0, 4), +k.slice(5) - 1, 1).toLocaleDateString(this._locale || "de-DE", { month: "short", year: "2-digit" }) : `${this.T("KW")} ${+k.slice(5)}`;
+    const chrono = [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+    // Plug-in-Hybrid: Menge und Verbrauch von Kraftstoff und Strom nur gemeinsam als Doppelsäulen (je eine y-Achse links / rechts); die Auswahl ersetzt die beiden Einzelspalten
+    const DUAL = phev ? { qboth: ["ql", "qkWh", `${this.T("Menge")} ${this._ql(v, "l")} + kWh`, this._ql(v, "l"), "kWh"], cboth: ["cl", "ckWh", `${this._cl(v, "l")} + ${this._cl(v, "kWh")}`, this._cl(v, "l"), this._cl(v, "kWh")] } : {};
+    let col = this._aggCol == null ? (phev ? "cboth" : "c" + units[0]) : this._aggCol;   // ohne eigene Wahl: Verbrauch
+    if (!phev && !cid.includes(col) && col !== "") col = { qboth: "q" + units[0] }[col] || "c" + units[0];   // Hybrid-Auswahl bei einem anderen Auto: passende Spalte, sonst Verbrauch
+    const both = Object.keys(DUAL).find(k => k === col || DUAL[k].slice(0, 2).includes(col)) || null;
+    const ci = both ? cid.indexOf(DUAL[both][0]) : Math.max(0, cid.indexOf(col));
+    this._aggChartData = ci > 0 && chrono.length > 1 ? { title: head[ci], cats: chrono.map(([k]) => short(k)), labels: chrono.map(([, g]) => g.label), vals: chrono.map(([k, g]) => keys[ci](g, k)), dec: dec[ci], pct: cid[ci] === "sol" || cid[ci] === "loss", color: cid[ci] === "sol" ? "#f2b705" : el || /kWh$/.test(cid[ci]) || cid[ci] === "loss" ? "#2e9e5b" : "#f4511e" } : null;   // Solaranteil gelb, Strom grün, Kraftstoff rotorange
+    if (this._aggChartData && strom && (cid[ci] === "total" || cid[ci] === "p100")) {   // Kosten als gestapelter Balken: Kraftstoff / Solar / Netz-Strom / Zubehör (nur die vorhandenen Teile)
+      const raw = cid[ci] === "total" ? (g, u) => g.tu[u] : (g, u) => g.km >= 50 && g.kc ? this._p100(v, g.ku[u] / g.km * 100) : null;
+      const part = (g, u) => { const y = raw(g, u); return y == null || u !== "kWh" ? y : y - raw(g, "sol"); };   // Strom ohne den Solaranteil
+      const hasSol = chrono.some(([, g]) => g.tu.sol);
+      this._aggChartData.stack = [["l", this.T("Kraftstoff"), "#f4511e"], ["sol", this.T("Solaranteil"), "#f2b705"], ["kWh", this.T(hasSol ? "Netz" : "Strom"), "#2e9e5b"], ["x", this.T("Zubehör"), "#2a78d6"]]
+        .map(([u, name, color]) => ({ name, color, vals: chrono.map(([, g]) => part(g, u)) })).filter(s => s.vals.some(x => x));
+    }
+    if (this._aggChartData && strom && !phev && ["km", "qkWh", "ckWh"].includes(cid[ci]) && chrono.some(([, g]) => g.solQ)) {   // Elektroauto: Strecke, Menge bzw. Verbrauch je Zeitraum anteilig Solar (gelb) / Netz (grün)
+      const sp = chrono.map(([, g]) => g.solQ ? g.solW / g.solQ / 100 : 0), vals = this._aggChartData.vals;
+      this._aggChartData.stack = [[1, this.T("Solaranteil"), "#f2b705"], [0, this.T("Netz"), "#2e9e5b"]]
+        .map(([sol, name, color]) => ({ name, color, vals: vals.map((y, i) => y == null ? null : y * (sol ? sp[i] : 1 - sp[i])) }));
+    }
+    if (this._aggChartData && strom && cid[ci] === "pkWh" && chrono.some(([, g]) => g.tu.sol)) {   // Strompreis je kWh: Anteil des Solarstroms (gelb) und des Netzstroms (grün) am Durchschnittspreis
+      this._aggChartData.stack = [["sol", this.T("Solaranteil"), "#f2b705"], ["net", this.T("Netz"), "#2e9e5b"]].map(([k, name, color]) => ({ name, color,
+        vals: chrono.map(([, g]) => g.qp.kWh ? this._pp(v, (k === "sol" ? g.tu.sol : g.tp.kWh - g.tu.sol) / g.qp.kWh, "kWh") : null) }));
+    }
+    if (this._aggChartData && both) {
+      const [, c2, title, u1, u2] = DUAL[both];
+      this._aggChartData.title = title;
+      this._aggChartData.dual = [[ci, "#f4511e", u1], [cid.indexOf(c2), "#2e9e5b", u2]].map(([i, color, unit]) => ({ name: head[i], color, unit, dec: dec[i], vals: chrono.map(([k, g]) => keys[i](g, k)) }));
+      if (chrono.some(([, g]) => g.solQ)) Object.assign(this._aggChartData.dual[1], { sol: chrono.map(([, g]) => g.solQ ? g.solW / g.solQ / 100 : 0), solName: this.T("Solaranteil"), netName: this.T("Netz") });   // Strom-Säule anteilig Solar / Netz
+    }
+    const eshare = phev && ["eshare", "ekm"].includes(col) ? col : null;   // Anteil in % oder Strecke in km
+    const kmMode = phev && !eshare && !both && cid[ci] === "km";   // Hybrid-Diagramm km: Strecke aufgeteilt wie bei „Strom / Kraftstoff (km)“
+    if ((eshare || kmMode) && chrono.length > 1) {   // Plug-in-Hybrid: Anteil der Strecke elektrisch (Solar / Netz) / mit Kraftstoff je Zeitraum
+      // Der gemessene Verbrauch gilt beim Hybrid je gefahrenem km (auch die mit dem anderen Antrieb), taugt also nicht zum Umrechnen. Darum: elektrische km = kWh ÷ Stromverbrauch im E-Betrieb
+      // (gemessen, mindestens 20 kWh/100 km – der gemessene Wert kann nur kleiner sein als der echte), höchstens die gefahrene Strecke des Zeitraums; der Rest mit Kraftstoff.
+      // Die elektrische Strecke wird nach dem Solaranteil der geladenen kWh in Solar und Netz geteilt.
+      const cel = Math.max(20, sum.ck.kWh ? sum.cq.kWh / sum.ck.kWh * 100 : 0), hasSol = chrono.some(([, g]) => g.solQ);
+      const share = chrono.map(([, g]) => { if (!g.km) return null; const e = Math.min(g.km, g.q.kWh / cel * 100), sp = g.solQ ? g.solW / g.solQ / 100 : 0, f = g.km - e; return [[e * sp, e * (1 - sp), f].map(x => x / g.km * 100), [e * sp, e * (1 - sp), f]]; });
+      const pc = eshare === "eshare";
+      this._aggChartData = { title: kmMode ? head[ci] : `${this.T("Strom")} / ${this.T("Kraftstoff")} (${pc ? "%" : this._dl(v)})`, cats: chrono.map(([k]) => short(k)), labels: chrono.map(([, g]) => g.label), vals: share.map((r, i) => r ? (pc ? 100 : this._dk(v, chrono[i][1].km)) : null), dec: 0, pct: pc, color: "#f4511e", share: pc ? "pct" : "km",
+        stack: [[0, this.T("Solaranteil"), "#f2b705"], [1, this.T(hasSol ? "Netz" : "Strom"), "#2e9e5b"], [2, this.T("Kraftstoff"), "#f4511e"]].map(([n, name, color]) => ({ name, color, vals: share.map(r => r ? (pc ? r[0][n] : this._dk(v, r[1][n])) : null),
+          tip: share.map(r => r ? `<b>${pc ? Math.round(r[0][n]) + " %" : "≈ " + this._fmt(this._dk(v, r[1][n]), 0) + " " + this._esc(this._dl(v))}</b> (${pc ? "≈ " + this._fmt(this._dk(v, r[1][n]), 0) + " " + this._esc(this._dl(v)) : Math.round(r[0][n]) + " %"})` : "–") })).filter(s => s.vals.some(x => x)) };
+    }
+    if (this._aggChartData && mode !== "week") {   // Wert als Zahl in der Säule bzw. im Farbfeld (ab Monat, bei Wochen zu eng)
+      const c = cid[ci], d = ["km", "total"].includes(c) ? 0 : dec[ci], suf = c === "total" ? " " + this._sym : c === "sol" || c === "loss" ? " %" : "";
+      this._aggChartData.kmLab = y => this._fmt(y, d) + suf;
+    }
+    const csel = chrono.length > 1 ? `<label class="aggcl">${this._esc(this.T("Diagramm"))} <select id="aggc" class="flt">${(() => { const o = cid.map((c, i) => `<option value="${c || "-"}"${i === ci && !both && !eshare ? " selected" : ""}>${this._esc(i ? head[i] : this.T("keins"))}</option>`); Object.keys(DUAL).reverse().forEach(k => o.splice(cid.indexOf(DUAL[k][0]), 2, `<option value="${k}"${both === k ? " selected" : ""}>${this._esc(DUAL[k][2])}</option>`)); if (phev) o.splice(o.findIndex(x => x.includes('value="cboth"')) + 1, 0, `<option value="eshare"${eshare === "eshare" ? " selected" : ""}>${this._esc(`${this.T("Strom")} / ${this.T("Kraftstoff")} (%)`)}</option>`, `<option value="ekm"${eshare === "ekm" ? " selected" : ""}>${this._esc(`${this.T("Strom")} / ${this.T("Kraftstoff")} (${this._dl(v)})`)}</option>`); return o.join(""); })()}</select></label>` : "";
+    return `${this._rcp ? csel : ""}${this._aggChartData && this._rcp ? `<div class="aggv" id="aggv"></div>` : ""}<div class="wrap"><table class="agg"><thead><tr>${head.map((h, i) => `<th data-ai="${i}" class="sortable ${i === 0 ? "" : strom && i === head.length - 2 ? "ctr" : "n"}" ${ss.i === i ? `aria-sort="${ss.dir > 0 ? "ascending" : "descending"}"` : ""}>${this._esc(h)}${ss.i === i ? `<span class="si">${ss.dir > 0 ? "▲" : "▼"}</span>` : ""}</th>`).join("")}</tr></thead><tbody>${body || `<tr><td colspan="${head.length}">–</td></tr>`}</tbody><tfoot>${row(sum, this.T("Summe"), "td")}</tfoot></table></div>`;
+  }
+  _gc(c) {
+    // Farbe einer Diagrammreihe; bei abgeschalteten Farben (Farbtaste) Graustufe: feste Stufen für Kraftstoff / Strom / Solar / Zubehör, sonst nach Helligkeit
+    if (this._clr || !/^#[0-9a-f]{6}$/i.test(c || "")) return c;
+    const fix = { "#f4511e": "#222222", "#2e9e5b": "#777777", "#f2b705": "#bbbbbb", "#2a78d6": "#bbbbbb" }[c.toLowerCase()];
+    if (fix) return fix;
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), y = Math.round(0.299 * r + 0.587 * g + 0.114 * b).toString(16).padStart(2, "0");
+    return "#" + y + y + y;
   }
   _chart(o) {
     // Liniendiagramm oder Punkte, eine y-Achse. o: {series:[{name,color,pts:[[x,y]],dots}], x:[min,max], y:[min,max], xfmt, yfmt, h}
-    const W = 640, H = o.h || 200, L = 46, R = 12, T = 8, B = 24;
+    // o.y2 / o.y2fmt: zweite y-Achse rechts (Reihen mit axis: 2); sr.grp = [Nr., Anzahl]: Säulen nebeneinander je Kategorie
+    const W = 640, H = o.h || 200, L = 46, R = o.y2 ? 50 : 12, T = o.ylab ? 22 : 8, B = 24;   // o.ylab = [links, rechts]: Einheit über der Achse
     const [x0, x1] = o.x[0] === o.x[1] ? [o.x[0] - 1, o.x[1] + 1] : o.x, [y0, y1] = o.y;
     const X = x => L + (x - x0) / (x1 - x0) * (W - L - R), Y = y => H - B - (y - y0) / ((y1 - y0) || 1) * (H - T - B);
-    const yt = [0, 1, 2, 3, 4].map(i => y0 + (y1 - y0) * i / 4), xt = [0, 1, 2, 3, 4].map(i => x0 + (x1 - x0) * i / 4);
+    const yt = [0, 1, 2, 3, 4].map(i => y0 + (y1 - y0) * i / 4), xt = o.cats ? o.cats.map((_, i) => i).filter(i => i % Math.ceil(o.cats.length / 10) === 0) : [0, 1, 2, 3, 4].map(i => x0 + (x1 - x0) * i / 4);
     let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">`;
     s += yt.map(v => `<line class="gl" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ax" x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${this._esc(o.yfmt(v))}</text>`).join("");
+    if (o.cats) s += o.cats.map((_, i) => `<line class="gl" x1="${X(i)}" x2="${X(i)}" y1="${T}" y2="${H - B}"/>`).join("");   // Säulendiagramm: senkrechte Gitterlinie je Kategorie (hinter den Säulen)
     s += xt.map(v => `<text class="ax" x="${X(v)}" y="${H - 6}" text-anchor="middle">${this._esc(o.xfmt(v))}</text>`).join("");
+    if (o.ylab) s += `<text class="ax" x="2" y="11" text-anchor="start">${this._esc(o.ylab[0] || "")}</text><text class="ax" x="${W - 2}" y="11" text-anchor="end">${this._esc(o.ylab[1] || "")}</text>`;
+    const Y2 = o.y2 ? y => H - B - (y - o.y2[0]) / ((o.y2[1] - o.y2[0]) || 1) * (H - T - B) : Y;
+    if (o.y2) s += [0, 1, 2, 3, 4].map(i => o.y2[0] + (o.y2[1] - o.y2[0]) * i / 4).map(v => `<text class="ax" x="${W - R + 6}" y="${Y2(v) + 4}" text-anchor="start">${this._esc(o.y2fmt(v))}</text>`).join("");
+    o = { ...o, series: o.series.map(sr => ({ ...sr, color: this._gc(sr.color) })) };   // Graustufen, wenn die Farben aus sind
+    const base = {}, labs = [];   // gestapelte Balken: bisherige Höhe je Kategorie; labs: Wertmarken mittig im Segment (sr.lab, nur wenn es hoch genug ist)
     for (const sr of o.series) {
       const pts = sr.pts.filter(q => q[1] != null);
       if (!pts.length) continue;
-      if (sr.dots) s += pts.map(q => `<circle class="dt" cx="${X(q[0])}" cy="${Y(q[1])}" r="5" fill="${sr.color}"/>`).join("");
-      else s += `<path class="ln" stroke="${sr.color}" d="${pts.map((q, i) => (i ? "L" : "M") + X(q[0]).toFixed(1) + " " + Y(q[1]).toFixed(1)).join("")}"/>`;
+      if (sr.bars && sr.stack) {   // Segment direkt auf das vorige (ohne Fuge)
+        const bw = Math.max(2, (X(1) - X(0)) * 0.7);
+        s += pts.map(q => { const b = base[q[0]] || 0, yb = Y(b), yt = Y(b + q[1]); base[q[0]] = b + q[1]; if (sr.lab && yb - yt >= 20) labs.push([X(q[0]), (yb + yt) / 2, sr.lab(q[1])]); return yb - yt < 0.5 ? "" : `<rect class="bar" x="${(X(q[0]) - bw / 2).toFixed(1)}" y="${yt.toFixed(1)}" width="${bw.toFixed(1)}" height="${(yb - yt).toFixed(1)}" rx="2" fill="${sr.color}" fill-opacity=".45" stroke="${sr.color}" stroke-width="1.5"/>`; }).join("");
+      } else if (sr.bars) {   // Balken ab der Nulllinie (negative Werte nach unten), 2 px Abstand
+        const YY = sr.axis === 2 ? Y2 : Y, ya = sr.axis === 2 ? o.y2 : [y0, y1], full = (X(1) - X(0)) * 0.7, [gi, gn] = sr.grp || [0, 1];
+        const bw = Math.max(2, full / gn - (gn > 1 ? 2 : 0)), dx = -full / 2 + (gi + 0.5) * full / gn, z0 = YY(Math.max(ya[0], Math.min(ya[1], 0)));
+        s += pts.map(q => { const y = YY(q[1]), z = sr.lo ? YY(sr.lo[q[0]] || 0) : z0; if (sr.lab && Math.abs(z - y) >= 20) labs.push([X(q[0]) + dx, (y + z) / 2, sr.lab(q[1])]); return `<rect class="bar" x="${(X(q[0]) + dx - bw / 2).toFixed(1)}" y="${Math.min(y, z).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, Math.abs(z - y)).toFixed(1)}" rx="2" fill="${sr.color}" fill-opacity=".45" stroke="${sr.color}" stroke-width="1.5"/>`; }).join("");
+      } else if (sr.dots) s += pts.map(q => `<circle class="dt" cx="${X(q[0])}" cy="${Y(q[1])}" r="5" fill="${sr.color}"/>`).join("");
+      else {   // fehlende Werte (Sensor nicht verfügbar) oder lange Zeit ohne Messpunkt: Lücke statt einer Verbindungslinie
+        let d = "", pen = false, prev = null;
+        for (const q of sr.pts) {
+          if (q[1] == null) { pen = false; continue; }
+          if (pen && sr.gap && prev && q[0] - prev[0] > sr.gap) pen = false;
+          d += (pen ? "L" : "M") + X(q[0]).toFixed(1) + " " + Y(q[1]).toFixed(1);
+          pen = true; prev = q;
+        }
+        s += `<path class="ln" stroke="${sr.color}" d="${d}"/>`;
+      }
     }
+    s += labs.map(([x, y, txt]) => `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle" style="fill:var(--primary-text-color,#000);font-size:12px;font-weight:600">${this._esc(txt)}</text>`).join("");   // Textfarbe auf der halbdurchsichtigen Segmentfläche
     s += `<line class="xh" y1="${T}" y2="${H - B}" style="display:none"/></svg>`;
-    return { svg: s, X, Y, W, H, L, R, x0, x1 };
+    return { svg: s, X, Y, Y2, W, H, L, R, x0, x1 };
   }
   _chartBox(title, legend, c, onHover) {
     // Rahmen mit Titel, Legende (ab zwei Reihen) und Tooltip; onHover(xWert, px, py) liefert {html, x} oder null
     const box = document.createElement("div");
     box.className = "cbox";
-    box.innerHTML = `<div class="ttl">${this._esc(title)}</div>${legend.length > 1 ? `<div class="lg">${legend.map(l => `<span><i style="background:${l.color}"></i>${this._esc(l.name)}</span>`).join("")}</div>` : ""}${c.svg}<div class="tip"></div>`;
+    box.innerHTML = `<div class="ttl">${this._esc(title)}</div>${legend.length > 1 ? `<div class="lg">${legend.map(l => `<span><i style="background:${this._gc(l.color)}"></i>${this._esc(l.name)}</span>`).join("")}</div>` : ""}${c.svg}<div class="tip"></div>`;
     const svg = box.querySelector("svg"), tip = box.querySelector(".tip"), xh = box.querySelector(".xh");
     const move = ev => {
       const r = svg.getBoundingClientRect(), sx = (ev.clientX - r.left) / r.width * c.W, sy = (ev.clientY - r.top) / r.height * c.H;
@@ -451,9 +557,9 @@ class DriveEnergyDocPanel extends HTMLElement {
     if (!data || !data.p || !data.p.length) { bd.textContent = this.T("Keine Ladekurve gespeichert."); return; }
     const pts = data.p.map(q => [data.t0 + q[0], q[1], q[2], q[3]]);
     const xr = [pts[0][0], pts[pts.length - 1][0]], tm = x => this._tm(x);
-    const BLUE = "#2a78d6", ORANGE = "#eb6834";
-    const wb = { name: "Wallbox", color: BLUE, pts: pts.map(q => [q[0], q[1] != null ? q[1] / 1000 : null]) };
-    const car = { name: this.T("Auto"), color: ORANGE, pts: pts.map(q => [q[0], q[2] != null ? q[2] / 1000 : null]) };
+    const GREEN = "#2e9e5b", DARK = "#145a32";   // Strom einheitlich grün (Kraftstoff rotorange): Wallbox hell, Auto dunkel
+    const wb = { name: "Wallbox", color: GREEN, gap: 1800, pts: pts.map(q => [q[0], q[1] != null ? q[1] / 1000 : null]) };
+    const car = { name: this.T("Auto"), color: DARK, gap: 1800, pts: pts.map(q => [q[0], q[2] != null ? q[2] / 1000 : null]) };
     const ser = [wb, car].filter(sr => sr.pts.some(q => q[1] != null));
     const kmax = Math.max(1, ...ser.flatMap(sr => sr.pts.map(q => q[1] || 0)));
     const near = x => pts.reduce((b, q) => Math.abs(q[0] - x) < Math.abs(b[0] - x) ? q : b, pts[0]);
@@ -463,7 +569,7 @@ class DriveEnergyDocPanel extends HTMLElement {
     const soc = pts.filter(q => q[3] != null);
     if (soc.length) {
       const lo = Math.max(0, Math.floor(Math.min(...soc.map(q => q[3])) / 10) * 10), hi = Math.min(100, Math.ceil(Math.max(...soc.map(q => q[3])) / 10) * 10);
-      const c2 = this._chart({ series: [{ name: this.T("Ladestand"), color: BLUE, pts: soc.map(q => [q[0], q[3]]) }], x: xr, y: [lo, lo + Math.max(20, Math.ceil((hi - lo) / 20) * 20)], xfmt: tm, yfmt: y => Math.round(y) + " %", h: 150 });
+      const c2 = this._chart({ series: [{ name: this.T("Ladestand"), color: GREEN, pts: soc.map(q => [q[0], q[3]]) }], x: xr, y: [lo, lo + Math.max(20, Math.ceil((hi - lo) / 20) * 20)], xfmt: tm, yfmt: y => Math.round(y) + " %", h: 150 });
       bd.appendChild(this._chartBox(this.T("Ladestand"), [], c2, x => { const q = soc.reduce((b, r) => Math.abs(r[0] - x) < Math.abs(b[0] - x) ? r : b, soc[0]); return { x: c2.X(q[0]), html: `${tm(q[0])}<br>${Math.round(q[3])} %` }; }));
     }
   }
@@ -474,14 +580,61 @@ class DriveEnergyDocPanel extends HTMLElement {
     const BANDS = [[0, 2.3], [2.3, 3.7], [3.7, 7.4], [7.4, 11.1], [11.1, 22.1], [22.1, 1e9]];
     const band = BANDS.map(([a, b]) => { const r = rows.filter(x => x.kw >= a && x.kw < b); const wb = r.reduce((s, x) => s + x.e.wb_kwh, 0), est = r.reduce((s, x) => s + x.e.est_quantity, 0); return { a, b, n: r.length, wb, loss: est ? Math.round((wb / est - 1) * 100) : null }; }).filter(x => x.n);
     const tbl = `<div class="wrap"><table class="agg"><thead><tr><th>${this.T("Ø Ladeleistung")}</th><th class="n">${this.T("Einträge")}</th><th class="n">Wallbox kWh</th><th class="n">${this.T("Ladeverlust")}</th></tr></thead><tbody>${band.map(x => `<tr><td>${this._fmt(x.a, 1)}${x.b < 1e8 ? "–" + this._fmt(x.b, 1) : "+"} kW</td><td class="n">${x.n}</td><td class="n">${this._fmt(x.wb)}</td><td class="n">${x.loss != null ? x.loss + " %" : "–"}</td></tr>`).join("") || `<tr><td colspan="4">–</td></tr>`}</tbody></table></div>`;
-    return `<div class="lossv" id="lossv">${rows.length ? "" : this._esc(this.T("Noch keine Ladung mit Wallbox-Menge und Ladeleistung."))}</div>${tbl}`;
+    return `${this._rcp || !rows.length ? `<div class="lossv" id="lossv">` : "<div>"}${rows.length ? "" : this._esc(this.T("Noch keine Ladung mit Wallbox-Menge und Ladeleistung."))}</div>${tbl}`;
+  }
+  _niceAxis(vs) {
+    // y-Achse mit vier glatten Schritten (1, 2, 2,5, 5 × 10ⁿ), Nulllinie immer enthalten
+    const lo = Math.min(0, ...vs), hi = Math.max(0, ...vs);
+    const steps = [1, 2, 2.5, 5, 10];
+    let step = 1, y0 = 0;
+    for (let p = Math.pow(10, Math.floor(Math.log10(((hi - lo) || 1) / 4)) - 1), ok = false; !ok; p *= 10) {
+      for (const m of steps) { step = m * p; y0 = Math.floor(lo / step) * step; if (y0 + 4 * step >= hi - 1e-9) { ok = true; break; } }
+    }
+    let yd = 0;   // Nachkommastellen, damit z. B. 2,5er-Schritte nicht auf 3 / 8 gerundet werden
+    while (yd < 4 && Math.abs(step * 10 ** yd - Math.round(step * 10 ** yd)) > 1e-6) yd++;
+    return { y0, step, yd };
+  }
+  _aggChartDual(host, a) {
+    // Plug-in-Hybrid: Kraftstoff (links) und Strom (rechts) als Säulenpaar je Zeitraum, jede Achse in ihrer Einheit; die Gitterlinien gelten für beide (je vier Schritte)
+    const [d1, d2] = a.dual, ax = a.dual.map(d => this._niceAxis(d.vals.filter(x => x != null).concat(0)));
+    const ser = a.dual.flatMap((d, n) => d.sol ? [   // Strom-Säule: unten Solar (gelb), darüber Netz (grün)
+      { name: d.solName, color: "#f2b705", bars: true, axis: n + 1, grp: [n, 2], pts: d.vals.map((y, i) => [i, y != null && d.sol[i] > 0 ? y * d.sol[i] : null]) },
+      { name: d.netName, color: d.color, bars: true, axis: n + 1, grp: [n, 2], lo: d.vals.map((y, i) => y != null ? y * d.sol[i] : 0), pts: d.vals.map((y, i) => [i, y != null && d.sol[i] < 1 ? y : null]) }]
+      : [{ name: d.name, color: d.color, bars: true, axis: n + 1, grp: [n, 2], pts: d.vals.map((y, i) => [i, y]) }]);
+    const c = this._chart({ series: ser, cats: a.cats, x: [-0.5, a.cats.length - 0.5], y: [ax[0].y0, ax[0].y0 + 4 * ax[0].step], y2: [ax[1].y0, ax[1].y0 + 4 * ax[1].step], xfmt: i => a.cats[Math.round(i)] || "", yfmt: y => this._fmt(y, ax[0].yd), y2fmt: y => this._fmt(y, ax[1].yd), ylab: [d1.unit, d2.unit], h: 210 });
+    host.innerHTML = "";
+    host.appendChild(this._chartBox(a.title, ser, c, x => {
+      const i = Math.round(x);
+      if (i < 0 || i >= a.cats.length) return null;
+      return { x: c.X(i), html: `${this._esc(a.labels[i])}${a.dual.map(d => `<br>${this._esc(d.name)}: <b>${d.vals[i] != null ? this._fmt(d.vals[i], d.dec) : "–"}</b>${d.sol && d.vals[i] != null ? ` (${this._esc(d.solName)} ${Math.round(d.sol[i] * 100)} %)` : ""}`).join("")}` };
+    }));
+  }
+  _aggChart() {
+    const host = this.shadowRoot.getElementById("aggv"), a = this._aggChartData;
+    if (!host || !a) return;
+    const vs = a.vals.filter(x => x != null), st = a.stack && a.stack.length > 1 ? a.stack : null;
+    if (!vs.length) return;
+    if (a.dual) return this._aggChartDual(host, a);
+    host.title = this.T("Klick: Zahlen an/aus");
+    host.style.cursor = "pointer";
+    host.onclick = () => { this._aggLab = !this._aggLab; try { localStorage.setItem("deAggLab", this._aggLab ? "1" : "0"); } catch (e) { /* ignore */ } this._aggChart(); };
+    const { y0, step, yd } = this._niceAxis(vs);
+    const ser = st ? st.map((s, n) => ({ name: s.name, color: s.color, bars: true, stack: true, lab: !this._aggLab ? null : a.share ? y => a.share === "pct" ? Math.round(y) + " %" : this._fmt(y, 0) : a.kmLab || null, pts: s.vals.map((y, i) => [i, y || null]) })) : [{ name: a.title, color: a.color || "#2a78d6", bars: true, lab: this._aggLab && a.kmLab || null, pts: a.vals.map((y, i) => [i, y]) }];
+    const c = this._chart({ series: ser, cats: a.cats, x: [-0.5, a.cats.length - 0.5], y: [y0, y0 + 4 * step], xfmt: i => a.cats[Math.round(i)] || "", yfmt: y => this._fmt(y, yd) + (a.pct ? " %" : ""), h: 180 });
+    host.innerHTML = "";
+    host.appendChild(this._chartBox(a.title, ser, c, x => {
+      const i = Math.round(x);
+      if (i < 0 || i >= a.vals.length) return null;
+      if (a.share && st) return { x: c.X(i), html: `${this._esc(a.labels[i])}${st.map(s => `<br>${this._esc(s.name)}: ${s.tip[i]}`).join("")}` };
+      return { x: c.X(i), html: `${this._esc(a.labels[i])}<br><b>${a.vals[i] != null ? this._fmt(a.vals[i], a.dec) + (a.pct ? " %" : "") : "–"}</b> ${this._esc(a.title)}${st ? st.map(s => `<br>${this._esc(s.name)}: ${s.vals[i] ? this._fmt(s.vals[i], a.dec) : "–"}`).join("") : ""}` };
+    }));
   }
   _lossChart() {
     // nach dem Zeichnen: Punktdiagramm in den Platzhalter (mit Tooltip je Punkt)
     const host = this.shadowRoot.getElementById("lossv"), rows = this._lossRows || [];
     if (!host || !rows.length) return;
     const xmax = Math.max(4, Math.ceil(Math.max(...rows.map(r => r.kw)) / 4) * 4), ymin = Math.min(0, Math.floor(Math.min(...rows.map(r => r.l)) / 5) * 5), ymax = Math.max(10, Math.ceil(Math.max(...rows.map(r => r.l)) / 5) * 5);
-    const c = this._chart({ series: [{ name: this.T("Ladeverlust"), color: "#2a78d6", dots: true, pts: rows.map(r => [r.kw, r.l]) }], x: [0, xmax], y: [ymin, ymin + Math.ceil((ymax - ymin) / 20) * 20], xfmt: x => this._fmt(x, 1) + " kW", yfmt: y => Math.round(y) + " %", h: 240 });
+    const c = this._chart({ series: [{ name: this.T("Ladeverlust"), color: "#2e9e5b", dots: true, pts: rows.map(r => [r.kw, r.l]) }], x: [0, xmax], y: [ymin, ymin + Math.ceil((ymax - ymin) / 20) * 20], xfmt: x => this._fmt(x, 1) + " kW", yfmt: y => Math.round(y) + " %", h: 240 });
     host.innerHTML = "";
     host.appendChild(this._chartBox(this.T("Ladeverlust") + " / " + this.T("Ø Ladeleistung"), [], c, (x, sx, sy) => {
       let best = null, bd = 400;
@@ -684,6 +837,8 @@ class DriveEnergyDocPanel extends HTMLElement {
   }
   _warnText(w, col) {
     if (w.k === "missing") return this.T("Angabe fehlt");
+    if (w.k === "imp") return this.T("Importiert, Werte im alten Ladebuch unplausibel") + (w.r ? `: ${w.r}` : "");
+    if (w.k === "gap") return this.T("Ladung während einer Datenlücke des Autos: Ort und Menge geschätzt") + ` (+${this._fmt(this._dk(this._rv, w.km), 0)} ${this._US(this._rv).dist}${w.kwh != null ? " ≈ " + this._fmt(w.kwh, 1) + " kWh" : ""})`;
     const f = (x, d = 2) => this._fmt(x, d);
     let d = "";
     if (w.k === "calc") d = `${f(w.q)} × ${f(w.p, 3)} = ${f(w.calc)} ≠ ${f(w.t)} ${this._sym}`;
@@ -740,6 +895,7 @@ class DriveEnergyDocPanel extends HTMLElement {
       camera: '<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.2"/>',
       edit: '<path d="M4 20l1-4L16.5 4.5l3 3L8 19l-4 1zM14 7l3 3"/>',
       trash: '<path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v6M14 11v6"/>',
+      chart: '<path d="M4 20h16"/><rect x="5.5" y="11" width="3" height="6"/><rect x="10.5" y="5" width="3" height="12"/><rect x="15.5" y="8" width="3" height="9"/>',
       cols: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/>',
       note: '<path d="M5 4h14v12h-9l-5 4zM8.5 8.5h7M8.5 12h5"/>',
       warn: '<path d="M12 3.5 2.5 20h19z"/><path d="M12 10v5M12 17.6v.4"/>',
@@ -777,6 +933,7 @@ class DriveEnergyDocPanel extends HTMLElement {
   _render() {
     this._render0();
     if (this._agg === "power") this._lossChart();
+    else if (this._agg && this._agg !== "list") this._aggChart();
     if (this._liveEl && this._liveEl.childElementCount) this._liveWrap();   // Hinweis/Meldung nach dem Neuzeichnen wieder einhängen
   }
 
@@ -817,7 +974,8 @@ class DriveEnergyDocPanel extends HTMLElement {
       .sum div{background:var(--card-background-color);border-radius:10px;padding:10px 14px;min-width:120px}
       .sum b{display:block;font-size:20px}
       .sum .shoot{flex:0 1 auto;min-width:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:var(--primary-color);color:var(--text-primary-color,#fff);border:0;border-radius:10px;padding:10px 18px;font:inherit;cursor:pointer;min-height:104px}
-      .sum .shoot .ico{width:44px;height:44px}.sum .shoot span{font-size:13px;color:inherit}
+      .sum .shoot .ico{width:44px;height:44px}
+      .sum .shoot.addb{flex:0 0 auto;min-width:0;width:64px;padding:10px}.sum .shoot.addb .ico{width:30px;height:30px;stroke-width:2.6}.sum .shoot span{font-size:13px;color:inherit}
       .stat{display:inline-flex;flex-direction:column;justify-content:center;padding:2px 14px;white-space:nowrap}.stat b{font-size:18px;font-weight:600;color:var(--primary-text-color)}.stat span{font-size:12px;color:var(--secondary-text-color)}
       .sum span{font-size:12px;color:var(--secondary-text-color)}
       .wrap{overflow:auto;background:var(--card-background-color);border-radius:10px}
@@ -896,10 +1054,10 @@ class DriveEnergyDocPanel extends HTMLElement {
       table.fx{table-layout:fixed}
       table.fx td,table.fx th{overflow:hidden;text-overflow:ellipsis}
       tbody tr{cursor:pointer}tbody tr:hover{background:color-mix(in srgb,var(--primary-color) 8%,var(--card-background-color))}
-      tbody tr.c-fu,tbody tr.c-fu:hover{background:color-mix(in srgb,#ff9800 22%,var(--card-background-color))}
-      tbody tr.c-el,tbody tr.c-el:hover{background:color-mix(in srgb,#43a047 24%,var(--card-background-color))}
+      tbody tr.c-fu,tbody tr.c-fu:hover{background:color-mix(in srgb,#f4511e 20%,var(--card-background-color))}
+      tbody tr.c-el,tbody tr.c-el:hover{background:color-mix(in srgb,color-mix(in srgb,#f2b705 var(--sp,0%),#2e9e5b) 26%,var(--card-background-color))}
       th.ctr,td.ctr{text-align:center}
-      .chart{width:100%;height:auto;display:block;font-size:11px;touch-action:none}
+      .chart{width:100%;height:auto;display:block;font-size:11px;touch-action:none}.aggv{max-width:900px}.aggcl{display:inline-flex;align-items:center;gap:6px;margin:4px 0 6px;font-size:13px;color:var(--secondary-text-color)}
       .chart .gl{stroke:var(--divider-color);stroke-width:1}.chart .ax{fill:var(--secondary-text-color)}
       .chart .ln{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.chart .dt{stroke:var(--card-background-color,#fff);stroke-width:2}
       .chart .xh{stroke:var(--secondary-text-color);stroke-width:1;stroke-dasharray:3 3}
@@ -915,8 +1073,7 @@ class DriveEnergyDocPanel extends HTMLElement {
       table:not(.agg) thead th[data-c=qty]{text-align:right}
       .hu{font-size:12px;font-weight:500;margin-left:1px}.u{display:none}
       .unitbtn{font-weight:600;font-size:13px;min-width:44px}
-      tbody tr.c-home,tbody tr.c-home:hover{background:color-mix(in srgb,#fdd835 38%,var(--card-background-color))}
-      tbody tr.c-ex,tbody tr.c-ex:hover{background:color-mix(in srgb,#1e88e5 22%,var(--card-background-color))}
+      tbody tr.c-ex,tbody tr.c-ex:hover{background:color-mix(in srgb,#2a78d6 22%,var(--card-background-color))}
       tbody tr.c-live,tbody tr.c-live:hover{background:color-mix(in srgb,#00acc1 28%,var(--card-background-color))}
       tbody tr.c-live .pulse{display:inline-block;width:.6em;height:.6em;border-radius:50%;background:#00acc1;margin-right:.4em;animation:pls 1.4s ease-in-out infinite}
       @keyframes pls{50%{opacity:.25}}
@@ -932,7 +1089,7 @@ class DriveEnergyDocPanel extends HTMLElement {
       .wtri{display:inline-flex;vertical-align:middle;color:var(--warning-color,#e67e22);cursor:help}.wtri .ico{width:16px;height:16px;stroke-width:2.2}
       .bar{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center}
       .bar .flt{font-size:14px;padding:8px 10px;border:1px solid var(--divider-color,#ccc);border-radius:8px;background:var(--card-background-color,#fff);color:var(--primary-text-color);max-width:46vw}
-      .bar button[data-act=add]{background:var(--primary-color);color:var(--text-primary-color,#fff);border-color:var(--primary-color);padding:8px 14px}.bar button[data-act=add] .ico{width:30px;height:30px;stroke-width:2.6}
+      .bar button[data-act=add]{background:var(--primary-color);color:var(--text-primary-color,#fff);border-color:var(--primary-color);padding:8px 14px}.bar button[data-act=stats][aria-pressed=true]{background:var(--primary-color);color:var(--text-primary-color,#fff);border-color:var(--primary-color)}.bar button[data-act=add] .ico{width:30px;height:30px;stroke-width:2.6}
       td.nr{color:var(--secondary-text-color);font-size:12px}
       .tm{display:block;color:var(--secondary-text-color);font-size:12px}
       td[data-c=station] .src{display:inline}td[data-c=station] .src.gps{margin-left:8px}
@@ -1006,9 +1163,9 @@ class DriveEnergyDocPanel extends HTMLElement {
       .filter(([k]) => k === "all" || (k === "both" ? cnt.fuel && cnt.electric : cnt[k]));   // nur Gruppen, zu denen es Einträge gibt
     let flt = FLT.some(x => x[0] === this._flt) ? this._flt : "all";
     const shown = flt === "all" ? list : list.filter(e => flt === "extra" ? e.kind === "extra" : flt === "both" ? e.kind !== "extra" : flt === "home" ? isHome(e) : catOf(e) === flt);
-    const AGG = [["list", this.T("Liste")], ["week", this.T("Woche")], ["month", this.T("Monat")], ["year", this.T("Jahr")], ...(v.energy === "electric" || v.phev ? [["power", this.T("Verlust nach Leistung")]] : [])];
-    const agg = AGG.some(x => x[0] === this._agg) ? this._agg : "list";
-    const aggSel = `<select id="agg" class="flt" title="${this.T("Summen")}" aria-label="${this.T("Summen")}">${AGG.map(([k, l]) => `<option value="${k}"${k === agg ? " selected" : ""}>${this._esc(l)}</option>`).join("")}</select>`;
+    const AGG = [["week", this.T("Woche")], ["month", this.T("Monat")], ["year", this.T("Jahr")], ...(v.energy === "electric" || v.phev ? [["power", this.T("Verlust nach Leistung")]] : [])];
+    const agg = AGG.some(x => x[0] === this._agg) ? this._agg : "list";   // Statistik über den eigenen Button, die Auswahl nur für den Zeitraum
+    const aggSel = agg === "list" ? "" : `<select id="agg" class="flt" title="${this.T("Summen")}" aria-label="${this.T("Summen")}">${AGG.map(([k, l]) => `<option value="${k}"${k === agg ? " selected" : ""}>${this._esc(l)}</option>`).join("")}</select>`;
     const aggHtml = agg === "list" ? "" : agg === "power" ? this._lossHtml(v, shown) : this._aggHtml(v, shown, agg);
     const fltSel = FLT.length < 2 ? "" : `<select id="flt" class="flt" title="${this.T("Filter")}" aria-label="${this.T("Filter")}">${FLT.map(([k, l]) => `<option value="${k}"${k === flt ? " selected" : ""}>${this._esc(l)}${k === "all" ? "" : " (" + (cnt[k] || 0) + ")"}</option>`).join("")}</select>`;
     this._shownIds = flt === "all" ? null : new Set(shown.map(e => e.id)); this._fltLabel = (FLT.find(x => x[0] === flt) || [])[1] || "";   // der Ausdruck übernimmt den Filter
@@ -1018,7 +1175,7 @@ class DriveEnergyDocPanel extends HTMLElement {
         date: `<td data-nr="${nums[e.id] ? "#" + nums[e.id] : ""}"><span>${this._d(e.ts)}</span><span class="tm">${this._tm(e.ts)}</span></td>`,
         km: `<td class="n${e.odometer_source === "bekannt" ? " est" : ""}"${e.odometer_source === "bekannt" ? ` title="${this._esc(this.T("Kilometerstand"))} (≈)"` : ""}>${e.odometer != null ? this._fmt(this._dk(v, e.odometer), 0) : "–"}${this._warn(e, "km", v)}</td>`,
         station: `<td><div>${this._esc(e.station || "")}</div><div class="src">${this._esc(e.address || "")}</div><div class="src gps">${this._gps(e)}</div></td>`,
-        qty: `<td class="n">${e.quantity != null ? this._fmt(e.kind === "extra" ? e.quantity : this._vl(v, e.quantity, v.phev && e.energy === "electric" ? "kWh" : v.unit)) + ((x => x === u ? this._u(u) : " " + x)(e.kind === "extra" ? this._esc(e.unit || "") : (v.phev && e.energy === "electric" ? "kWh" : u))) : "–"}<div class="src">${e.fuel && e.kind !== "extra" ? this._esc(FUEL_GRADES[e.fuel] || "") + " " : ""}${e.level_from != null && e.level_to != null ? Math.round(e.level_from) + "→" + Math.round(e.level_to) + this._u("%") : (e.increase != null ? "+" + Math.round(e.increase) + this._u("%") : "")} ${e.quantity_source === "wallbox" ? "" : `<span${e.est_factor ? ` title="×${this._fmt(e.est_factor, 2)}"` : ""}>${this._esc(this.T(e.quantity_source || ""))}</span>`}${e.charge_type ? ` <span class="ct ${e.charge_type}" title="${this._esc(this.T("Ladeart") + " " + e.charge_type.toUpperCase() + " · " + this.T({ sensor: "Sensor des Autos", beleg: "beleg", manuell: "manuell", leistung: "Spitzenleistung", mittel: "mittlere Leistung", wallbox: "Wallbox" }[e.charge_src] || "") + (e.charge_kw ? " · " + this._fmt(e.charge_kw, 1) + this._u("kW") : ""))}">${e.charge_type.toUpperCase()}</span>` : ""}</div></td>`,
+        qty: `<td class="n">${e.quantity != null ? this._fmt(e.kind === "extra" ? e.quantity : this._vl(v, e.quantity, v.phev && e.energy === "electric" ? "kWh" : v.unit)) + ((x => x === u ? this._u(u) : " " + x)(e.kind === "extra" ? this._esc(e.unit || "") : (v.phev && e.energy === "electric" ? "kWh" : u))) : "–"}<div class="src">${e.fuel && e.kind !== "extra" ? this._esc(FUEL_GRADES[e.fuel] || "") + " " : ""}${e.level_from != null && e.level_to != null ? Math.round(e.level_from) + "→" + Math.round(e.level_to) + this._u("%") : (e.increase != null ? "+" + Math.round(e.increase) + this._u("%") : "")} ${e.quantity_source === "wallbox" ? "" : `<span${e.est_factor ? ` title="×${this._fmt(e.est_factor, 2)}"` : ""}>${this._esc(this.T(e.quantity_source || ""))}</span>`}${e.charge_type ? ` <span class="ct ${e.charge_type}" title="${this._esc(this.T("Ladeart") + " " + e.charge_type.toUpperCase() + " · " + this.T({ sensor: "Sensor des Autos", beleg: "beleg", manuell: "manuell", leistung: "Spitzenleistung", mittel: "mittlere Leistung", wallbox: "Wallbox", import: "Import" }[e.charge_src] || "") + (e.charge_kw ? " · " + this._fmt(e.charge_kw, 1) + this._u("kW") : ""))}">${e.charge_type.toUpperCase()}</span>` : ""}</div></td>`,
         price: `<td class="n">${this._fmt(e.kind === "extra" ? e.unit_price : this._pp(v, e.unit_price, v.phev && e.energy === "electric" ? "kWh" : v.unit), 3)}${this._warn(e, "price", v)}<div class="src">${this._esc(this.T(e.price_source || ""))}</div></td>`,
         total: `<td class="n">${this._fmt(e.total)}${this._u(this._sym)}${this._warn(e, "total", v)}</td>`,
         cons: `<td class="n">${e.consumption != null ? this._fmt(this._cn(v, e.consumption, e.energy === "electric" || v.energy === "electric" ? "kWh" : v.unit)) + (v.phev ? `<div class="src">${this._cl(v, e.energy === "electric" ? "kWh" : v.unit)}</div>` : "") : "–"}${this._warn(e, "cons", v)}</td>`,
@@ -1037,7 +1194,7 @@ class DriveEnergyDocPanel extends HTMLElement {
         note: (() => { const full = [e.kind === "extra" ? (e.item || this.T("Zubehör")) : "", e.note || ""].filter(Boolean).join("\n"); return `<td>${full ? `<span class="notec" data-note="${this._esc(full)}">` : ""}${e.kind === "extra" ? `<span class="tag">${this._esc(e.item || this.T("Zubehör"))}</span> ` : ""}${e.note ? `<span class="notei" tabindex="0" role="button" aria-label="${this.T("Notiz anzeigen")}">${this._ico("note")}</span>` : ""}${full ? "</span>" : ""}${e.quantity_source === "wallbox" && e.est_quantity && !e.note ? `<div class="src">${this._esc(this.T("Akku"))} ${this._fmt(e.est_quantity)} kWh</div><div class="src">Wallbox ${this._fmt(e.wb_kwh || e.quantity)} kWh</div>` : ""}</td>`; })(),
         act: `<td>${e.curve ? `<button data-act="curve" title="${this.T("Ladekurve")}" aria-label="${this.T("Ladekurve")}">${this._ico("chart")}</button> ` : ""}<button data-act="edit" title="${this.T("Bearbeiten")}" aria-label="${this.T("Bearbeiten")}">${this._ico("edit")}</button> <button data-act="del" title="${this.T("Eintrag löschen")}" aria-label="${this.T("Eintrag löschen")}">${this._ico("trash")}</button></td>`,
       };
-      return `<tr data-id="${e.id}" class="${this._clr ? (e.kind === "extra" ? "c-ex" : isHome(e) ? "c-home" : (catOf(e) === "electric" ? "c-el" : "c-fu")) : ""}${this._selId === e.id ? " rsel" : ""}">${order.map(k => cell[k].replace("<td", `<td data-c="${k}"`)).join("")}</tr>`;
+      return `<tr data-id="${e.id}" class="${this._clr ? (e.kind === "extra" ? "c-ex" : catOf(e) === "electric" ? "c-el" : "c-fu") : ""}${this._selId === e.id ? " rsel" : ""}"${this._clr && e.kind !== "extra" && e.solar_pct > 0 ? ` style="--sp:${Math.round(e.solar_pct)}%"` : ""}>${order.map(k => cell[k].replace("<td", `<td data-c="${k}"`)).join("")}</tr>`;
     }).join("");
     const lv = s.live && (flt === "all" || flt === "electric" || flt === "both" || flt === "home") ? s.live : null;   // laufende Ladung: türkise Zeile ganz oben
     const liveRow = lv ? this._liveRowHtml(lv, v, u, order) : "";
@@ -1048,9 +1205,12 @@ class DriveEnergyDocPanel extends HTMLElement {
         <div><b>${this._fmt(this._cn(v, s.avg_consumption, v.unit))}</b><span>${this._cl(v, v.unit)} (${this.T("Ø letzte 5")})</span></div>
         ${v.phev ? `<div><b>${this._fmt(this._cn(v, s.avg_consumption_electric, "kWh"))}</b><span>${this._cl(v, "kWh")} (${this.T("Ø letzte 5")})</span></div>` : ""}
         <div><b>${this._fmt(s.cost_12m)} ${this._sym}</b><span>${this.T("Kosten 12 Monate")}</span></div>
+        ${s.cost_100km_12m != null ? `<div><b>${this._fmt(this._p100(v, s.cost_100km_12m))} ${this._sym}</b><span>${this.T("{0}/100 {1} (12 Monate)", this._sym, this._dl(v))}</span></div>` : ""}
+        ${s.adblue_100km != null ? `<div><b>${this._fmt(this._vl(v, this._p100(v, s.adblue_100km), "l"), 2)}</b><span>AdBlue ${this._ql(v, "l")}/100 ${this._dl(v)} (Ø)</span></div>` : ""}
         <button class="shoot" data-act="shoot" title="${this.T("Beleg fotografieren oder hochladen")}" aria-label="${this.T("Beleg fotografieren")}">${this._ico("camera")}<span>${this.T("Beleg / km Stand fotografieren")}</span></button>
+        <button class="shoot addb" data-act="add" title="${this.T("Eintrag von Hand hinzufügen")}" aria-label="${this.T("Eintrag von Hand")}">${this._ico("plus")}</button>
       </div>
-      <div class="bar"><button data-act="csv" title="${this.T("CSV-Export")}" aria-label="${this.T("CSV-Export")}">${this._ico("csv")}</button><button data-act="print" title="${this.T("Drucken / PDF")}" aria-label="${this.T("Drucken")}">${this._ico("print")}</button><button data-act="ori" title="${this._ori === "portrait" ? this.T("Hochformat") : this.T("Querformat")} (${this.T("zum Wechseln klicken")})" aria-label="${this.T("Seitenformat")}">${this._ico(this._ori)}</button><button data-act="rcp" title="${this.T("Belege im Druck")}: ${this._rcp ? this.T("mit") : this.T("ohne")} (${this.T("zum Wechseln klicken")})" aria-label="${this.T("Belege im Druck")}" aria-pressed="${this._rcp}">${this._ico(this._rcp ? "photo" : "photoOff")}</button><button data-act="clr" title="${this.T("Zeilenfarben")}: ${this._clr ? this.T("an") : this.T("aus")} (${this.T("zum Wechseln klicken")})" aria-label="${this.T("Zeilenfarben")}" aria-pressed="${this._clr}">${this._ico(this._clr ? "palette" : "paletteOff")}</button><button data-act="cols" title="${this.T("Spalten")}" aria-label="${this.T("Spalten")}">${this._ico("cols")}</button>${v.units && v.units.sys !== "metric" ? `<button data-act="si" class="unitbtn" title="${this.T("Einheiten: national oder SI (zum Wechseln klicken)")}" aria-label="${this.T("Einheiten: national oder SI (zum Wechseln klicken)")}" aria-pressed="${!!this._si}">${this._si ? "SI" : v.units.sys === "uk" ? "UK" : "US"}</button>` : ""}<button data-act="add" title="${this.T("Eintrag von Hand hinzufügen")}" aria-label="${this.T("Eintrag von Hand")}">${this._ico("plus")}</button>${aggSel}${fltSel}${(() => { const c = (s.correction || {}); return ["electric", "fuel"].filter(k => c[k] && c[k].all && c[k].all.factor).map(k => { const row = c[k], tip = ["all", "ac", "dc"].filter(g => row[g]).map(g => (g === "all" ? "" : g.toUpperCase() + " ") + (row[g].factor ? "×" + this._fmt(row[g].factor, 2) : "–") + " (" + row[g].n + " " + this.T("Einträge") + ")").join(" · "); return `<span class="stat" title="${this._esc(tip)}"><b>×${this._fmt(row.all.factor, 2)}</b><span>${this.T("Korrektur")} ${this.T(k === "electric" ? "Strom" : "Kraftstoff")}</span></span>`; }).join(""); })()}<span class="stat"><b>${s.count}</b><span>${this.T("Einträge")}</span></span><span class="stat"><b>${this.T(s.status === "refuelling" && (v.energy === "electric" || s.live) ? "Lädt gerade" : { idle: "Bereit", candidate: "Anstieg erkannt", refuelling: "Tankt" }[s.status])}</b><span>${this.T("Status")}</span></span><input type="file" id="cam" accept="image/*" capture="environment" hidden><input type="file" id="pic" accept="image/*" multiple hidden></div>
+      <div class="bar"><button data-act="csv" title="${this.T("CSV-Export")}" aria-label="${this.T("CSV-Export")}">${this._ico("csv")}</button><button data-act="print" title="${this.T("Drucken / PDF")}" aria-label="${this.T("Drucken")}">${this._ico("print")}</button><button data-act="ori" title="${this._ori === "portrait" ? this.T("Hochformat") : this.T("Querformat")} (${this.T("zum Wechseln klicken")})" aria-label="${this.T("Seitenformat")}">${this._ico(this._ori)}</button><button data-act="rcp" title="${this._agg !== "list" ? this.T("Diagramm") : this.T("Belege im Druck")}: ${this._rcp ? this.T("mit") : this.T("ohne")} (${this.T("zum Wechseln klicken")})" aria-label="${this._agg !== "list" ? this.T("Diagramm") : this.T("Belege im Druck")}" aria-pressed="${this._rcp}">${this._ico(this._rcp ? "photo" : "photoOff")}</button><button data-act="clr" title="${this.T("Zeilenfarben")}: ${this._clr ? this.T("an") : this.T("aus")} (${this.T("zum Wechseln klicken")})" aria-label="${this.T("Zeilenfarben")}" aria-pressed="${this._clr}">${this._ico(this._clr ? "palette" : "paletteOff")}</button><button data-act="cols" title="${this.T("Spalten")}" aria-label="${this.T("Spalten")}">${this._ico("cols")}</button>${v.units && v.units.sys !== "metric" ? `<button data-act="si" class="unitbtn" title="${this.T("Einheiten: national oder SI (zum Wechseln klicken)")}" aria-label="${this.T("Einheiten: national oder SI (zum Wechseln klicken)")}" aria-pressed="${!!this._si}">${this._si ? "SI" : v.units.sys === "uk" ? "UK" : "US"}</button>` : ""}<button data-act="stats" title="${this.T("Statistik")}" aria-label="${this.T("Statistik")}" aria-pressed="${agg !== "list"}">${this._ico("chart")}</button>${aggSel}${fltSel}${(() => { const c = (s.correction || {}); return ["electric", "fuel"].filter(k => c[k] && c[k].all && c[k].all.factor).map(k => { const row = c[k], tip = ["all", "ac", "dc"].filter(g => row[g]).map(g => (g === "all" ? "" : g.toUpperCase() + " ") + (row[g].factor ? "×" + this._fmt(row[g].factor, 2) : "–") + " (" + row[g].n + " " + this.T("Einträge") + ")").join(" · "); return `<span class="stat" title="${this._esc(tip)}"><b>×${this._fmt(row.all.factor, 2)}</b><span>${this.T("Korrektur")} ${this.T(k === "electric" ? "Strom" : "Kraftstoff")}</span></span>`; }).join(""); })()}<span class="stat"><b>${s.count}</b><span>${this.T("Einträge")}</span></span><span class="stat"><b>${this.T(s.status === "refuelling" && (v.energy === "electric" || s.live) ? "Lädt gerade" : { idle: "Bereit", candidate: "Anstieg erkannt", refuelling: "Tankt" }[s.status])}</b><span>${this.T("Status")}</span></span><input type="file" id="cam" accept="image/*" capture="environment" hidden><input type="file" id="pic" accept="image/*" multiple hidden></div>
       ${aggHtml || `<div class="wrap"><table class="${fixed ? "fx" : ""}" ${fixed ? `style="width:${sumW}px"` : ""}><colgroup>${order.map(c => `<col data-c="${c}" ${cw[c] || (fixed && DEFW[c]) ? `style="width:${cw[c] || DEFW[c]}px"` : ""}>`).join("")}</colgroup><thead><tr>${order.map(c => { const sym = (ic, txt, un) => `${this._ico(ic)}${un ? `<span class="hu">/${this._esc(un)}</span>` : ""}<span class="sr">${this._esc(txt)}</span>`; const H = { nr: ["#", "n"], date: [sym("cal", this.T("Datum")), ""], km: [this._esc(this._dl(v)), "n"], station: [v.phev ? `${this._ico("pump")}${this._ico("pumpEl")}<span class="sr">${this._esc(this.T("Tankstelle"))}</span>` : sym(v.energy === "electric" ? "pumpEl" : "pump", this.T("Tankstelle")), ""], qty: [this._esc(v.energy === "electric" ? "kWh" : `${this.T(u === "gal" ? "Gallonen" : "Liter")}/${this.T(u)}`), "n"], price: [`${this._sym}/${u}`, "n"], total: [`<span title="${this._esc(this.T("Betrag"))}">Σ</span>/${this._esc(this._sym)}`, "n"], cons: [this._esc(this._cl(v, v.unit)), "n"], sol: [sym("sun", this.T("Solaranteil"), "%"), "ctr"], start: [sym("clock", this.T("Laden von")), ""], end: [sym("clockEnd", this.T("Laden bis")), ""], lfrom: [sym("battLow", this.T("Ladestand von"), "%"), "n"], lto: [sym("battFull", this.T("Ladestand bis"), "%"), "n"], ctype: [sym("plug", this.T("Ladeart")), "ctr"], kcar: [sym("car", this.T("Akku") + " kWh", "kWh"), "n"], kwb: [sym("wbox", "Wallbox kWh", "kWh"), "n"], pavg: [sym("pwr", this.T("Ø Ladeleistung"), "kW"), "n"], ppk: [sym("pwrPk", this.T("Spitzenleistung"), "kW"), "n"], loss: [sym("loss", this.T("Ladeverlust"), "%"), "n"], receipt: [sym("bon", this.T("Beleg")), ""], note: [sym("note", this.T("Notiz")), ""], act: ["", ""] }[c]; return `<th data-c="${c}" class="${H[1]}${c === "act" ? "" : " sortable"}" ${sk && sk.c === c ? `aria-sort="${sk.dir > 0 ? "ascending" : "descending"}"` : ""} ${c === "act" ? "" : `draggable="true" title="${this._esc(this._colName(c, u))} · ${this.T("Auf eine andere Überschrift ziehen: Reihenfolge ändern")}"`}>${H[0]}${sk && sk.c === c ? `<span class="si">${sk.dir > 0 ? "▲" : "▼"}</span>` : ""}<span class="rs" data-c="${c}" title="${this.T("Ziehen: Spaltenbreite ändern · Doppelklick: Breiten und Reihenfolge zurücksetzen")}"></span></th>`; }).join("")}</tr></thead><tbody>${liveRow}${rows}</tbody></table></div>`}
       <div class="ver">Drive Energy Doc ${VERSION}</div>`;
     this._menu();
@@ -1120,6 +1280,14 @@ class DriveEnergyDocPanel extends HTMLElement {
       };
       this.shadowRoot.appendChild(lb); return;
     }
+    const ath = ev.target.closest ? ev.target.closest("table.agg th[data-ai]") : null;
+    if (ath) {
+      const i = +ath.dataset.ai, cur = this._aggSort || { i: 0, dir: -1 };
+      this._aggSort = { i, dir: cur.i === i ? -cur.dir : -1 };   // erster Klick absteigend (beim Zeitraum: neuester oben), nächster aufsteigend
+      try { localStorage.setItem("deAggSort", JSON.stringify(this._aggSort)); } catch (e) { /* ignore */ }
+      this._sig = null;
+      return this._render();
+    }
     const act = t.dataset.act;
     if (!act) return;
     if (act === "csv") { window.open(v.csv_url, "_blank"); return; }
@@ -1130,6 +1298,11 @@ class DriveEnergyDocPanel extends HTMLElement {
       this._si = !this._si;
       try { localStorage.setItem("deSI", this._si ? "1" : "0"); } catch (e) { /* ignore */ }
       this._sig = null;
+      return this._render();
+    }
+    if (act === "stats") {   // Statistik an/aus; beim Einschalten der zuletzt gewählte Zeitraum (Standard: Monat)
+      if (this._agg && this._agg !== "list") { this._aggLast = this._agg; this._agg = "list"; } else this._agg = this._aggLast || "month";
+      try { localStorage.setItem("deAgg", this._agg); if (this._aggLast) localStorage.setItem("deAggLast", this._aggLast); } catch (e) { /* ignore */ }
       return this._render();
     }
     if (act === "clr") {
@@ -1181,7 +1354,7 @@ class DriveEnergyDocPanel extends HTMLElement {
       ev.stopPropagation();
       const o = ev.target.closest("[data-v]");
       if (o) {
-        this._tab = +o.dataset.v; this._sort = null; this._selId = null;
+        this._tab = +o.dataset.v; this._sort = null; this._selId = null;   // anderes Fahrzeug: Ansicht (Liste / Statistik) bleibt
         try { localStorage.setItem("deVeh", d[this._tab].id); } catch (e) { /* ignore */ }
         close();
         return this._render();
@@ -1457,16 +1630,23 @@ class DriveEnergyDocPanel extends HTMLElement {
     const carImg = this._pic(v) ? abs(this._pic(v)) : "";   // Bild des Autos wie im Kopf des Panels
     const plateImg = v.plate ? abs(`/api/drive_energy_doc/plate.svg?cc=${encodeURIComponent(v.plate_country || "DE")}&t=${encodeURIComponent(v.plate)}`) : "";   // das gezeichnete Kennzeichen
     const total = ents.reduce((a, x) => a + (x.total || 0), 0), qty = ents.reduce((a, x) => a + (qu(x) ? this._vl(v, x.quantity || 0, qu(x)) : 0), 0);
+    // Statistik gewählt: Diagramm und Summentabelle so drucken, wie sie gerade angezeigt werden (Zeitraum, Sortierung, Diagramm-Spalte), statt der Liste
+    const statMode = this._agg && this._agg !== "list" ? this._agg : null;
+    const stat = statMode ? [...this.shadowRoot.querySelectorAll("#aggv .cbox, #lossv .cbox, table.agg")].map(n => { const c = n.cloneNode(true); c.querySelectorAll(".tip, .xh").forEach(x => x.remove()); return c.outerHTML; }).join("") : "";
+    const statTitle = statMode ? this.T("Statistik") + " · " + this.T({ week: "Woche", month: "Monat", year: "Jahr", power: "Verlust nach Leistung" }[statMode] || "") : "";
     const html = `<!doctype html><meta charset="utf-8"><title>Drive Energy Doc ${e(v.name)}${v.plate ? " " + e(v.plate) : ""}</title><style>
       @page{size:A4 ${orient};margin:${orient === "portrait" ? "10mm" : "12mm"}}body{font:${orient === "portrait" ? "9.5px" : "11px"}/1.35 Arial,sans-serif;color:#000}h1{font-size:16px;margin:0 0 4px}
       table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #bbb;padding:3px 5px;text-align:left;vertical-align:top}
       th{border-bottom:2px solid #000}.n{text-align:right;white-space:nowrap}small{color:#555}
       .g{break-inside:avoid;margin-top:10px}.c{font-weight:bold;margin-bottom:3px}.g img{max-height:75mm;max-width:90mm;margin-right:6px;border:1px solid #ccc}
       h2{margin:14px 0 0;font-size:13px;break-before:page}
-      .hd{display:flex;align-items:center;gap:12px;margin-bottom:6px}.hd .logo{height:15mm;width:15mm;flex:none}.hd .tt{flex:1}.hd .plate{height:11mm;width:auto;flex:none}.hd .car{height:16mm;max-width:45mm;object-fit:contain;flex:none}.hd .sub{color:#555;font-size:11px}</style>
+      .hd{display:flex;align-items:center;gap:12px;margin-bottom:6px}.hd .logo{height:15mm;width:15mm;flex:none}.hd .tt{flex:1}.hd .plate{height:11mm;width:auto;flex:none}.hd .car{height:16mm;max-width:45mm;object-fit:contain;flex:none}.hd .sub{color:#555;font-size:11px}
+      *{-webkit-print-color-adjust:exact;print-color-adjust:exact}${this._clr ? "" : "img,svg{filter:grayscale(1)}"}h3{font-size:13px;margin:10px 0 4px}.ctr{text-align:center}.si{font-size:8px;margin-left:3px}table.agg tfoot td{font-weight:bold;border-top:2px solid #000}
+      .cbox{margin:6px 0 12px;break-inside:avoid}.cbox .ttl{font-weight:bold;margin-bottom:2px}.cbox .lg{display:flex;gap:14px;margin-bottom:2px}.cbox .lg i{display:inline-block;width:14px;height:3px;margin-right:5px;vertical-align:middle}
+      .chart{width:100%;max-height:80mm;display:block;font-size:11px}.chart .ax{fill:#555}.chart .gl{stroke:#ccc;stroke-width:1}.chart .ln{fill:none;stroke-width:2}.chart .dt{stroke:#fff;stroke-width:2}</style>
       <div class="hd"><img class="logo" src="${logo}" alt="Drive Energy Doc"><div class="tt"><h1>Drive Energy Doc</h1><div class="sub">${e(v.name)}${v.plate ? " · " + e(v.plate) : ""}${this._shownIds ? " · " + this.T("Filter") + ": " + e(this._fltLabel) : ""}</div></div>${carImg ? `<img class="car" src="${e(carImg)}" alt="">` : ""}${plateImg ? `<img class="plate" src="${plateImg}" alt="${e(v.plate)}">` : ""}</div><div>${v.entries.length} ${this.T("Einträge")} · ${this._fmt(qty)} ${u} · ${this._fmt(total)} ${this._sym} · ${this.T("erstellt")} ${new Date().toLocaleDateString(this._locale || "de-DE")}</div>
-      <table><thead><tr><th class="n">${this.T("Nr.")}</th><th>${this.T("Datum")}</th><th class="n">${this._dl(v)}</th><th>${this.T("Tankstelle")}</th><th class="n">${this.T("Menge")}</th><th class="n">${this._sym}/${u}</th><th class="n">${this.T("Betrag")}</th><th class="n">${this._cl(v, v.unit)}</th><th>${this.T("Notiz")}</th></tr></thead><tbody>${rows}</tbody></table>
-      ${photos && this._rcp ? `<h2>${this.T("Belege")}</h2>${photos}` : ""}`;
+      ${stat ? `<h3>${e(statTitle)}</h3>${stat}` : `<table><thead><tr><th class="n">${this.T("Nr.")}</th><th>${this.T("Datum")}</th><th class="n">${this._dl(v)}</th><th>${this.T("Tankstelle")}</th><th class="n">${this.T("Menge")}</th><th class="n">${this._sym}/${u}</th><th class="n">${this.T("Betrag")}</th><th class="n">${this._cl(v, v.unit)}</th><th>${this.T("Notiz")}</th></tr></thead><tbody>${rows}</tbody></table>`}
+      ${photos && this._rcp && !stat ? `<h2>${this.T("Belege")}</h2>${photos}` : ""}`;
     if (this._printOnlyHtml) return html;  // Testhilfe
     const f = document.createElement("iframe");
     f.style.cssText = "position:fixed;width:0;height:0;border:0";

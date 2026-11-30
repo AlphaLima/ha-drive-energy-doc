@@ -60,6 +60,7 @@ class FuelDetector:
         self.min_distance = min_distance
         self.require_distance = require_distance
         self.prev_level: float | None = None
+        self.prev_odo: float | None = None   # Kilometerstand bei der vorigen Meldung des Füllstands
         self.pending: Pending | None = Pending(**pending) if pending else None
 
     def dump(self) -> dict | None:
@@ -68,6 +69,9 @@ class FuelDetector:
     def on_level(self, level: float, ts: float, pos: tuple[float, float] | None, odometer: float | None) -> str | None:
         """Neuer Füllstand. Rückgabe: 'started', 'valid', 'cancelled' oder None."""
         prev, self.prev_level = self.prev_level, level
+        prev_odo = self.prev_odo
+        if odometer is not None:
+            self.prev_odo = odometer
         if prev is None:
             return None
         if level > prev + EPS:
@@ -83,6 +87,11 @@ class FuelDetector:
                     lat=pos[0] if pos else None, lon=pos[1] if pos else None, odometer=odometer,
                 )
                 event = "started"
+                if self.reject_moving and odometer is not None and prev_odo is not None and odometer - prev_odo >= MOVE_TOLERANCE_KM:
+                    # Datenlücke: Das Auto hat seit der vorigen Meldung gefahren UND geladen (Backend lieferte zwischendurch nichts).
+                    # Der Anstieg ist nur die Differenz, geladen wurde mehr; die Position ist meist veraltet.
+                    p.extras["gap_km"] = round(odometer - prev_odo, 1)
+                    p.lat = p.lon = None
             else:
                 p.level = level
                 p.last_increase_ts = ts

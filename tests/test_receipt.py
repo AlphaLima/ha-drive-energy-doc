@@ -68,6 +68,13 @@ def test_quantity_only_receipt():
     assert not r.plausible({"quantity": None, "unit_price": None, "total": None})
     assert not r.plausible({"quantity": 40, "unit_price": 2.0, "total": 99.0})
 
+def test_crop_rect():
+    assert r.crop_rect([100, 300, 900, 600], 1000, 1000) == (260, 60, 640, 940)   # Kassenbon hoch und schmal: zuschneiden mit 4 % Rand
+    assert r.crop_rect([300, 200, 600, 800], 1000, 1000) is None                  # Zapfsäulen-Display (breit): ganz lassen
+    assert r.crop_rect([20, 100, 980, 900], 1000, 1000) is None                   # fast das ganze Bild: ganz lassen
+    assert r.crop_rect(None, 1000, 1000) is None
+
+
 def test_auto_box():
     from PIL import Image, ImageDraw
     bg = Image.new("RGB", (800, 1000), (120, 85, 50))                 # brauner Tisch
@@ -84,7 +91,7 @@ def test_parse_km():
     for text in ("km", "km 5", "45,93 105,13", "27.10.", "extra 24,90", "hilfe", "ja", "5 km/h"):
         assert r.parse_km(text) is None, text
 
-test_parse_km(); test_auto_box(); test_quantity_only_receipt(); test_extra(); test_extra_keyword_z(); test_extra_keyword_extra(); test_extra_keyword_e_x(); test_extra_keyword_plus(); print("ok test_extra")
+test_parse_km(); test_crop_rect(); test_auto_box(); test_quantity_only_receipt(); test_extra(); test_extra_keyword_z(); test_extra_keyword_extra(); test_extra_keyword_e_x(); test_extra_keyword_plus(); print("ok test_extra")
 
 
 def test_keywords_all_languages():

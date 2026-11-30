@@ -264,5 +264,13 @@
  "Beleg in {0}, Umrechnung nicht möglich, Werte nicht in {2}! Original: {1}": "Kvittun í {0}, umreikningur ekki mögulegur, gildin eru EKKI í {2}! Upprunalegt: {1}",
  "Liter": "Lítrar",
  "Gallonen": "Gallon",
- "Einheiten: national oder SI (zum Wechseln klicken)": "Einingar: innlendar eða SI (smelltu til að skipta)"
+ "Einheiten: national oder SI (zum Wechseln klicken)": "Einingar: innlendar eða SI (smelltu til að skipta)",
+ "Ladung während einer Datenlücke des Autos: Ort und Menge geschätzt": "Hleðsla á meðan gagnabil var í bílnum: staður og magn áætlað",
+ "{0}/100 {1} (12 Monate)": "{0}/100 {1} (12 mánuðir)",
+ "Importiert, Werte im alten Ladebuch unplausibel": "Flutt inn, gildi í gömlu hleðsluskránni ótrúverðug",
+ "Diagramm": "Graf",
+ "keins": "ekkert",
+ "Statistik": "Tölfræði",
+ "Netz": "Net",
+ "Klick: Zahlen an/aus": "Smella: tölur af/á"
 }

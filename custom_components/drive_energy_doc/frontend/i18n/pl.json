@@ -264,5 +264,13 @@
  "Beleg in {0}, Umrechnung nicht möglich, Werte nicht in {2}! Original: {1}": "Paragon w {0}, przeliczenie niemożliwe, wartości nie w {2}! Oryginał: {1}",
  "Liter": "Litry",
  "Gallonen": "Galony",
- "Einheiten: national oder SI (zum Wechseln klicken)": "Jednostki: krajowe lub SI (kliknij, aby przełączyć)"
+ "Einheiten: national oder SI (zum Wechseln klicken)": "Jednostki: krajowe lub SI (kliknij, aby przełączyć)",
+ "Ladung während einer Datenlücke des Autos: Ort und Menge geschätzt": "Ładowanie podczas przerwy w danych auta: miejsce i ilość oszacowane",
+ "{0}/100 {1} (12 Monate)": "{0}/100 {1} (12 miesięcy)",
+ "Importiert, Werte im alten Ladebuch unplausibel": "Zaimportowano, wartości w starym dzienniku ładowania są nieprawdopodobne",
+ "Diagramm": "Wykres",
+ "keins": "brak",
+ "Statistik": "Statystyki",
+ "Netz": "Sieć",
+ "Klick: Zahlen an/aus": "Kliknij: liczby wł./wył."
 }

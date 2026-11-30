@@ -2,7 +2,7 @@ name: Release
 
 # Push a tag like v1.0.0 -> a GitHub release with that name is created automatically,
 # so HACS / the Home Assistant Marketplace show the version number instead of a commit id.
-# Can also be started by hand (Actions -> Release -> Run workflow) for an existing tag.
+# Can also be started by hand (Actions -> Release -> Run workflow) for an existing tag; that also refreshes its release notes.
 on:
   push:
     tags:
@@ -39,15 +39,36 @@ jobs:
         run: |
           cd custom_components/drive_energy_doc
           zip -r -X "$GITHUB_WORKSPACE/drive_energy_doc.zip" . -x "__pycache__/*" "*/__pycache__/*" "*.pyc"
+      - name: Release notes from CHANGELOG.md
+        # HACS and the Home Assistant update dialog show the release notes: take the section "## <version>" of CHANGELOG.md
+        # The CHANGELOG.md of main is used (current wording, also when an older tag is released again by hand)
+        run: |
+          git fetch --depth=1 origin main && git show FETCH_HEAD:CHANGELOG.md > changelog_main.md || cp CHANGELOG.md changelog_main.md
+          python3 - <<'PY'
+          import os, re
+          v = os.environ["TAG"].lstrip("v")
+          t = open("changelog_main.md", encoding="utf-8").read()
+          m = re.search(r"^## " + re.escape(v) + r"(?: [^\n]*)?\n(.*?)(?=^## |\Z)", t, re.M | re.S)
+          body = m.group(1).strip() if m else ""
+          if body:
+              body += "\n\n[Full changelog](https://github.com/" + os.environ["GITHUB_REPOSITORY"] + "/blob/main/CHANGELOG.md)\n"
+          open("notes.md", "w", encoding="utf-8").write(body)
+          print(body or "no section for " + v + " in CHANGELOG.md, GitHub generates the notes")
+          PY
       - name: Create the release (or replace the zip of an existing one)
         env:
           GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
         run: |
           # tags like v1.17.0b1 are PRE-releases: only people who enabled "show beta versions" in HACS see them
           if [[ "$TAG" =~ [0-9](a|b|rc)[0-9]+$ ]]; then FLAG="--prerelease"; else FLAG="--latest"; fi
           if gh release view "$TAG" >/dev/null 2>&1; then
-            # tag moved to a new commit (beta overwritten): keep the release, replace the zip
-            gh release upload "$TAG" drive_energy_doc.zip --clobber
+            # tag moved to a new commit (beta overwritten): keep the release, replace the zip.
+            # Started by hand: only refresh the notes (replacing the zip would reset its download count)
+            if [ "$EVENT" != "workflow_dispatch" ]; then gh release upload "$TAG" drive_energy_doc.zip --clobber; fi
+            if [ -s notes.md ]; then gh release edit "$TAG" --notes-file notes.md; fi
+          elif [ -s notes.md ]; then
+            gh release create "$TAG" drive_energy_doc.zip --title "$TAG" --notes-file notes.md $FLAG
           else
             gh release create "$TAG" drive_energy_doc.zip --title "$TAG" --generate-notes $FLAG
           fi

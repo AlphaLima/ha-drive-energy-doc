@@ -264,5 +264,13 @@
  "Beleg in {0}, Umrechnung nicht möglich, Werte nicht in {2}! Original: {1}": "Tšekk valuutas {0}, teisendamine pole võimalik, väärtused EI OLE valuutas {2}! Originaal: {1}",
  "Liter": "Liitrid",
  "Gallonen": "Gallonid",
- "Einheiten: national oder SI (zum Wechseln klicken)": "Ühikud: riiklikud või SI (klõpsake vahetamiseks)"
+ "Einheiten: national oder SI (zum Wechseln klicken)": "Ühikud: riiklikud või SI (klõpsake vahetamiseks)",
+ "Ladung während einer Datenlücke des Autos: Ort und Menge geschätzt": "Laadimine auto andmelünga ajal: koht ja kogus hinnangulised",
+ "{0}/100 {1} (12 Monate)": "{0}/100 {1} (12 kuud)",
+ "Importiert, Werte im alten Ladebuch unplausibel": "Imporditud, vana laadimislogi väärtused on ebausutavad",
+ "Diagramm": "Diagramm",
+ "keins": "puudub",
+ "Statistik": "Statistika",
+ "Netz": "Võrk",
+ "Klick: Zahlen an/aus": "Klõps: numbrid sisse/välja"
 }

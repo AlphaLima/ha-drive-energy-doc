@@ -264,5 +264,13 @@
  "Beleg in {0}, Umrechnung nicht möglich, Werte nicht in {2}! Original: {1}": "Kuitti valuutassa {0}, muunto ei onnistu, arvot EIVÄT ole valuutassa {2}! Alkuperäinen: {1}",
  "Liter": "Litrat",
  "Gallonen": "Gallonat",
- "Einheiten: national oder SI (zum Wechseln klicken)": "Yksiköt: kansalliset tai SI (vaihda napsauttamalla)"
+ "Einheiten: national oder SI (zum Wechseln klicken)": "Yksiköt: kansalliset tai SI (vaihda napsauttamalla)",
+ "Ladung während einer Datenlücke des Autos: Ort und Menge geschätzt": "Lataus auton tietokatkon aikana: paikka ja määrä arvioitu",
+ "{0}/100 {1} (12 Monate)": "{0}/100 {1} (12 kk)",
+ "Importiert, Werte im alten Ladebuch unplausibel": "Tuotu, vanhan latauslokin arvot epäuskottavia",
+ "Diagramm": "Kaavio",
+ "keins": "ei mitään",
+ "Statistik": "Tilastot",
+ "Netz": "Verkko",
+ "Klick: Zahlen an/aus": "Napsautus: luvut päälle/pois"
 }

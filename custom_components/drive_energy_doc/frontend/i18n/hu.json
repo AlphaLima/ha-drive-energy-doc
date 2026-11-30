@@ -264,5 +264,13 @@
  "Beleg in {0}, Umrechnung nicht möglich, Werte nicht in {2}! Original: {1}": "Bizonylat {0} pénznemben, az átváltás nem lehetséges, az értékek NEM {2} pénznemben vannak! Eredeti: {1}",
  "Liter": "Liter",
  "Gallonen": "Gallon",
- "Einheiten: national oder SI (zum Wechseln klicken)": "Mértékegységek: nemzeti vagy SI (kattintson a váltáshoz)"
+ "Einheiten: national oder SI (zum Wechseln klicken)": "Mértékegységek: nemzeti vagy SI (kattintson a váltáshoz)",
+ "Ladung während einer Datenlücke des Autos: Ort und Menge geschätzt": "Töltés az autó adatkiesése alatt: hely és mennyiség becsült",
+ "{0}/100 {1} (12 Monate)": "{0}/100 {1} (12 hónap)",
+ "Importiert, Werte im alten Ladebuch unplausibel": "Importálva, a régi töltési napló értékei valószínűtlenek",
+ "Diagramm": "Diagram",
+ "keins": "nincs",
+ "Statistik": "Statisztika",
+ "Netz": "Hálózat",
+ "Klick: Zahlen an/aus": "Kattintás: számok be/ki"
 }

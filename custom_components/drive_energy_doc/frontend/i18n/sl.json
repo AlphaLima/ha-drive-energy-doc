@@ -264,5 +264,13 @@
  "Beleg in {0}, Umrechnung nicht möglich, Werte nicht in {2}! Original: {1}": "Račun v {0}, pretvorba ni mogoča, vrednosti NISO v {2}! Izvirnik: {1}",
  "Liter": "Litri",
  "Gallonen": "Galone",
- "Einheiten: national oder SI (zum Wechseln klicken)": "Enote: nacionalne ali SI (kliknite za preklop)"
+ "Einheiten: national oder SI (zum Wechseln klicken)": "Enote: nacionalne ali SI (kliknite za preklop)",
+ "Ladung während einer Datenlücke des Autos: Ort und Menge geschätzt": "Polnjenje med vrzeljo v podatkih avtomobila: kraj in količina ocenjena",
+ "{0}/100 {1} (12 Monate)": "{0}/100 {1} (12 mesecev)",
+ "Importiert, Werte im alten Ladebuch unplausibel": "Uvoženo, vrednosti v starem dnevniku polnjenja so neverjetne",
+ "Diagramm": "Graf",
+ "keins": "brez",
+ "Statistik": "Statistika",
+ "Netz": "Omrežje",
+ "Klick: Zahlen an/aus": "Klik: številke vklop/izklop"
 }

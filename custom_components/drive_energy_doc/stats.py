@@ -32,17 +32,46 @@ def is_full(e: dict[str, Any], full_increase: float = FULL_INCREASE) -> bool:
     return True if inc is None else inc >= full_increase
 
 
-def add_consumption(entries: list[dict[str, Any]], full_increase: float = FULL_INCREASE) -> list[dict[str, Any]]:
-    """Kopien der Einträge (nach Zeit sortiert) mit Feld ``consumption`` (Einheit je 100 km oder None)."""
+SOC_MIN_KM = 50.0   # Akku-Bilanz: Verbrauch erst ab dieser Strecke zwischen zwei Ladungen mit Ladestand (sonst rauscht der Ladestand zu stark)
+
+
+def add_consumption(entries: list[dict[str, Any]], full_increase: float = FULL_INCREASE, soc_capacity: dict[str, float] | None = None) -> list[dict[str, Any]]:
+    """Kopien der Einträge (nach Zeit sortiert) mit Feld ``consumption`` (Einheit je 100 km oder None).
+
+    ``soc_capacity`` (Energieart -> Akkugröße in kWh): Akkus werden selten voll geladen, Ladeziele wechseln (50, 60, 80 %), dazu kommen viele kleine
+    Ladungen (PV-Überschuss). Dort rechnet der Verbrauch mit der Akku-Bilanz: geladene Energie seit der letzten Ladung mit Ladestand, bereinigt um den
+    Unterschied der Ladestände danach, geteilt durch die Strecke (mindestens ``SOC_MIN_KM``). Ladeverluste bleiben enthalten (wie an der Wallbox gemessen)."""
     out: list[dict[str, Any]] = []
     chains: dict[str, list] = {}   # Plug-in-Hybrid: Kraftstoff und Strom haben je eine eigene Kette (Menge in l bzw. kWh), sonst nur eine
+    soc_capacity = soc_capacity or {}
     for src in sorted(entries, key=lambda x: x["ts"]):
         e = dict(src)
         e["consumption"] = None
         out.append(e)
         if e.get("kind") == "extra":
             continue
-        ch = chains.setdefault(energy_of(e), [0.0, None])
+        key = energy_of(e)
+        cap = soc_capacity.get(key)
+        if cap:
+            ch = chains.setdefault(key, [0.0, None, None])   # Energie seit dem Anker, Kilometerstand und Ladestand am Anker
+            if e.get("import_warn"):   # Menge aus einem anderen Ladebuch fragwürdig: Bilanz neu beginnen statt sie zu verfälschen
+                chains[key] = [0.0, None, None]
+                continue
+            ch[0] += e.get("quantity") or 0
+            od, lv = e.get("odometer"), e.get("level_to")
+            if od is None or lv is None:
+                continue
+            if ch[1] is not None and ch[2] is not None:
+                km = od - ch[1]
+                if km < SOC_MIN_KM:
+                    continue   # zu kurz: weiter sammeln, der Anker bleibt
+                used = ch[0] - (float(lv) - float(ch[2])) / 100 * cap
+                if used > 0:
+                    e["consumption"] = round(used / km * 100, 2)
+                    e["cons_km"] = round(km, 1)
+            ch[0], ch[1], ch[2] = 0.0, od, lv
+            continue
+        ch = chains.setdefault(key, [0.0, None])
         ch[0] += e.get("quantity") or 0
         if e.get("odometer") is None or not is_full(e, full_increase):
             continue
@@ -179,6 +208,10 @@ def plausibility(entries: list[dict[str, Any]], capacity: float = 0.0, capacity_
                 w[col] = {"k": "missing"}
         if not p and not (q and tot):
             w["price"] = {"k": "missing"}
+        if e.get("import_warn"):
+            w["qty"] = {"k": "imp", "r": e["import_warn"]}   # aus einem anderen Ladebuch übernommen, Werte dort schon fragwürdig
+        if e.get("gap_km") and e.get("quantity_source") != "beleg" and not e.get("receipt"):
+            w["qty"] = {"k": "gap", "km": e["gap_km"], "kwh": e.get("gap_kwh")}   # Ladung in einer Datenlücke: Menge und Ort geschätzt
         if q and p and tot and abs(q * p - tot) > 0.05 + 0.0005 * q:
             hint = {"k": "calc", "q": q, "p": p, "calc": round(q * p, 2), "t": tot}
             w["qty"] = w["price"] = w["total"] = hint
@@ -245,7 +278,7 @@ def _flag_duplicates(entries: list[dict[str, Any]], out: dict[str, dict[str, dic
     groups: dict[tuple, list[dict[str, Any]]] = {}
     for e in sorted(entries, key=lambda x: x["ts"]):
         q, tot = e.get("quantity"), e.get("total")
-        if e.get("kind") == "extra" or not (q and tot):
+        if e.get("kind") == "extra" or not (q and tot) or e.get("quantity_source") == "wallbox":
             continue
         groups.setdefault((energy_of(e), round(q, 2), round(tot, 2)), []).append(e)
     for grp in groups.values():
@@ -259,7 +292,7 @@ def _flag_duplicates(entries: list[dict[str, Any]], out: dict[str, dict[str, dic
     # Derselbe Kilometerstand bei zwei Tank-/Ladevorgängen derselben Energieart: unmöglich, ein Vorgang ist doppelt (auch wenn Menge und Betrag wegen eines falsch gelesenen Displays abweichen)
     by_km: dict[tuple, list[dict[str, Any]]] = {}
     for e in sorted(entries, key=lambda x: x["ts"]):
-        if e.get("kind") != "extra" and e.get("odometer") and e.get("odometer_source") != "bekannt":
+        if e.get("kind") != "extra" and e.get("odometer") and e.get("odometer_source") != "bekannt" and e.get("quantity_source") != "wallbox":
             by_km.setdefault((energy_of(e), round(float(e["odometer"]))), []).append(e)
     for grp in by_km.values():
         if len(grp) < 2:
@@ -269,3 +302,36 @@ def _flag_duplicates(entries: list[dict[str, Any]], out: dict[str, dict[str, dic
             hint = {"k": "dup", "other": other["id"]}
             for col in ("km", "qty", "price", "total"):
                 out[e["id"]].setdefault(col, hint)
+
+
+def is_adblue(e: dict[str, Any]) -> bool:
+    return e.get("kind") == "extra" and "adblue" in str(e.get("item") or "").lower().replace(" ", "")
+
+
+def _odo_span(entries: list[dict[str, Any]]) -> tuple[dict[str, Any], float] | None:
+    """Erster Tank-/Ladeeintrag mit Kilometerstand und gefahrene km bis zum letzten Stand."""
+    odo = sorted((e for e in entries if e.get("kind") != "extra" and e.get("odometer") is not None), key=lambda x: x["ts"])
+    if len(odo) < 2:
+        return None
+    return odo[0], max(e["odometer"] for e in odo) - odo[0]["odometer"]
+
+
+def cost_per_100km(entries: list[dict[str, Any]], since: float, min_km: float = 100) -> float | None:
+    """Kosten je 100 km im Zeitraum ab ``since``: alle Beträge (auch Zubehör) nach dem ersten Eintrag mit Kilometerstand,
+    geteilt durch die km bis zum letzten Stand. Der erste Eintrag zählt nicht mit: seine Energie wurde vor dem Zeitraum verfahren."""
+    span = _odo_span([e for e in entries if e["ts"] >= since])
+    if not span or span[1] < min_km:
+        return None
+    first, km = span
+    cost = sum(e.get("total") or 0 for e in entries if e["ts"] > first["ts"])
+    return round(cost / km * 100, 2) if cost else None
+
+
+def adblue_per_100km(entries: list[dict[str, Any]], min_km: float = 300) -> float | None:
+    """AdBlue in Litern je 100 km über alle Einträge: getankte Liter nach dem ersten Kilometerstand durch die gefahrenen km."""
+    span = _odo_span(entries)
+    if not span or span[1] < min_km:
+        return None
+    first, km = span
+    litres = sum(e.get("quantity") or 0 for e in entries if is_adblue(e) and e["ts"] > first["ts"])
+    return round(litres / km * 100, 3) if litres else None
