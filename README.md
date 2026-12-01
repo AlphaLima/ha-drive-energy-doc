@@ -322,7 +322,9 @@ Per vehicle: **status**, **last refuelling**, **last price**, **consumption** (a
 
 ## Installation and setup
 
-**Marketplace / HACS:** Search for *Drive Energy Doc* in the Home Assistant Marketplace (from 2026.11; before that in HACS), install, restart HA. *Fallback until the integration appears in the default catalog (or if the search does not find it):* add the repository `AlphaLima/ha-drive-energy-doc` as a custom repository (type *Integration*; this connects a GitHub account). Updates appear there as soon as a new release is published; beta versions are only shown to those who enable pre-releases. **Manually:** copy the folder `custom_components/drive_energy_doc` to `config/custom_components/` and restart HA.
+[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=AlphaLima&repository=ha-drive-energy-doc&category=integration) [![Add integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=drive_energy_doc)
+
+**HACS:** Drive Energy Doc is in the HACS default catalog: click the first button above (or search for *Drive Energy Doc* in HACS), download, restart Home Assistant, then click the second button (or *Settings → Devices & services → Add integration → Drive Energy Doc*). No custom repository is needed. Updates appear in HACS as soon as a new release is published; beta versions are only shown to those who enable pre-releases. **Manually:** copy the folder `custom_components/drive_energy_doc` to `config/custom_components/` and restart HA.
 
 Then *Settings → Devices & services → Add integration → Drive Energy Doc*:
 
