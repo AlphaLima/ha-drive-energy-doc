@@ -378,6 +378,24 @@
       },
       "cost_12m": {
         "name": "Cost 12 months"
+      },
+      "odometer": {
+        "name": "Odometer"
+      },
+      "cost_100km_12m": {
+        "name": "Cost per 100 distance (12 months)"
+      },
+      "solar_12m": {
+        "name": "Solar share (12 months)"
+      },
+      "loss_12m": {
+        "name": "Loss of charging (12 months)"
+      },
+      "live_kwh": {
+        "name": "Charging energy"
+      },
+      "live_power": {
+        "name": "Charging power"
       }
     },
     "button": {
@@ -386,6 +404,11 @@
       },
       "simulate_charge": {
         "name": "Simulate charging"
+      }
+    },
+    "binary_sensor": {
+      "charging": {
+        "name": "Charging"
       }
     }
   }

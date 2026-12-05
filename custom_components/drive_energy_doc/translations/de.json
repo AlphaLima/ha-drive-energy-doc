@@ -378,6 +378,24 @@
       },
       "cost_12m": {
         "name": "Kosten 12 Monate"
+      },
+      "odometer": {
+        "name": "Kilometerstand"
+      },
+      "cost_100km_12m": {
+        "name": "Kosten pro 100 km (12 Monate)"
+      },
+      "solar_12m": {
+        "name": "Solaranteil (12 Monate)"
+      },
+      "loss_12m": {
+        "name": "Ladeverlust (12 Monate)"
+      },
+      "live_kwh": {
+        "name": "Laufende Ladung kWh"
+      },
+      "live_power": {
+        "name": "Ladeleistung"
       }
     },
     "button": {
@@ -386,6 +404,11 @@
       },
       "simulate_charge": {
         "name": "Ladevorgang simulieren"
+      }
+    },
+    "binary_sensor": {
+      "charging": {
+        "name": "Laufende Ladung"
       }
     }
   }

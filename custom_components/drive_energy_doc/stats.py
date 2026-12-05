@@ -327,6 +327,26 @@ def cost_per_100km(entries: list[dict[str, Any]], since: float, min_km: float = 
     return round(cost / km * 100, 2) if cost else None
 
 
+def solar_share(entries: list[dict[str, Any]], since: float) -> int | None:
+    """Solaranteil in Prozent der ab ``since`` geladenen Energie (nur Ladungen mit bekanntem Anteil, nach Menge gewichtet)."""
+    q = w = 0.0
+    for e in entries:
+        if e["ts"] >= since and e.get("solar_pct") is not None and (e.get("quantity") or 0) > 0:
+            q += e["quantity"]
+            w += e["quantity"] * e["solar_pct"]
+    return round(w / q) if q else None
+
+
+def wallbox_loss(entries: list[dict[str, Any]], since: float) -> int | None:
+    """Ladeverlust in Prozent ab ``since``: Wallbox-Energie gegenüber dem, was im Akku ankam (nur Heimladungen mit beiden Werten)."""
+    wb = est = 0.0
+    for e in entries:
+        if e["ts"] >= since and e.get("quantity_source") == "wallbox" and e.get("wb_kwh") and e.get("est_quantity"):
+            wb += e["wb_kwh"]
+            est += e["est_quantity"]
+    return round((wb / est - 1) * 100) if est else None
+
+
 def adblue_per_100km(entries: list[dict[str, Any]], min_km: float = 300) -> float | None:
     """AdBlue in Litern je 100 km über alle Einträge: getankte Liter nach dem ersten Kilometerstand durch die gefahrenen km."""
     span = _odo_span(entries)

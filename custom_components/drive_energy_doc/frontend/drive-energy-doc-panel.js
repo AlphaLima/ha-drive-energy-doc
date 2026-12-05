@@ -5,13 +5,15 @@ const FUEL_GRADES = { diesel: "Diesel", diesel_premium: "Diesel Premium", e10: "
 const COLS = ["nr", "date", "start", "end", "lfrom", "lto", "km", "station", "qty", "ctype", "kcar", "kwb", "pavg", "ppk", "price", "total", "cons", "sol", "loss", "receipt", "note", "act"];
 const DEF_HIDE = ["start", "end", "lfrom", "lto", "ctype", "kcar", "kwb", "pavg", "ppk"];   // Laden von / bis: vorhanden, aber zunächst ausgeblendet
 
-const VERSION = "0.1.88";
+const VERSION = "0.1.89";
 
 class DriveEnergyDocPanel extends HTMLElement {
   set hass(h) {
     const first = !this._hass;
     this._hass = h;
-    if (first) this._loadLang().then(() => this._load(), () => this._load());
+    const lg = String((h && h.locale && h.locale.language) || (h && h.language) || "en");
+    if (first) { this._lg = lg; this._loadLang().then(() => this._load(), () => this._load()); }
+    else if (lg !== this._lg) { this._lg = lg; this._loadLang().then(() => { this._sig = null; this._load(); }); }   // Sprache im Profil geändert: ohne Neuladen der Seite übernehmen
     if (h && h.connection && this._conn !== h.connection) {   // nach einem HA-Neustart (Verbindung wieder da): alles neu laden
       this._conn = h.connection;
       h.connection.addEventListener("ready", () => { this._sig = null; this._load(); });
@@ -177,8 +179,8 @@ class DriveEnergyDocPanel extends HTMLElement {
   _u(unit) { return `<span class="u"> ${unit}</span>`; }   // Einheit in einer Zelle: in der Tabelle steht sie in der Überschrift, in der Kartenansicht (Handy) an der Zahl
   get _sym() {
     const c = this._home;
-    if (this._symFor !== c) {
-      this._symFor = c;
+    if (this._symFor !== c + this._locale) {
+      this._symFor = c + this._locale;
       try { this._symV = (new Intl.NumberFormat(this._locale || "de-DE", { style: "currency", currency: c, currencyDisplay: "narrowSymbol" }).formatToParts(0).find(x => x.type === "currency") || {}).value || c; } catch (e) { this._symV = c; }
     }
     return this._symV;
@@ -224,7 +226,13 @@ class DriveEnergyDocPanel extends HTMLElement {
           this._sort = null;
           try { localStorage.setItem(this._ck("deCo"), "null"); localStorage.setItem(this._ck("deHide"), JSON.stringify(this._hide)); localStorage.removeItem("deSort"); } catch (e) { /* ignore */ }
           this._render();
+          return;
         }
+        // Doppelklick auf eine Eintragszeile öffnet den Dialog zum Bearbeiten (wie Enter bei markierter Zeile)
+        const t = ev.target, tr = t.closest ? t.closest("tr[data-id]") : null;
+        if (!tr || this._dlg || this.shadowRoot.querySelector(".dlg, .busy") || t.closest("button, a, input, select, textarea, th, .thumb, .pop")) return;
+        const v = this._data && this._data[this._tab], e = v && v.entries.find(x => x.id === tr.dataset.id);
+        if (e) { try { getSelection().removeAllRanges(); } catch (err) { /* ignore */ } this._form(v, e); }
       });
       // Reihenfolge wie im Device Inventory: Überschrift auf eine andere ziehen
       this.shadowRoot.addEventListener("mousedown", ev => { if (ev.target.classList && ev.target.classList.contains("rs")) ev.preventDefault(); });
@@ -1104,14 +1112,15 @@ class DriveEnergyDocPanel extends HTMLElement {
         table,table.fx{display:block;width:100%!important}
         colgroup,thead{display:none}
         tbody{display:block}
-        tr{display:grid;grid-template-columns:64px 1fr auto auto;justify-content:stretch;align-items:center;gap:1px 10px;margin-bottom:6px;padding:7px 10px;background:var(--card-background-color);border-radius:10px;
+        tr{display:grid;grid-template-columns:auto 1fr auto auto;justify-content:stretch;align-items:center;gap:0 10px;margin-bottom:4px;padding:5px 10px;background:var(--card-background-color);border-radius:10px;
            grid-template-areas:"date station station total" "qty price km cons" "receipt note act act"}
         td,td.n{display:block;padding:0;border:0;white-space:normal;text-align:left;overflow:visible!important;text-overflow:clip!important;min-width:0}
         td:empty{display:none}
         td[data-c=nr]{display:none}
         td[data-c=date]::before{content:attr(data-nr);display:block;font-weight:600;color:var(--primary-text-color)}
         td[data-c=date]{grid-area:date;color:var(--secondary-text-color);font-size:12px;line-height:1.25}
-        .tm{display:block}.tm::before{content:none}
+        .tm{display:inline;margin-left:4px}.tm::before{content:none}
+        td[data-c=date]{white-space:nowrap}
         td[data-c=total]{grid-area:total;text-align:right;font-size:16px;font-weight:600}
         td[data-c=station]{grid-area:station;font-size:13px;line-height:1.25}
         td[data-c=station] .gps,td[data-c=qty] .src,td[data-c=price] .src{display:none}
@@ -1119,9 +1128,10 @@ class DriveEnergyDocPanel extends HTMLElement {
         td[data-c=qty],td[data-c=price],td[data-c=km],td[data-c=cons]{font-size:12px;color:var(--secondary-text-color)}
         .u{display:inline}
         td[data-c=price]::after{content:" ${this._sym}"}td[data-c=km]::after{content:" ${this._dl(v)}"}td[data-c=cons]::after{content:" ${this._US(v).dist === "mi" ? "" : "/100 km"}"}
-        td[data-c=receipt]{grid-area:receipt;padding-top:4px}td[data-c=note]{grid-area:note;padding-top:4px;font-size:12px}
-        td[data-c=act]{grid-area:act;justify-self:end;padding-top:4px;white-space:nowrap}
-        td[data-c=act] button{padding:3px 7px}
+        td[data-c=receipt]{grid-area:receipt;padding-top:2px}td[data-c=note]{grid-area:note;padding-top:2px;font-size:12px}
+        td[data-c=receipt] .thumb{height:24px;width:24px}
+        td[data-c=act]{grid-area:act;justify-self:end;padding-top:2px;white-space:nowrap}
+        td[data-c=act] button{padding:2px 6px}td[data-c=act] .ico{width:16px;height:16px}
       }
     `;
     this._pvHide();
@@ -1623,7 +1633,7 @@ class DriveEnergyDocPanel extends HTMLElement {
     const qu = x => x.kind === "extra" ? null : (v.phev && x.energy === "electric") || v.energy === "electric" ? "kWh" : v.unit;   // Einheit der Menge (intern)
     const pn = {}; [...v.entries].filter(x => x.kind !== "extra").sort((p, q) => p.ts - q.ts).forEach((x, i) => { pn[x.id] = i + 1; });
     const ents = this._shownIds ? v.entries.filter(x => this._shownIds.has(x.id)) : v.entries;   // gesetzter Filter der Liste
-    const rows = [...ents].reverse().map(x => `<tr><td class="n">${pn[x.id] || ""}</td><td>${this._date(x.ts)}</td><td class="n">${x.odometer != null ? this._fmt(this._dk(v, x.odometer), 0) : ""}</td><td>${x.kind === "extra" ? "[" + e(x.item || this.T("Zubehör")) + "] " : ""}${e(x.station || "")}<br><small>${e(x.address || "")}</small><br><small>${this._gps(x, false)}</small></td><td class="n">${x.quantity != null ? this._fmt(qu(x) ? this._vl(v, x.quantity, qu(x)) : x.quantity) + " " + (x.kind === "extra" ? e(x.unit || "") : (v.phev && x.energy === "electric" ? "kWh" : u)) : ""}</td><td class="n">${this._fmt(qu(x) ? this._pp(v, x.unit_price, qu(x)) : x.unit_price, 3)}</td><td class="n">${this._fmt(x.total)} ${this._sym}</td><td class="n">${x.consumption != null ? this._fmt(this._cn(v, x.consumption, qu(x) || v.unit)) : ""}</td><td>${e(x.note || "")}</td></tr>`).join("");
+    const rows = [...ents].reverse().map(x => `<tr><td class="n">${pn[x.id] || ""}</td><td class="d">${this._date(x.ts)}</td><td class="n">${x.odometer != null ? this._fmt(this._dk(v, x.odometer), 0) : ""}</td><td>${[(x.kind === "extra" ? "[" + e(x.item || this.T("Zubehör")) + "] " : "") + e(x.station || ""), x.address ? `<small>${e(x.address)}</small>` : "", this._gps(x, false) ? `<small class="d">${this._gps(x, false)}</small>` : ""].filter(t => t.trim()).join("<br>")}</td><td class="n">${x.quantity != null ? this._fmt(qu(x) ? this._vl(v, x.quantity, qu(x)) : x.quantity) + " " + (x.kind === "extra" ? e(x.unit || "") : (v.phev && x.energy === "electric" ? "kWh" : u)) : ""}</td><td class="n">${this._fmt(qu(x) ? this._pp(v, x.unit_price, qu(x)) : x.unit_price, 3)}</td><td class="n">${this._fmt(x.total)} ${this._sym}</td><td class="n">${x.consumption != null ? this._fmt(this._cn(v, x.consumption, qu(x) || v.unit)) : ""}</td><td>${e(x.note || "")}</td></tr>`).join("");
     const photos = ents.filter(x => (x.photo_urls || []).length).map(x => `<div class="g"><div class="c">${this._date(x.ts)} · ${e(x.station || "")} · ${this._fmt(x.total)} ${this._sym}</div>${x.photo_urls.slice(0, 4).map(p => `<img src="${new URL(p, location.origin).href}">`).join("")}</div>`).join("");
     const abs = u => new URL(u, location.origin).href;   // im Druck-Frame brauchen Bilder absolute Adressen
     const logo = abs("/drive_energy_doc_static/icon.png");   // Logo Drive Energy Doc
@@ -1637,7 +1647,7 @@ class DriveEnergyDocPanel extends HTMLElement {
     const html = `<!doctype html><meta charset="utf-8"><title>Drive Energy Doc ${e(v.name)}${v.plate ? " " + e(v.plate) : ""}</title><style>
       @page{size:A4 ${orient};margin:${orient === "portrait" ? "10mm" : "12mm"}}body{font:${orient === "portrait" ? "9.5px" : "11px"}/1.35 Arial,sans-serif;color:#000}h1{font-size:16px;margin:0 0 4px}
       table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #bbb;padding:3px 5px;text-align:left;vertical-align:top}
-      th{border-bottom:2px solid #000}.n{text-align:right;white-space:nowrap}small{color:#555}
+      th{border-bottom:2px solid #000}.n,.d{white-space:nowrap}.n{text-align:right}small{color:#555}
       .g{break-inside:avoid;margin-top:10px}.c{font-weight:bold;margin-bottom:3px}.g img{max-height:75mm;max-width:90mm;margin-right:6px;border:1px solid #ccc}
       h2{margin:14px 0 0;font-size:13px;break-before:page}
       .hd{display:flex;align-items:center;gap:12px;margin-bottom:6px}.hd .logo{height:15mm;width:15mm;flex:none}.hd .tt{flex:1}.hd .plate{height:11mm;width:auto;flex:none}.hd .car{height:16mm;max-width:45mm;object-fit:contain;flex:none}.hd .sub{color:#555;font-size:11px}

@@ -224,3 +224,17 @@ def test_no_schema_persists():
         assert "ai_task.claude_ai_task" in r._NO_SCHEMA
     finally:
         r._no_schema_store = old; r._NO_SCHEMA.clear(); r._NO_SCHEMA_LOADED = False
+
+
+def test_solar_share():
+    stats = importlib.import_module("drive_energy_doc.stats")
+    es = [{"ts": 100, "quantity": 10, "solar_pct": 100}, {"ts": 200, "quantity": 30, "solar_pct": 0}, {"ts": 300, "quantity": 20}, {"ts": 5, "quantity": 99, "solar_pct": 0}]
+    assert stats.solar_share(es, 50) == 25
+    assert stats.solar_share([], 0) is None
+
+
+def test_wallbox_loss():
+    stats = importlib.import_module("drive_energy_doc.stats")
+    es = [{"ts": 100, "quantity_source": "wallbox", "wb_kwh": 11.0, "est_quantity": 10.0}, {"ts": 200, "quantity_source": "wallbox", "wb_kwh": 22.0, "est_quantity": 20.0}, {"ts": 300, "quantity_source": "sensor", "wb_kwh": 50, "est_quantity": 10}]
+    assert stats.wallbox_loss(es, 0) == 10
+    assert stats.wallbox_loss(es, 250) is None

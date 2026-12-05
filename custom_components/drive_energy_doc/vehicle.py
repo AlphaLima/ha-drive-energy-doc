@@ -59,6 +59,10 @@ def signal(entry_id: str) -> str:
     return f"{DOMAIN}_update_{entry_id}"
 
 
+def live_signal(entry_id: str) -> str:
+    return f"{DOMAIN}_live_{entry_id}"   # nur die Entitäten der laufenden Ladung (Leistung, kWh, lädt): ändert sich mit jedem Wallbox-Messwert
+
+
 PANEL_SIGNAL = f"{DOMAIN}_panel"   # Ereignisse für die offene Panel-Seite (Websocket drive_energy_doc/subscribe)
 
 
@@ -538,6 +542,10 @@ class Vehicle:
             self._wb_idle_since = self._wb_idle_since or now
             if now - self._wb_idle_since > 900:
                 self._wb_run = None
+        key = (round((w or 0) / 100), None if kwh is None else round(kwh, 1))
+        if key != getattr(self, "_wb_live_key", None):   # nur bei sichtbarer Änderung die Entitäten der laufenden Ladung auffrischen
+            self._wb_live_key = key
+            async_dispatcher_send(self.hass, live_signal(self.entry.entry_id))
 
     async def _recover_wb_run(self, _now=None) -> None:
         """Beim Start: lieferte die Wallbox schon vor dem Start, den Beginn und den Zählerstand davor aus dem Recorder holen (der Speicher kennt nur die Zeit seit dem Start)."""
@@ -910,6 +918,8 @@ class Vehicle:
                 av = charge.avg_power_kw(qty, done.get("start_ts"), done.get("last_increase_ts"), pct)
                 if av:
                     entry["avg_kw"] = round(av, 1)
+            if entry.get("avg_kw"):   # mittlere Ladeleistung in die Notiz (sprachneutral)
+                entry["note"] = (entry["note"] + " · " if entry["note"] else "") + self._dec(f"Ø {entry['avg_kw']:.1f} kW")
         if wb:
             entry["wb_kwh"] = wb
             if ex.get("wbs_n"):
@@ -2149,6 +2159,9 @@ class Vehicle:
             "avg_consumption_electric": round(sum(cons_el) / len(cons_el), 2) if cons_el else None,
             "cost_12m": round(sum(e.get("total") or 0 for e in es if e["ts"] >= year_ago), 2),
             "cost_100km_12m": stats.cost_per_100km(es, year_ago),
+            "solar_12m": stats.solar_share(es, year_ago),
+            "loss_12m": stats.wallbox_loss(es, year_ago),
+            "odometer": next((e["odometer"] for e in reversed(es) if e.get("odometer") is not None), None),
             "adblue_100km": stats.adblue_per_100km(es) if self.energy == "diesel" else None,
             "count": len(es),
             "correction": self.correction(),

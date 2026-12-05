@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.89 (2026-12-05)
+- Phone view: entry cards are more compact (date and time on one line, smaller receipt thumbnail and buttons, less padding).
+- New charging entries get the average charging power in the note (e.g. "Ø 7,4 kW"); existing entries are not changed.
+- Printed list is more compact: date and GPS position stay on one line and empty station/address lines no longer add blank space to every row.
+- Electric and plug-in hybrid vehicles also get: average charging loss (12 months), energy (kWh) and power (kW, needs the wallbox power sensor) of the running charge (0 when idle), and a binary sensor "Charging".
+- New sensors per vehicle: odometer, cost per 100 km (12 months), and solar share (12 months) for electric and plug-in hybrid vehicles. The last-refuel sensor has a `recent` attribute with the last 5 entries (excluded from the recorder). Python change: needs a Home Assistant restart.
+- Double-clicking an entry row opens the edit dialog (same as Enter on the selected row).
+- Changing the language in the user profile is applied to the panel right away, without reloading the page; the currency symbol follows the new number format.
+
 ## 0.1.88 (2026-11-30)
 - With colours switched off, the whole printout is black and white: receipt photos, car picture, logo, plate and charts are printed in greyscale.
 - Photo cropping is more relaxed: only tall, narrow paper receipts are cropped, with a wider margin (4 % instead of 1.5 %); pump, charger and dashboard photos stay uncropped, as do photos where the crop would remove little.

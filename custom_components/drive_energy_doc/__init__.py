@@ -27,7 +27,7 @@ from . import messages, plate
 from .vehicle import PANEL_SIGNAL, Vehicle
 
 _LOGGER = logging.getLogger(__name__)
-PLATFORMS = ["sensor", "button"]
+PLATFORMS = ["sensor", "binary_sensor", "button"]
 
 
 def _vehicles(hass: HomeAssistant) -> dict[str, Vehicle]:

@@ -318,7 +318,7 @@ The complete example (15 pages) as PDF: [docs/beispiel-ausdruck.pdf](docs/beispi
 
 ## Sensors, event and services
 
-Per vehicle: **status**, **last refuelling**, **last price**, **consumption** (average of the last 5, full-to-full), **cost 12 months**. On every detected refuelling the event `drive_energy_doc_refuel` is fired (for your own automations). Services: `drive_energy_doc.export_csv` (writes `config/drive_energy_doc/<name>.csv`), `drive_energy_doc.submit_text` (feed text in like a message) and `drive_energy_doc.test_message`.
+Per vehicle: **status**, **last refuelling**, **last price**, **consumption** (average of the last 5, full-to-full), **cost 12 months**, **odometer**, **cost per 100 km (12 months)** and, for electric and plug-in hybrid vehicles, **solar share (12 months)**, **charging loss (12 months)**, the **energy and power of the running charge** and a **Charging** binary sensor. The *last refuelling* sensor also carries a `recent` attribute with the last 5 entries (newest first) for dashboard cards; it is not stored in the recorder history. On every detected refuelling the event `drive_energy_doc_refuel` is fired (for your own automations). Services: `drive_energy_doc.export_csv` (writes `config/drive_energy_doc/<name>.csv`), `drive_energy_doc.submit_text` (feed text in like a message) and `drive_energy_doc.test_message`.
 
 ## Installation and setup
 
