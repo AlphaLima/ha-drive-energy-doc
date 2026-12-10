@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- New: home charges from the integration **EV Home Charging** are booked automatically. DED listens to its event `ev_home_charging_session_finished` and creates the charging entry of the detected vehicle (energy from the wallbox meter, mixed price, solar share, peak and average power). The wallbox fields below are then not needed; they stay for other wallboxes. If DED already detected the same charge from the level, the two are merged (no double entry; a receipt keeps priority).
+
 ## 0.1.89 (2026-12-05)
 - Phone view: entry cards are more compact (date and time on one line, smaller receipt thumbnail and buttons, less padding).
 - New charging entries get the average charging power in the note (e.g. "Ø 7,4 kW"); existing entries are not changed.

@@ -292,7 +292,7 @@
         "title": "Heim-Wallbox (optional, experimentell)",
         "description": "Nur für Fahrzeuge, die zu Hause laden. Mit dem Zählerstand der Wallbox übernimmt Drive Energy Doc die tatsächlich gelieferte Menge (mit Ladeverlusten) und lernt daraus die Verluste. Hat das Auto woanders geladen oder laden zwei Autos zugleich an derselben Wallbox, wird die Menge nicht übernommen und die Schätzung bleibt.",
         "data": {
-          "wb_energy_entity": "Zählerstand der Wallbox (kWh, wächst nur beim Laden)",
+          "wb_energy_entity": "Zählerstand der Wallbox (kWh, wächst nur beim Laden) – leer lassen, wenn EV Home Charging die Wallbox steuert",
           "wb_power_entity": "Ladeleistung der Wallbox (optional, genauerer Beginn)",
           "wb_price_entity": "Preis €/kWh der Ladung (Sensor, z. B. Mischpreis; leer = Strompreis aus den Einstellungen)",
           "wb_solar_entity": "Solaranteil der Ladung in % (Sensor, optional)",

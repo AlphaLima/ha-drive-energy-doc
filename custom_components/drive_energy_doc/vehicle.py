@@ -22,7 +22,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from . import channels as chan
-from . import charge, curve, messages, receipt, stats, units, wallbox
+from . import charge, curve, homecharge, messages, receipt, stats, units, wallbox
 from .const import *  # noqa: F403
 from .detector import FuelDetector
 from .price import lookup, resolve_provider
@@ -849,6 +849,29 @@ class Vehicle:
             return self._read_float(str(raw))
 
     # ---------------------------------------------------------------- Tankende
+    @property
+    def charges_at_home(self) -> bool:
+        """Elektrofahrzeug oder Plug-in-Hybrid: Heimladungen von EV Home Charging kommen in Frage."""
+        return bool(self.electric or self.detector_el)
+
+    def book_home_session(self, ev: dict) -> tuple[dict | None, str]:
+        """Heimladung aus EV Home Charging buchen oder mit einer erkannten Ladung zusammenführen. Ergebnis (Eintrag, Aktion), siehe homecharge.apply."""
+        e, how = homecharge.apply(self.data["entries"], ev, phev=bool(self.detector_el))
+        if how == "dup":
+            return e, how
+        if e is None:
+            e = self._new_manual_entry()
+            e.update(homecharge.fields(ev))
+            e["created"] = time.time()
+            e["odometer"], e["odometer_source"] = None, None
+            self.data["entries"].append(e)
+            how = "new"
+        self.data["entries"].sort(key=lambda x: x["ts"])
+        self._save()
+        self._notify_entities()
+        self._panel("reply", text=self._summary(e, self.tr("Heimladung erfasst")), entry=e["id"])
+        return e, how
+
     async def _finish(self, done: dict, el: bool = False) -> None:
         ex = dict(done.get("extras") or {})
         if "unit_price" not in ex:
@@ -868,6 +891,16 @@ class Vehicle:
         fac, _n, _grp = charge.factor(self.data["entries"], kind, cap, ctype)   # gelernter Korrekturfaktor aus Einträgen mit Beleg
         qty = round(est * fac, 2) if (est and fac) else est
         src = "berechnet (korrigiert)" if (est and fac) else "berechnet"
+        if kind == "electric":
+            ext = homecharge.find_external(self.data["entries"], done["start_ts"], done["last_increase_ts"])
+            if ext:   # EV Home Charging hat diese Heimladung schon gebucht: nur Ladestand und Schätzung ergänzen, keinen zweiten Eintrag anlegen
+                ext.update(level_from=round(done["start_level"], 1), level_to=round(done["level"], 1))
+                if est:
+                    ext["est_quantity"] = est
+                self.data["pending_el" if el else "pending"] = None
+                self._save()
+                self._notify_entities()
+                return
         wb, wb_note = (self._wb_match(done, est) if (kind == "electric" and self.o.get(CONF_WB_ENERGY)) else (None, None))
         if wb:
             qty, src = wb, "wallbox"   # gemessene Energie der Heim-Wallbox (einschließlich der Ladeverluste)

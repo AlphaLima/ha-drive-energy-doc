@@ -263,15 +263,17 @@ class _MessagingMixin:
 
 def s_wallbox(d: dict) -> vol.Schema:
     """Eigenes Untermenü „Heim-Wallbox“: getrennt von den Sensoren des Autos, alles optional."""
-    return vol.Schema(
-        {
+    fields: dict = {}
+    if any(d.get(k) for k in (CONF_WB_ENERGY, CONF_WB_POWER, CONF_WB_PRICE, CONF_WB_SOLAR)):
+        # Altbestand: Wallbox-Werte direkt hier. Neu eingerichtet übernimmt das EV Home Charging (Ereignis ev_home_charging_session_finished), die Felder erscheinen dann nicht mehr.
+        fields.update({
             _text(CONF_WB_ENERGY, d): _ent(["sensor", "number"]),
             _text(CONF_WB_POWER, d): _ent(["sensor", "number"]),
             _text(CONF_WB_PRICE, d): _ent(["sensor", "input_number", "number"]),
             _text(CONF_WB_SOLAR, d): _ent(["sensor", "number"]),
-            _text(CONF_PLUG, d): _ent(["binary_sensor", "sensor"]),
-        }
-    )
+        })
+    fields[_text(CONF_PLUG, d)] = _ent(["binary_sensor", "sensor"])   # Stecker-Sensor des Autos (beschreibt das Fahrzeug)
+    return vol.Schema(fields)
 
 
 def s_thresholds(d: dict) -> vol.Schema:

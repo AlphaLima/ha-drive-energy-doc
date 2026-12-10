@@ -292,7 +292,7 @@
         "title": "Home wallbox (optional, experimental)",
         "description": "Only for vehicles that charge at home. With the wallbox energy counter, Drive Energy Doc takes the energy actually delivered (including charging losses) and learns the losses from it. If the car charged elsewhere or two cars charge on the same wallbox at the same time, the amount is not taken and the estimate stays.",
         "data": {
-          "wb_energy_entity": "Wallbox energy counter (kWh, only grows while charging)",
+          "wb_energy_entity": "Wallbox energy counter (kWh, only grows while charging) – leave empty if EV Home Charging controls the wallbox",
           "wb_power_entity": "Wallbox charging power (optional, more exact start)",
           "wb_price_entity": "Price per kWh of the charge (sensor, e.g. mixed price; empty = electricity price from the settings)",
           "wb_solar_entity": "Solar share of the charge in % (sensor, optional)",

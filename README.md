@@ -253,6 +253,10 @@ Tick **Plug-in hybrid** in the vehicle settings (next to the fuel type, e.g. pet
 - Mixed driving makes the two single values less exact than for a pure combustion or electric car: the fuel consumption of a plug-in hybrid depends on how much was driven electrically. The values are meant as a trend, the cost total is exact.
 - **Plausibility check for hybrids:** because petrol and electricity are used alternately (petrol is often the exception), the list does **not** flag a single low or high consumption per energy type, and the mileage check on photos is skipped. Instead the **combined** consumption of both (litres converted to kWh) is checked from 300 km on, and only a value that is **too high** (above about 60 kWh/100 km) gets a warning triangle; a low value is normal because not every charge (for example at home) is recorded.
 
+### Home charging with EV Home Charging (recommended if you use it)
+
+If the integration [EV Home Charging](https://github.com/AlphaLima/ha-ev-home-charging) controls your wallbox, **leave the wallbox fields below empty**. EV Home Charging reports every finished session (event `ev_home_charging_session_finished`, with the detected vehicle) and DED books it as a charging entry of that car: energy from the wallbox meter, mixed price (grid, battery, solar), solar share and power. Vehicles are maintained here only; EV Home Charging reads them from DED. If DED has already detected the same charge from the level, both are merged without a double entry (a receipt keeps priority).
+
 ### Home charging with a home wallbox (optional, experimental)
 
 For cars that charge at home, a wallbox can be added. What you really pay is the energy that went through the wallbox meter, not the estimate from the state of charge. The feature is **optional and experimental** and is kept apart from the car's own sensors in a sub-menu at the very bottom of the vehicle options: *Configure → Home wallbox (optional, experimental)*. It is only offered for electric cars and plug-in hybrids (with a battery sensor).

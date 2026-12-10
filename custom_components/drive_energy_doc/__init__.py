@@ -23,7 +23,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.loader import async_get_integration
 
 from .const import CONF_KIND, CONF_PLATE, CONF_PLATE_COUNTRY, DOMAIN, KIND_SETTINGS, PANEL_PATH, PANEL_URL, PLATE_CODES, PLATE_NAMES
-from . import messages, plate
+from . import homecharge, messages, plate
 from .vehicle import PANEL_SIGNAL, Vehicle
 
 _LOGGER = logging.getLogger(__name__)
@@ -82,6 +82,22 @@ async def _register_once(hass: HomeAssistant) -> None:
     if root.get("registered"):
         return
     root["registered"] = True
+
+    @callback
+    def _home_session(event) -> None:
+        """Abgeschlossene Heimladung aus EV Home Charging: dem erkannten Elektrofahrzeug buchen."""
+        ev = dict(event.data)
+        if not homecharge.valid(ev):
+            return
+        cands = {k: v.name for k, v in _vehicles(hass).items() if v.charges_at_home}
+        key = homecharge.choose(cands, ev.get("vehicle"))
+        if key is None:
+            _LOGGER.info("Heimladung %s aus EV Home Charging keinem Fahrzeug zugeordnet (Fahrzeug: %r)", ev.get("id"), ev.get("vehicle"))
+            return
+        _e, how = _vehicles(hass)[key].book_home_session(ev)
+        _LOGGER.info("Heimladung %s (%.1f kWh) bei %s: %s", ev.get("id"), float(ev["energy_kwh"]), cands[key], how)
+
+    root["unsub_home"] = hass.bus.async_listen(homecharge.EVENT, _home_session)
     frontend_dir = Path(__file__).parent / "frontend"
     await hass.http.async_register_static_paths([StaticPathConfig("/drive_energy_doc_static", str(frontend_dir), False)])
     version = (await async_get_integration(hass, DOMAIN)).version
