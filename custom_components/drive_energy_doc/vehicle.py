@@ -71,6 +71,7 @@ class Vehicle:
         self.hass, self.entry = hass, entry
         o = {**entry.data, **entry.options}
         self.o = o
+        self._home_wallbox_defaults(hass, o)
         self.name: str = o[CONF_NAME]
         self.image_file: str = str(o.get(CONF_IMAGE_FILE) or "")
         self.plate: str = str(o.get(CONF_PLATE) or "").upper().strip()
@@ -113,6 +114,22 @@ class Vehicle:
         self.photo_dir = Path(hass.config.path(DOMAIN, entry.entry_id, "photos"))
         self.orig_dir = Path(hass.config.path(DOMAIN, entry.entry_id, "originals"))
         self.media_dir = Path((hass.config.media_dirs or {}).get("local") or hass.config.path("media"))
+
+    @staticmethod
+    def _home_wallbox_defaults(hass: HomeAssistant, o: dict) -> None:
+        """Elektrofahrzeug ohne eigene Wallbox-Felder: Zähler, Leistung und Mischpreis von EV Home Charging nehmen (Live-Zeile im Ladebuch)."""
+        if o.get(CONF_ENERGY) == ENERGY_ELECTRIC or (o.get(CONF_PHEV) and o.get(CONF_LEVEL_EL)):
+            if any(o.get(k) for k in (CONF_WB_ENERGY, CONF_WB_POWER, CONF_WB_PRICE)):
+                return
+            ents = hass.config_entries.async_entries(homecharge.HOME_DOMAIN)
+            if not ents:
+                return
+            eh = ents[0]
+            eo = {**eh.data, **eh.options}
+            o[CONF_WB_ENERGY] = eo.get("charger_meter_entity") or None
+            o[CONF_WB_POWER] = eo.get("charger_power_entity") or None
+            from homeassistant.helpers import entity_registry as er
+            o[CONF_WB_PRICE] = er.async_get(hass).async_get_entity_id("sensor", homecharge.HOME_DOMAIN, f"{eh.entry_id}_mix_price")
 
     # ---------------------------------------------------------------- Lebenszyklus
     async def async_setup(self) -> None:

@@ -331,7 +331,8 @@ class DriveEnergyDocPanel extends HTMLElement {
       if (!this._tabInit) {   // beim ersten Laden das zuletzt gewählte Fahrzeug wieder auswählen
         this._tabInit = true;
         try {
-          const i = this._data.findIndex(x => x.id === localStorage.getItem("deVeh"));
+          const want = new URLSearchParams(location.search).get("vehicle");   // ?vehicle=<Eintrags-ID>: Link aus anderen Panels (z. B. EV Home Charging)
+          const i = this._data.findIndex(x => x.id === (want || localStorage.getItem("deVeh")));
           if (i >= 0) this._tab = i;
         } catch (e) { /* ignore */ }
       }

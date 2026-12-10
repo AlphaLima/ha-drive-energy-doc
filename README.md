@@ -255,7 +255,7 @@ Tick **Plug-in hybrid** in the vehicle settings (next to the fuel type, e.g. pet
 
 ### Home charging with EV Home Charging (recommended if you use it)
 
-If the integration [EV Home Charging](https://github.com/AlphaLima/ha-ev-home-charging) controls your wallbox, **leave the wallbox fields below empty**. EV Home Charging reports every finished session (event `ev_home_charging_session_finished`, with the detected vehicle) and DED books it as a charging entry of that car: energy from the wallbox meter, mixed price (grid, battery, solar), solar share and power. Vehicles are maintained here only; EV Home Charging reads them from DED. If DED has already detected the same charge from the level, both are merged without a double entry (a receipt keeps priority).
+If the integration [EV Home Charging](https://github.com/AlphaLima/ha-ev-home-charging) controls your wallbox, **leave the wallbox fields below empty**. EV Home Charging reports every finished session (event `ev_home_charging_session_finished`, with the detected vehicle) and DED books it as a charging entry of that car: energy from the wallbox meter, mixed price (grid, battery, solar), solar share and power. Vehicles are maintained here only; EV Home Charging reads them from DED (name, level sensor, image, plug and location sensor) and hides its own car fields in its form as soon as DED has an electric vehicle. It only asks for a car itself when DED is not installed or has no electric vehicle. If DED has already detected the same charge from the level, both are merged without a double entry (a receipt keeps priority).
 
 ### Home charging with a home wallbox (optional, experimental)
 

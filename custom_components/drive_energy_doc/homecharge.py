@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
+HOME_DOMAIN = "ev_home_charging"
 EVENT = "ev_home_charging_session_finished"
 SOURCE = "ev_home_charging"
 WINDOW_S = 900.0      # Eintrag der Ladestand-Erkennung und Sitzung gelten als dieselbe Ladung, wenn sie sich bis auf diese Zeit überlappen
