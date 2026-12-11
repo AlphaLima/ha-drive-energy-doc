@@ -5,7 +5,7 @@ const FUEL_GRADES = { diesel: "Diesel", diesel_premium: "Diesel Premium", e10: "
 const COLS = ["nr", "date", "start", "end", "lfrom", "lto", "km", "station", "qty", "ctype", "kcar", "kwb", "pavg", "ppk", "price", "total", "cons", "sol", "loss", "receipt", "note", "act"];
 const DEF_HIDE = ["start", "end", "lfrom", "lto", "ctype", "kcar", "kwb", "pavg", "ppk"];   // Laden von / bis: vorhanden, aber zunächst ausgeblendet
 
-const VERSION = "0.1.89";
+const VERSION = "0.1.90b1";
 
 class DriveEnergyDocPanel extends HTMLElement {
   set hass(h) {
@@ -671,11 +671,13 @@ class DriveEnergyDocPanel extends HTMLElement {
     // Uhrzeit; liegt sie an einem anderen Tag als der Eintrag, mit Datum
     return new Date(ts * 1000).toDateString() === new Date(ref * 1000).toDateString() ? this._tm(ts) : `<span>${this._d(ts)}</span> <span class="tm">${this._tm(ts)}</span>`;
   }
+  _ownNote(e) { const n = (e && e.note) || ""; return /^Ø [\d.,]+ kW$/.test(n) ? "" : n; }   // „Ø x kW“ allein (0.1.89) gilt als keine eigene Notiz
+  _avgKw(e) { return e && e.avg_kw ? `Ø ${this._fmt(e.avg_kw, 1)} kW` : ""; }
   _wbNote(e) {
     // Vorschlag für die Notiz einer Heimladung (der Nutzer kann ergänzen; gespeichert wird beim Speichern)
     if (!e || e.quantity_source !== "wallbox" || !e.est_quantity) return "";
     const l = this._loss(e);
-    return `${this.T("Akku")} ${this._fmt(e.est_quantity)} kWh · Wallbox ${this._fmt(e.wb_kwh || e.quantity)} kWh${l != null ? ` · ${this.T("Ladeverlust")} ${l} %` : ""}`;
+    return `${this.T("Akku")} ${this._fmt(e.est_quantity)} kWh · Wallbox ${this._fmt(e.wb_kwh || e.quantity)} kWh${l != null ? ` · ${this.T("Ladeverlust")} ${l} %` : ""}${e.avg_kw ? ` · ${this._avgKw(e)}` : ""}`;
   }
   _loss(e) {
     // Ladeverlust in % aus Wallbox-Menge und Schätzung aus dem Ladestand; None, wenn nicht bestimmbar (kleine Ladung, Anfang fehlt)
@@ -1202,7 +1204,7 @@ class DriveEnergyDocPanel extends HTMLElement {
         kwb: `<td class="n">${e.wb_kwh != null ? this._fmt(e.wb_kwh) + this._u("kWh") : ""}</td>`,
         sol: `<td class="ctr">${e.solar_pct != null ? Math.round(e.solar_pct) + this._u("%") : ""}</td>`,
         loss: (() => { const l = this._loss(e); return `<td class="n"${e.quantity_source === "wallbox" && e.est_quantity ? ` title="${this._fmt(e.wb_kwh)} kWh Wallbox / ${this._fmt(e.est_quantity)} kWh ${this._esc(this.T("Akku"))}"` : ""}>${l != null ? (l < 0 ? `<span class="est">${l}${this._u("%")}</span>` : l + this._u("%")) : (e.quantity_source === "wallbox" ? "–" : "")}</td>`; })(),
-        note: (() => { const full = [e.kind === "extra" ? (e.item || this.T("Zubehör")) : "", e.note || ""].filter(Boolean).join("\n"); return `<td>${full ? `<span class="notec" data-note="${this._esc(full)}">` : ""}${e.kind === "extra" ? `<span class="tag">${this._esc(e.item || this.T("Zubehör"))}</span> ` : ""}${e.note ? `<span class="notei" tabindex="0" role="button" aria-label="${this.T("Notiz anzeigen")}">${this._ico("note")}</span>` : ""}${full ? "</span>" : ""}${e.quantity_source === "wallbox" && e.est_quantity && !e.note ? `<div class="src">${this._esc(this.T("Akku"))} ${this._fmt(e.est_quantity)} kWh</div><div class="src">Wallbox ${this._fmt(e.wb_kwh || e.quantity)} kWh</div>` : ""}</td>`; })(),
+        note: (() => { const note = this._ownNote(e); const full = [e.kind === "extra" ? (e.item || this.T("Zubehör")) : "", note].filter(Boolean).join("\n"); return `<td>${full ? `<span class="notec" data-note="${this._esc(full)}">` : ""}${e.kind === "extra" ? `<span class="tag">${this._esc(e.item || this.T("Zubehör"))}</span> ` : ""}${note ? `<span class="notei" tabindex="0" role="button" aria-label="${this.T("Notiz anzeigen")}">${this._ico("note")}</span>` : ""}${full ? "</span>" : ""}${e.quantity_source === "wallbox" && e.est_quantity && !note ? `<div class="src">${this._esc(this.T("Akku"))} ${this._fmt(e.est_quantity)} kWh</div><div class="src">Wallbox ${this._fmt(e.wb_kwh || e.quantity)} kWh</div>` : ""}${e.quantity_source === "wallbox" && !note && e.avg_kw ? `<div class="src">${this._avgKw(e)}</div>` : ""}</td>`; })(),
         act: `<td>${e.curve ? `<button data-act="curve" title="${this.T("Ladekurve")}" aria-label="${this.T("Ladekurve")}">${this._ico("chart")}</button> ` : ""}<button data-act="edit" title="${this.T("Bearbeiten")}" aria-label="${this.T("Bearbeiten")}">${this._ico("edit")}</button> <button data-act="del" title="${this.T("Eintrag löschen")}" aria-label="${this.T("Eintrag löschen")}">${this._ico("trash")}</button></td>`,
       };
       return `<tr data-id="${e.id}" class="${this._clr ? (e.kind === "extra" ? "c-ex" : catOf(e) === "electric" ? "c-el" : "c-fu") : ""}${this._selId === e.id ? " rsel" : ""}"${this._clr && e.kind !== "extra" && e.solar_pct > 0 ? ` style="--sp:${Math.round(e.solar_pct)}%"` : ""}>${order.map(k => cell[k].replace("<td", `<td data-c="${k}"`)).join("")}</tr>`;
@@ -1425,7 +1427,7 @@ class DriveEnergyDocPanel extends HTMLElement {
     this.shadowRoot.appendChild(dlg);
     this._dlg = dlg;
     const ta = dlg.querySelector("#nt");
-    ta.value = e.note || "";
+    ta.value = this._ownNote(e) || this._wbNote(e);
     const close = () => { dlg.remove(); this._dlg = null; this._load(); };
     dlg.onclick = async ev => {
       ev.stopPropagation();
@@ -1707,7 +1709,7 @@ class DriveEnergyDocPanel extends HTMLElement {
         ${fld("f_t", this.T("Betrag") + " " + this._sym, e ? e.total : "")}
         ${fld("f_km", this.T("Kilometerstand") + (this._US(v).dist === "mi" ? " (mi)" : ""), e ? (e.odometer != null ? Math.round(this._dk(v, e.odometer)) : e.odometer) : "")}
       </div>
-      <label class="fl"><span>${this.T("Notiz")}</span><textarea id="f_note" maxlength="1000">${esc(e ? (e.note || this._wbNote(e)) : "")}</textarea></label>${estHint && !this._wbNote(e) ? `<div class="hint">${esc(estHint)}</div>` : ""}
+      <label class="fl"><span>${this.T("Notiz")}</span><textarea id="f_note" maxlength="1000">${esc(e ? (this._ownNote(e) || this._wbNote(e)) : "")}</textarea></label>${estHint && !this._wbNote(e) ? `<div class="hint">${esc(estHint)}</div>` : ""}
       <div id="f_ph" class="phn" style="display:none"></div>
     </div><div class="df"><button data-d="photo" class="ico" title="${this.T("Foto zu diesem Eintrag")}" aria-label="${this.T("Foto hinzufügen")}">${this._ico("camera")}</button><button data-d="cancel">${this.T("Abbrechen")}</button><button data-d="save" class="pri">${this.T("Speichern")}</button></div></div>`;
     this.shadowRoot.appendChild(dlg);

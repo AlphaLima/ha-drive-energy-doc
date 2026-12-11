@@ -98,3 +98,17 @@ if __name__ == "__main__":
         if k.startswith("test_"):
             v()
     print("ok")
+
+
+def test_odometer_adopt_and_keep():
+    e = {"odometer": None, "odometer_source": None}
+    assert hc.adopt_odometer(e, 42809) and e["odometer"] == 42809.0 and e["odometer_source"] == "sensor"
+    assert not hc.adopt_odometer(e, 50000) and e["odometer"] == 42809.0   # vorhandener Stand bleibt
+    assert not hc.adopt_odometer({"odometer": None}, None)
+
+
+def test_detector_odometer_survives_booking():
+    det = {"id": "d", "ts": 4900.0, "ts_start": 1000.0, "odometer": 42809.0, "odometer_source": "sensor", "quantity_source": "berechnet",
+           "quantity": 10.0, "kind": None, "energy": "electric", "photos": [], "receipt": False}
+    e, how = hc.apply([det], EV)
+    assert how in ("merged", "kept") and e["odometer"] == 42809.0 and e["odometer_source"] == "sensor"

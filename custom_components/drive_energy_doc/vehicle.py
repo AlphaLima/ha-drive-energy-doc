@@ -871,6 +871,12 @@ class Vehicle:
         """Elektrofahrzeug oder Plug-in-Hybrid: Heimladungen von EV Home Charging kommen in Frage."""
         return bool(self.electric or self.detector_el)
 
+    def _moved_since_home(self) -> bool:
+        """Ist das Auto nicht (mehr) zuhause? Ohne Ortungs-Entität gilt es als unbewegt."""
+        t = self.o.get(CONF_TRACKER)
+        st = self.hass.states.get(t) if t else None
+        return bool(st and st.state not in ("home", "unknown", "unavailable"))
+
     def book_home_session(self, ev: dict) -> tuple[dict | None, str]:
         """Heimladung aus EV Home Charging buchen oder mit einer erkannten Ladung zusammenführen. Ergebnis (Eintrag, Aktion), siehe homecharge.apply."""
         e, how = homecharge.apply(self.data["entries"], ev, phev=bool(self.detector_el))
@@ -881,6 +887,8 @@ class Vehicle:
             e.update(homecharge.fields(ev))
             e["created"] = time.time()
             e["odometer"], e["odometer_source"] = None, None
+            if time.time() - float(ev.get("end") or ev["start"]) <= homecharge.ODO_FRESH_S and not self._moved_since_home():
+                homecharge.adopt_odometer(e, self._read_odo())   # Auto steht noch am Ladeort: aktueller Stand gilt auch für diese Ladung
             self.data["entries"].append(e)
             how = "new"
         self.data["entries"].sort(key=lambda x: x["ts"])
@@ -912,6 +920,7 @@ class Vehicle:
             ext = homecharge.find_external(self.data["entries"], done["start_ts"], done["last_increase_ts"])
             if ext:   # EV Home Charging hat diese Heimladung schon gebucht: nur Ladestand und Schätzung ergänzen, keinen zweiten Eintrag anlegen
                 ext.update(level_from=round(done["start_level"], 1), level_to=round(done["level"], 1))
+                homecharge.adopt_odometer(ext, done.get("odometer"))   # Kilometerstand des Detektors übernehmen, wenn der Eintrag noch keinen hat
                 if est:
                     ext["est_quantity"] = est
                 self.data["pending_el" if el else "pending"] = None
@@ -968,8 +977,6 @@ class Vehicle:
                 av = charge.avg_power_kw(qty, done.get("start_ts"), done.get("last_increase_ts"), pct)
                 if av:
                     entry["avg_kw"] = round(av, 1)
-            if entry.get("avg_kw"):   # mittlere Ladeleistung in die Notiz (sprachneutral)
-                entry["note"] = (entry["note"] + " · " if entry["note"] else "") + self._dec(f"Ø {entry['avg_kw']:.1f} kW")
         if wb:
             entry["wb_kwh"] = wb
             if ex.get("wbs_n"):

@@ -86,6 +86,17 @@ def apply(entries: list[dict[str, Any]], ev: dict[str, Any], phev: bool = False)
     return hit, "merged"
 
 
+ODO_FRESH_S = 900.0   # so kurz nach Ladeende darf der aktuelle Kilometerstand für einen neuen Eintrag gelten
+
+
+def adopt_odometer(entry: dict[str, Any], km: float | None) -> bool:
+    """Kilometerstand (Quelle „sensor“) eintragen, wenn der Eintrag noch keinen hat; ein vorhandener Stand bleibt."""
+    if km is None or entry.get("odometer") is not None:
+        return False
+    entry["odometer"], entry["odometer_source"] = float(km), "sensor"
+    return True
+
+
 def find_external(entries: list[dict[str, Any]], start: float, end: float) -> dict[str, Any] | None:
     """Schon aus EV Home Charging gebuchter Eintrag, der zu einer erst jetzt abgeschlossenen Ladestand-Erkennung gehört."""
     for e in reversed(entries):
