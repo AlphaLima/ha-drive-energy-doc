@@ -1772,7 +1772,9 @@ class Vehicle:
                     self.data["entries"].sort(key=lambda x: x["ts"])
                 await self._apply_and_report(dup, values, photo)
             else:
-                await self._ask_duplicate(dup, values, photo)   # älterer Eintrag: nachfragen
+                # gleicher Beleg wie ein vorhandener Eintrag (z. B. aus Säulen-Foto oder automatischer Erkennung): das Foto kommt zur Dokumentation dazu,
+                # Anschrift und Werte vom Beleg gelten; keine Rückfrage, sonst wirkt der Beleg abgelehnt
+                await self._apply_and_report(dup, values, photo)
             return
         photo_only = not (self.detector_el if en == "electric" else self.o.get(CONF_LEVEL))  # ohne Füllstandssensor (Tank bzw. Akku): jeder Beleg ohne passenden Eintrag legt einen neuen an
         open_e = ((self._entry_by_km(values["odometer"]) if values.get("odometer") else None) or self._open_entry("receipt", en)) if photo_only else None

@@ -214,7 +214,8 @@ print('ok test_check_consumption')
 def test_cost_and_adblue_per_100km():
     es = [
         {"id": "1", "ts": 100, "odometer": 10000, "total": 80.0, "quantity": 50},
-        {"id": "x", "ts": 150, "kind": "extra", "item": "AdBlue", "quantity": 10, "total": 9.0},
+        {"id": "x", "ts": 150, "kind": "extra", "item": "AdBlue", "quantity": 10, "total": 9.0, "odometer": 10000},
+        {"id": "y", "ts": 190, "kind": "extra", "item": "AdBlue", "quantity": 10, "total": 0.0, "odometer": 10800},
         {"id": "2", "ts": 200, "odometer": 10800, "total": 70.0, "quantity": 45},
         {"id": "3", "ts": 300, "odometer": 11000, "total": 21.0, "quantity": 14},
     ]

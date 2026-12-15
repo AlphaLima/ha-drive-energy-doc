@@ -44,11 +44,16 @@ def add_consumption(entries: list[dict[str, Any]], full_increase: float = FULL_I
     out: list[dict[str, Any]] = []
     chains: dict[str, list] = {}   # Plug-in-Hybrid: Kraftstoff und Strom haben je eine eigene Kette (Menge in l bzw. kWh), sonst nur eine
     soc_capacity = soc_capacity or {}
+    last_ab: dict[str, Any] | None = None   # letztes AdBlue-Auffüllen mit Kilometerstand
     for src in sorted(entries, key=lambda x: x["ts"]):
         e = dict(src)
         e["consumption"] = None
         out.append(e)
         if e.get("kind") == "extra":
+            if is_adblue(e) and e.get("odometer") is not None and e.get("quantity"):
+                if last_ab and e["odometer"] - last_ab["odometer"] >= 50:
+                    e["adblue_100km"] = round(e["quantity"] / (e["odometer"] - last_ab["odometer"]) * 100, 3)   # Liter dieses Auffüllens je 100 km seit dem vorigen
+                last_ab = e
             continue
         key = energy_of(e)
         cap = soc_capacity.get(key)
@@ -348,10 +353,14 @@ def wallbox_loss(entries: list[dict[str, Any]], since: float) -> int | None:
 
 
 def adblue_per_100km(entries: list[dict[str, Any]], min_km: float = 300) -> float | None:
-    """AdBlue in Litern je 100 km über alle Einträge: getankte Liter nach dem ersten Kilometerstand durch die gefahrenen km."""
-    span = _odo_span(entries)
-    if not span or span[1] < min_km:
+    """AdBlue in Litern je 100 km: ab dem ersten AdBlue-Eintrag mit Kilometerstand zählen die danach nachgefüllten Liter
+    (das erste Auffüllen gleicht nur den unbekannten Anfangsstand aus) geteilt durch die gefahrenen km bis zum letzten bekannten Stand."""
+    fills = sorted((e for e in entries if is_adblue(e) and e.get("odometer") is not None and e.get("quantity")), key=lambda x: x["ts"])
+    odo = [e["odometer"] for e in entries if e.get("odometer") is not None]
+    if len(fills) < 2 or not odo:
         return None
-    first, km = span
-    litres = sum(e.get("quantity") or 0 for e in entries if is_adblue(e) and e["ts"] > first["ts"])
+    km = max(odo) - fills[0]["odometer"]
+    if km < min_km:
+        return None
+    litres = sum(e["quantity"] for e in fills[1:])
     return round(litres / km * 100, 3) if litres else None
