@@ -101,3 +101,8 @@ def test_find_run():
 for name in [n for n in dir() if n.startswith("test_")]:
     globals()[name]()
     print("ok", name)
+
+
+def test_parse_plug_wattpilot():
+    assert wb.parse_plug("no car") is False and wb.parse_plug("No Car") is False
+    assert all(wb.parse_plug(x) is True for x in ("charging", "complete", "ready"))

@@ -79,10 +79,11 @@ UNPLUGGED = {"off", "false", "disconnected", "unplugged", "not_connected", "not 
 def parse_plug(state: str | None) -> bool | None:
     """Stecker-Zustand aus dem Text eines Sensors: True angesteckt, False abgesteckt, None unbekannt (unavailable, unbekannter Text)."""
     s = str(state or "").strip().lower()
-    if s in PLUGGED:
-        return True
-    if s in UNPLUGGED:
-        return False
+    for t in (s, s.replace(" ", "_").replace("-", "_")):   # „no car“ (Wattpilot) wie „no_car“
+        if t in PLUGGED:
+            return True
+        if t in UNPLUGGED:
+            return False
     return None
 
 
