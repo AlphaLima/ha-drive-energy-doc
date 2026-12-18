@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.90b3 (2026-12-18)
+- Home charging ends when the plug sensor reports "no car" (Fronius Wattpilot): spaces, hyphens and underscores in plug states now count the same, so the charge is saved on unplugging instead of staying open.
+- Accessory entries (AdBlue, oil …) ignore the odometer printed on the receipt and take the last known reading instead.
+- Editing an entry no longer marks quantity, price and odometer as "manual" when they were not changed (the dialog sends all fields).
+
 ## 0.1.90b2 (2026-12-15)
 - AdBlue entries now show their consumption (litres per 100 km since the previous AdBlue fill-up) in the consumption column.
 - Average AdBlue consumption now starts at the first AdBlue fill-up with a known odometer reading (the first fill only sets the baseline) instead of the very first odometer reading, so it shows from the second fill-up on.

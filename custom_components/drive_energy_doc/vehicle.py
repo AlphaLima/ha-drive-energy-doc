@@ -1253,7 +1253,7 @@ class Vehicle:
         if d:
             entry["ts"] = entry["ts_start"] = datetime.combine(d, dtime(*hm) if hm else dtime(12, 0), tzinfo=dt_util.DEFAULT_TIME_ZONE).timestamp()
         if values:
-            self._apply_values(entry, values, photo)
+            self._apply_values(entry, {**values, "odometer": None}, photo)   # Kilometerstand auf dem Beleg ist von Hand getippt und bei Zubehör oft falsch: stattdessen der zuletzt bekannte Stand
         elif photo:
             entry["photos"].append(photo)
             entry["receipt"] = True
@@ -1965,10 +1965,12 @@ class Vehicle:
         for k in ("note", "station", "address", "item", "unit"):
             if k in fields:
                 e[k] = str(fields[k] or "")
+        old = {k: e.get(k) for k in ("quantity", "unit_price", "total", "odometer")}
         for k in ("quantity", "unit_price", "total", "odometer"):
             if k in fields:
                 e[k] = float(fields[k]) if fields[k] not in (None, "") else None
-        if "odometer" in fields:
+        changed = lambda k: k in fields and (old[k] is None or e.get(k) is None or abs(old[k] - e[k]) > 1e-9)   # noqa: E731  # der Dialog schickt alle Felder: nur geänderte gelten als von Hand
+        if changed("odometer"):
             e["odometer_source"] = "manuell" if e.get("odometer") is not None else None
         if self.phev and "energy" in fields and fields.get("kind") != "extra":   # Plug-in-Hybrid: Kraftstoff (l) oder Strom (kWh)
             if fields["energy"] == "electric":
@@ -1983,9 +1985,9 @@ class Vehicle:
             else:
                 for k in ("kind", "item", "unit"):
                     e.pop(k, None)
-        if "quantity" in fields and fields["quantity"] not in (None, ""):
+        if changed("quantity") and fields["quantity"] not in (None, ""):
             e["quantity_source"] = "manuell"
-        if "unit_price" in fields and fields["unit_price"] not in (None, ""):
+        if changed("unit_price") and fields["unit_price"] not in (None, ""):
             e["price_source"] = "manuell"
         if "charge_type" in fields:   # Ladeart von Hand: AC, DC oder leer (unbekannt)
             if fields["charge_type"] in ("ac", "dc") and e.get("kind") != "extra":
