@@ -1,16 +1,12 @@
 # Changelog
 
-## 0.1.90b3 (2026-12-18)
+## 0.1.90 (2026-12-19)
 - Home charging ends when the plug sensor reports "no car" (Fronius Wattpilot): spaces, hyphens and underscores in plug states now count the same, so the charge is saved on unplugging instead of staying open.
 - Accessory entries (AdBlue, oil …) ignore the odometer printed on the receipt and take the last known reading instead.
 - Editing an entry no longer marks quantity, price and odometer as "manual" when they were not changed (the dialog sends all fields).
-
-## 0.1.90b2 (2026-12-15)
 - AdBlue entries now show their consumption (litres per 100 km since the previous AdBlue fill-up) in the consumption column.
 - Average AdBlue consumption now starts at the first AdBlue fill-up with a known odometer reading (the first fill only sets the baseline) instead of the very first odometer reading, so it shows from the second fill-up on.
 - A receipt photo with the same quantity and total as an existing entry is now attached to that entry as documentation (address and values from the receipt apply) instead of asking whether to overwrite.
-
-## 0.1.90b1 (2026-12-11)
 - Fix: a home charge booked from EV Home Charging now gets the odometer reading of the detected charge (it stayed empty when the session was booked first).
 - New: home charges from the integration **EV Home Charging** are booked automatically. DED listens to its event `ev_home_charging_session_finished` and creates the charging entry of the detected vehicle (energy from the wallbox meter, mixed price, solar share, peak and average power). The wallbox fields below are then not needed; they stay for other wallboxes. If DED already detected the same charge from the level, the two are merged (no double entry; a receipt keeps priority).
 - Fix: since 0.1.89 new home charges showed only the average power instead of battery and wallbox energy. The note column and the edit/note dialogs now show battery kWh, wallbox kWh, loss (dialogs) and average power together; the power is no longer written into the note field.
