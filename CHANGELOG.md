@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.91b1 (2026-12-20)
+- Fixed: the "Live charge kWh" sensor used the state class "measurement", which Home Assistant rejects for energy sensors (warning in the log); it is now "total".
+- A charge is no longer lost silently when saving fails: the error is written to the log with its full traceback, saving is retried twice and finally a basic entry (levels, time, estimated energy) is stored.
 - Charging curve: the state of charge is drawn as a line between the moments it changes instead of a staircase.
 
 ## 0.1.90 (2026-12-19)
