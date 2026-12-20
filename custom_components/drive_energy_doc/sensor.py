@@ -141,7 +141,7 @@ class _Live(_Base):
 class LiveKwh(_Live):
     key = "live_kwh"
     _attr_device_class = SensorDeviceClass.ENERGY
-    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_state_class = SensorStateClass.TOTAL   # Energie-Sensoren erlauben kein "measurement"; der Wert startet je Ladung neu
     _attr_native_unit_of_measurement = "kWh"
     _attr_suggested_display_precision = 2
 

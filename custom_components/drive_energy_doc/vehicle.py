@@ -898,6 +898,48 @@ class Vehicle:
         return e, how
 
     async def _finish(self, done: dict, el: bool = False) -> None:
+        """Vorgang abschließen. Ein Fehler darf die Ladung nicht verschlucken: protokollieren, zweimal erneut versuchen, dann einen schlichten Eintrag speichern."""
+        try:
+            await self._finish_inner(done, el)
+            return
+        except Exception:   # noqa: BLE001
+            _LOGGER.exception("%s: Abschluss des Vorgangs fehlgeschlagen", self.name)
+        ex = dict(done.get("extras") or {})
+        tries = int(ex.get("finish_tries", 0)) + 1
+        det = self.detector_el if el else self.detector
+        if tries < 3 and det is not None and det.pending is None:
+            ex["finish_tries"] = tries
+            try:
+                det.pending = FuelDetector(pending={**done, "extras": ex}).pending   # beim nächsten Takt erneut abschließen
+                self._save()
+                return
+            except Exception:   # noqa: BLE001
+                _LOGGER.exception("%s: Vorgang konnte nicht wiederhergestellt werden", self.name)
+        try:
+            pct = done["level"] - done["start_level"]
+            cap = self.capacity_el if el else self.capacity
+            est = round(pct / 100 * cap, 2) if cap else None
+            entry = {
+                "id": uuid.uuid4().hex[:12], "ts": done["last_increase_ts"], "ts_start": done["start_ts"],
+                "odometer": done.get("odometer"), "odometer_source": "sensor" if done.get("odometer") is not None else None,
+                "lat": done.get("lat"), "lon": done.get("lon"), "station": None, "address": None, "station_id": None,
+                "level_from": round(done["start_level"], 1), "level_to": round(done["level"], 1),
+                "quantity": est, "quantity_source": "berechnet", "unit_price": None, "price_source": None,
+                "total": None, "photos": [], "receipt": False, "note": "",
+            }
+            if est:
+                entry["est_quantity"] = est
+            if el or self.electric:
+                entry["energy"] = "electric"
+            self.data["entries"].append(entry)
+            self.data["pending_el" if el else "pending"] = None
+            self._save()
+            self._notify_entities()
+            _LOGGER.warning("%s: Vorgang nur mit Grunddaten gespeichert (Details siehe Fehler oben)", self.name)
+        except Exception:   # noqa: BLE001
+            _LOGGER.exception("%s: Vorgang konnte nicht gespeichert werden", self.name)
+
+    async def _finish_inner(self, done: dict, el: bool = False) -> None:
         ex = dict(done.get("extras") or {})
         if "unit_price" not in ex:
             ex = await self._fetch_price({**done, "pos": (done["lat"], done["lon"]), **ex}, self.detector_el if el else None) or ex

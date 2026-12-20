@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Charging curve: the state of charge is drawn as a line between the moments it changes instead of a staircase.
+
 ## 0.1.90 (2026-12-19)
 - Home charging ends when the plug sensor reports "no car" (Fronius Wattpilot): spaces, hyphens and underscores in plug states now count the same, so the charge is saved on unplugging instead of staying open.
 - Accessory entries (AdBlue, oil …) ignore the odometer printed on the receipt and take the last known reading instead.

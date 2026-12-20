@@ -578,7 +578,7 @@ class DriveEnergyDocPanel extends HTMLElement {
     const soc = pts.filter(q => q[3] != null);
     if (soc.length) {
       const lo = Math.max(0, Math.floor(Math.min(...soc.map(q => q[3])) / 10) * 10), hi = Math.min(100, Math.ceil(Math.max(...soc.map(q => q[3])) / 10) * 10);
-      const c2 = this._chart({ series: [{ name: this.T("Ladestand"), color: GREEN, pts: soc.map(q => [q[0], q[3]]) }], x: xr, y: [lo, lo + Math.max(20, Math.ceil((hi - lo) / 20) * 20)], xfmt: tm, yfmt: y => Math.round(y) + " %", h: 150 });
+      const c2 = this._chart({ series: [{ name: this.T("Ladestand"), color: GREEN, pts: soc.filter((q, i) => i === 0 || i === soc.length - 1 || q[3] !== soc[i - 1][3]).map(q => [q[0], q[3]]) }], x: xr, y: [lo, lo + Math.max(20, Math.ceil((hi - lo) / 20) * 20)], xfmt: tm, yfmt: y => Math.round(y) + " %", h: 150 });
       bd.appendChild(this._chartBox(this.T("Ladestand"), [], c2, x => { const q = soc.reduce((b, r) => Math.abs(r[0] - x) < Math.abs(b[0] - x) ? r : b, soc[0]); return { x: c2.X(q[0]), html: `${tm(q[0])}<br>${Math.round(q[3])} %` }; }));
     }
   }
