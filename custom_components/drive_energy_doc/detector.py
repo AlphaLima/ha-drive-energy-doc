@@ -19,6 +19,9 @@ EPS = 0.05
 MOVE_TOLERANCE_M = 200.0   # Elektro: bewegt sich das Fahrzeug weiter vom Beginn weg, steigt der Akku durch Rekuperation und nicht durch Laden
 MOVE_TOLERANCE_KM = 1.0    # dasselbe über den Kilometerstand, wenn es keinen GPS-Tracker gibt
 CANDIDATE_TIMEOUT_S = 600
+# Akku: beim langsamen Laden liegt zwischen zwei Prozentschritten weit mehr als 10 Minuten (77 kWh an 3,4 kW: rund 15, an 1,4 kW: rund 35 Minuten)
+CANDIDATE_TIMEOUT_EL_S = 2 * 3600
+UNPLUG_SETTLE_S = 120      # Abgesteckt: nur noch kurz auf eine verspätete Meldung des Ladestands warten
 MAX_HOLD_S = 48 * 3600     # Elektro: so lange darf eine Ladung ohne Anstieg offen bleiben, wenn weder Wegfahren noch Abstecken erkannt wird
 
 
@@ -139,12 +142,16 @@ class FuelDetector:
         if p is None:
             return None
         if not p.valid:
-            if ts - p.last_increase_ts > CANDIDATE_TIMEOUT_S:
+            timeout = CANDIDATE_TIMEOUT_EL_S if self.reject_moving and plugged is not False else CANDIDATE_TIMEOUT_S
+            # seither gefahren (nur Kilometerstand, GPS kann springen): sonst schluckte der alte Kandidat den ersten Anstieg der nächsten Ladung
+            driven = self.reject_moving and odometer is not None and p.odometer is not None and odometer - p.odometer >= MOVE_TOLERANCE_KM
+            if driven or ts - p.last_increase_ts > timeout:
                 self.pending = None
             return None
         if self.reject_moving and self._moved(p, pos, odometer):
             p.extras["moved"] = True   # einmal weggefahren bleibt weggefahren
-        if ts - p.last_increase_ts < self.settle_seconds:
+        wait = min(self.settle_seconds, UNPLUG_SETTLE_S) if self.reject_moving and plugged is False else self.settle_seconds
+        if ts - p.last_increase_ts < wait:
             return None
         if self.reject_moving and (plugged is not None or self._can_tell_moving(p, pos, odometer) or p.extras.get("moved")):
             ended = plugged is False or p.extras.get("moved") or ts - p.last_increase_ts > MAX_HOLD_S

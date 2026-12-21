@@ -198,3 +198,28 @@ def test_charge_in_data_gap():
     d2.on_level(32, 0, HOME, 42430)
     d2.on_level(40, 600, HOME, 42430)
     assert "gap_km" not in d2.pending.extras and d2.pending.lat == HOME[0]
+
+
+def test_slow_charge_steps_more_than_ten_minutes_apart_become_one_charge():
+    d = new(reject_moving=True, require_distance=False, settle_seconds=600, min_increase=3)
+    d.on_level(40, 0, HOME, 1000)
+    for i, level in enumerate((41, 42, 43)):
+        t = 100 + i * 900
+        assert d.check(t - 1, HOME, 1000, True) is None
+        d.on_level(level, t, HOME, 1000)
+    assert d.pending.valid and d.pending.start_level == 40
+
+
+def test_old_candidate_is_dropped_after_driving_so_the_next_charge_is_complete():
+    d = new(reject_moving=True, require_distance=False, settle_seconds=600, min_increase=3)
+    d.on_level(41, 100, HOME, 1000)
+    d.check(2000, HOME, 1020)
+    assert d.pending is None
+    assert d.on_level(71, 3000, HOME, 1020) == "valid" and d.pending.start_level == 41
+
+
+def test_candidate_expires_early_once_unplugged():
+    d = new(reject_moving=True, require_distance=False, settle_seconds=600, min_increase=3)
+    d.on_level(41, 100, HOME, 1000)
+    d.check(800, HOME, 1000, False)
+    assert d.pending is None

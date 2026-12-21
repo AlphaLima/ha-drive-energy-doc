@@ -484,12 +484,21 @@ class Vehicle:
             if done:
                 finished = True
                 self.hass.async_create_task(self._finish(done, det is self.detector_el))
+                if det is self._charge_det():
+                    self._end_wb_run()
+        if plugged is False:
+            self._end_wb_run()   # abgesteckt: die nächste Lieferung ist eine neue Ladung, auch wenn sie gleich folgt
         if not finished:
             self._notify_entities()
             if self.live() and time.time() - getattr(self, "_live_ts", 0) >= 60:
                 self._live_ts = time.time()
                 self.store.async_delay_save(self._store_data, 30)   # laufenden Vorgang regelmäßig sichern (Absturz, Stromausfall)
                 self._panel("changed", live=True)   # laufende Ladung: Zeile im Panel jede Minute nachführen
+
+    def _end_wb_run(self) -> None:
+        """Beginn der Wallbox-Lieferung vergessen, sobald sie ruht: sonst zählte ihre Energie bei der nächsten Ladung noch einmal mit."""
+        if self._wb_idle_since is not None:
+            self._wb_run = None
 
     def _car_power_w(self) -> float | None:
         pe = self.o.get(CONF_POWER)
@@ -531,7 +540,13 @@ class Vehicle:
         """Stecker-Sensor: True angesteckt, False abgesteckt, None ohne Sensor oder unbekannt."""
         e = self.o.get(CONF_PLUG)
         st = self.hass.states.get(e) if e else None
-        return wallbox.parse_plug(st.state) if st else None
+        if not st:
+            return None
+        res = wallbox.parse_plug(st.state)
+        if res is None and st.state not in ("unknown", "unavailable", "") and st.state != getattr(self, "_plug_unknown", None):
+            self._plug_unknown = st.state
+            _LOGGER.warning("%s: Stecker-Sensor %s meldet „%s“ - weder angesteckt noch abgesteckt erkennbar", self.name, e, st.state)
+        return res
 
     def _wb_sample(self) -> None:
         """Zählerstand und Leistung der Heim-Wallbox in den Verlauf schreiben."""
@@ -623,7 +638,7 @@ class Vehicle:
             others += [{"ts_start": x.get("ts_start"), "ts": x.get("ts")} for x in v.data["entries"][-30:] if x.get("kind") != "extra"]
             d = v._charge_det()
             if d and d.pending:
-                others.append({"ts_start": d.pending.start_ts, "ts": now})
+                others.append({"ts_start": d.pending.start_ts, "ts": now if d.pending.valid else min(now, d.pending.last_increase_ts + 600)})   # bloßer Kandidat: nur um seinen letzten Anstieg
         if wallbox.shared_conflict(done["start_ts"], end, others):
             return None, "geteilt"
         kwh = round(stored[1] - ex["wb_base"], 3) if stored and stored[1] >= ex["wb_base"] else self._wb.energy(done["start_ts"], end)
@@ -899,11 +914,14 @@ class Vehicle:
 
     async def _finish(self, done: dict, el: bool = False) -> None:
         """Vorgang abschließen. Ein Fehler darf die Ladung nicht verschlucken: protokollieren, zweimal erneut versuchen, dann einen schlichten Eintrag speichern."""
+        before = len(self.data["entries"])
         try:
             await self._finish_inner(done, el)
             return
         except Exception:   # noqa: BLE001
             _LOGGER.exception("%s: Abschluss des Vorgangs fehlgeschlagen", self.name)
+        if len(self.data["entries"]) > before:
+            return   # der Eintrag ist schon gespeichert, der Fehler kam danach (Meldung, Ereignis): nicht noch einmal buchen
         ex = dict(done.get("extras") or {})
         tries = int(ex.get("finish_tries", 0)) + 1
         det = self.detector_el if el else self.detector
@@ -942,7 +960,9 @@ class Vehicle:
     async def _finish_inner(self, done: dict, el: bool = False) -> None:
         ex = dict(done.get("extras") or {})
         if "unit_price" not in ex:
-            ex = await self._fetch_price({**done, "pos": (done["lat"], done["lon"]), **ex}, self.detector_el if el else None) or ex
+            got = await self._fetch_price({**done, "pos": (done["lat"], done["lon"]), **ex}, self.detector_el if el else None) or {}
+            # nur Preis und Station übernehmen: ``got`` enthält auch die Felder des Vorgangs, dessen Kilometerstand (Zahl) sonst als Tacho-Foto gelesen würde (Absturz beim Speichern)
+            ex.update({k: got[k] for k in ("unit_price", "price_source", "station", "address", "station_id") if k in got})
         pct = done["level"] - done["start_level"]
         cap = self.capacity_el if el else self.capacity   # Plug-in-Hybrid: Akku (kWh) oder Tank (l)
         est = round(pct / 100 * cap, 2) if cap else None   # Schätzung: Zuwachs mal Kapazität; sie bleibt am Eintrag, auch wenn ein Beleg die Menge ersetzt

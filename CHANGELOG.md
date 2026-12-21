@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.91b2 (2026-12-21)
+- Fixed: slow home charging was never recognised. A rise of the state of charge was discarded after 10 minutes without a further one, but at 3.4 kW a 77 kWh battery needs about 15 minutes per percent. It is now kept for up to 2 hours.
+- Fixed: saving could crash when no price had been determined and the car has an odometer sensor (the entry vanished without being listed).
+- Unplugging now saves the charge after at most 2 minutes instead of up to 10.
+- Charging again shortly after unplugging no longer counts the previous session's wallbox energy.
+- A plug sensor state that means neither plugged nor unplugged is now written to the log.
+
 ## 0.1.91b1 (2026-12-20)
 - Fixed: the "Live charge kWh" sensor used the state class "measurement", which Home Assistant rejects for energy sensors (warning in the log); it is now "total".
 - A charge is no longer lost silently when saving fails: the error is written to the log with its full traceback, saving is retried twice and finally a basic entry (levels, time, estimated energy) is stored.

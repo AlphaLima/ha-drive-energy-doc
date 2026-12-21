@@ -59,9 +59,9 @@ print("OK: Plug-in-Hybrid-Zuordnung")
 import asyncio
 detmod = importlib.import_module("drive_energy_doc.detector")
 FuelDetector = detmod.FuelDetector
-ns2 = {"stats": stats, "time": time, "datetime": datetime, "uuid": __import__("uuid"), "asyncio": asyncio, "FuelDetector": FuelDetector, "CONF_LEVEL_EL": "lvl_el", "CONF_ODOMETER": "odo", "CONF_TRACKER": "trk", "CONF_POWER": "pwr", "CONF_WB_ENERGY": "wbe", "CONF_WB_POWER": "wbp", "CONF_PLUG": "plug", "CONF_WB_PRICE": "wbpr", "wallbox": __import__("wallbox") if False else None, "CONF_CHARGE_TYPE": "ctype", "CONF_LEVEL": "lvl", "charge": charge, "DOMAIN": "drive_energy_doc",
-       "callback": lambda f: f, "Event": object, "dt_util": ns["dt_util"]}
-for name in ("_state_changed", "_tick", "_detectors", "_pending_for", "_valid_pending", "_finish"):
+ns2 = {"stats": stats, "time": time, "datetime": datetime, "uuid": __import__("uuid"), "asyncio": asyncio, "FuelDetector": FuelDetector, "CONF_LEVEL_EL": "lvl_el", "CONF_ODOMETER": "odo", "CONF_TRACKER": "trk", "CONF_POWER": "pwr", "CONF_WB_ENERGY": "wbe", "CONF_WB_POWER": "wbp", "CONF_PLUG": "plug", "CONF_WB_PRICE": "wbpr", "wallbox": __import__("wallbox") if False else None, "CONF_CHARGE_TYPE": "ctype", "CONF_LEVEL": "lvl", "charge": charge, "DOMAIN": "drive_energy_doc", "homecharge": importlib.import_module("drive_energy_doc.homecharge"),
+       "_LOGGER": __import__("logging").getLogger("sim"), "callback": lambda f: f, "Event": object, "dt_util": ns["dt_util"]}
+for name in ("_state_changed", "_tick", "_detectors", "_pending_for", "_valid_pending", "_finish", "_finish_inner"):
     node = fns[name]
     node.decorator_list = []
     node.returns = None
@@ -100,6 +100,7 @@ class V2:
     def _detected_text(self, entry): return "detected"
     def _sample_charge(self): pass
     def _wb_sample(self): pass
+    def _end_wb_run(self): pass
     def _plugged(self): return None
     def _curve_sample(self): pass
     _curve = []
@@ -110,7 +111,7 @@ class V2:
     async def _push_started(self, det): pass   # früher Push: hier nicht Gegenstand des Tests
     async def _fetch_price(self, pending=None, det=None):
         return {"unit_price": 0.30, "price_source": "eingestellt"} if det is self.detector_el else {"unit_price": 1.80, "price_source": "tankerkoenig"}
-    for n in ("_state_changed", "_tick", "_detectors", "_pending_for", "_valid_pending", "_finish"):
+    for n in ("_state_changed", "_tick", "_detectors", "_pending_for", "_valid_pending", "_finish", "_finish_inner"):
         locals()[n] = ns2[n]
 
 
