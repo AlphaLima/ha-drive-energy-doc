@@ -159,7 +159,7 @@ class Sim:
         for _ in range(int(seconds // 15)):
             self.t += 15
             self.kwh += self.w / 1000 * 15 / 3600
-            for entity in self._publish():
+            for entity in (x for x in self._publish() if x != "sensor.km"):   # der Kilometerstand löst im echten Fahrzeug kein Ereignis aus
                 self.v._state_changed(types.SimpleNamespace(data={"entity_id": entity}))
             self.v._tick(None)
             self._drain()

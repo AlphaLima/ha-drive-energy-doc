@@ -32,6 +32,38 @@ def haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     return 2 * 6371000 * asin(sqrt(a))
 
 
+def _norm(text: str | None) -> str:
+    return " ".join(str(text or "").split()).casefold()
+
+
+def placeholder_position(entries: list[dict], entry: dict) -> bool:
+    """Ist die Position nur ein Ersatzpunkt? Ja, wenn der Eintrag mehr als 3 Stunden nachgetragen wurde (Position vom Zeitpunkt der Eingabe) oder sie sich
+    auf ~10 m mit einem Eintrag anderer Anschrift deckt. Aus Tankstelle oder Anschrift ermittelte Positionen (``pos_source``) zählen nicht dazu."""
+    if entry.get("lat") is None or entry.get("lon") is None or entry.get("pos_source"):
+        return False
+    if entry.get("created") and abs((entry.get("ts") or entry["created"]) - entry["created"]) > 3 * 3600:
+        return True
+    spot = (round(entry["lat"], 4), round(entry["lon"], 4))
+    return any(x is not entry and x.get("lat") is not None and x.get("lon") is not None and (round(x["lat"], 4), round(x["lon"], 4)) == spot
+               and _norm(x.get("address")) != _norm(entry.get("address")) for x in entries)
+
+
+def known_position(entries: list[dict], entry: dict, only_if_unambiguous: bool = False) -> tuple[float, float] | None:
+    """Position derselben Tankstelle aus einem anderen Eintrag (gleiche Anschrift, ohne Anschrift gleicher Name); der jüngste gilt.
+    ``only_if_unambiguous``: nichts liefern, wenn die Treffer an verschiedenen Orten liegen (gleicher Name, andere Filiale)."""
+    station, address = _norm(entry.get("station")), _norm(entry.get("address"))
+    if not station and not address:
+        return None
+    hits = [x for x in entries if x is not entry and x.get("lat") is not None and x.get("lon") is not None
+            and (_norm(x.get("address")) == address if address else _norm(x.get("station")) == station) and not placeholder_position(entries, x)]
+    if not hits:
+        return None
+    best = max(hits, key=lambda x: x.get("ts") or 0)
+    if only_if_unambiguous and any(haversine_m(best["lat"], best["lon"], x["lat"], x["lon"]) > MOVE_TOLERANCE_M for x in hits):
+        return None
+    return (best["lat"], best["lon"])
+
+
 @dataclass
 class Pending:
     start_level: float

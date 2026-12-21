@@ -9,6 +9,8 @@
 
 from __future__ import annotations
 
+import re
+
 from statistics import median
 from typing import Any
 
@@ -153,3 +155,9 @@ def merge(a: dict, b: dict) -> dict:
     for k in ("ack", "consumption", "cons_km", "warn", "photo_urls", "est_factor"):
         out.pop(k, None)   # Warnungen (z. B. „doppelt“) und Verbrauch werden neu berechnet
     return {k: v for k, v in out.items() if v is not None or k in ("total", "unit_price", "quantity", "odometer", "station", "address", "station_id", "lat", "lon", "price_source")}
+
+
+def parse_price(raw) -> float | None:
+    """Feste Preisangabe lesen: auch mit Komma oder Währung dahinter ("0,35", "70 HUF", "€ 0.35/kWh"). None = keine Zahl (z. B. eine Entität)."""
+    m = re.match(r"^\s*[€$£]?\s*(\d+(?:[.,]\d+)?)(?![\d.,])", str(raw if raw is not None else ""))
+    return float(m[1].replace(",", ".")) if m else None

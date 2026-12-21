@@ -227,11 +227,11 @@ Electric cars work just like combustion cars; the differences at a glance:
 
 **Setup:** Choose the energy type **Electric** at the vehicle and enter the **usable battery capacity in kWh** as the capacity (e.g. 58). The level sensor is the **state of charge (SoC) in %**; odometer and GPS are optional as for combustion cars. Without sensors the [photo mode](#photo-mode-without-a-car-connection-fleet-management) works here too (e.g. a photo of the charger or of the app invoice).
 
-**Detection:** If the state of charge rises by at least **5 %**, a charging session is detected. It ends when the state of charge has **not risen further for 10 minutes** (default, adjustable under *Configure → Refuel detection (fine tuning)*). The **distance condition does not apply** (the car stays put while charging) but can be switched on. With a known position, odometer or plug sensor a charge is not ended by this time at all, see [Home charging](#home-charging-with-a-home-wallbox-optional-experimental). Many small charges per day are recorded as separate sessions as soon as they reach 5 %.
+**Detection:** If the state of charge rises by at least **5 %**, a charging session is detected. It ends when the state of charge has **not risen further for 10 minutes** (default, adjustable under *Configure → Refuel detection (fine tuning)*). The **distance condition does not apply** (the car stays put while charging) but can be switched on. With a known position, odometer or plug sensor a charge is not ended by this time at all, see [Home charging](#home-charging-with-a-home-wallbox-optional-experimental). Many small charges per day are recorded as separate sessions as soon as they reach 5 %. Slow charging is fine: until the 5 % are reached, the rise is kept for up to 2 hours between two steps (at 3.4 kW a 77 kWh battery needs about 15 minutes per percent).
 
 **Quantity:** kWh = increase in % × battery capacity. This is the energy **in the battery**; at the socket or wallbox somewhat more is usually consumed because of charging losses. If you want it exact, send the value from the receipt or the charger (e.g. `38,2 0,39 14,90`); the receipt always wins.
 
-**Price:** There is no station lookup. Instead the integration uses the **electricity price per kWh** from the *global settings*: a fixed number (e.g. `0,32`) or an entity that supplies the current price (e.g. a dynamic tariff, helper or sensor). So every charge **at home** automatically gets price and cost. For **public charging** send the app invoice or a photo of the charger via Telegram; the AI reads kWh, price and total, and the receipt replaces the set price.
+**Price:** There is no station lookup. Instead the integration uses the **electricity price per kWh** from the *global settings*: a fixed number (e.g. `0.32`; a decimal comma or a unit such as `70 HUF` works too) or an entity that supplies the current price (e.g. a dynamic tariff, helper or sensor). So every charge **at home** automatically gets price and cost. For **public charging** send the app invoice or a photo of the charger via Telegram; the AI reads kWh, price and total, and the receipt replaces the set price.
 
 **Consumption:** Calculated full-to-full like for combustion cars, result in **kWh/100 km**. A charging session counts as "full" from **30 %** increase; smaller charges are added up until the next larger one. This needs mileages (sensor, odometer photo or `km 54210`).
 
@@ -269,7 +269,7 @@ For cars that charge at home, a wallbox can be added. What you really pay is the
 | Wallbox power | Current charging power. Gives a more exact start (the last idle reading before the charge) and the kW in the live row. |
 | Price per kWh of the charge | An entity (sensor, input number), e.g. a mixed price of grid and solar power. Empty = the electricity price from the global settings. |
 | Solar share of the charge in % | A sensor with the current solar share. |
-| Plug: car connected | A binary sensor or text sensor (`on`/`off`, `connected`/`disconnected`, `charging`, `available` …). With it, a charge ends when the car is unplugged. |
+| Plug: car connected | A binary sensor or text sensor (`on`/`off`, `connected`/`disconnected`, `charging`, `ready`, `complete`, `done`, `scheduled`, `no car`, `available` …). With it, a charge ends when the car is unplugged. A state that means neither is written to the log. |
 
 **Quantity and losses.** When a charge is finished, DED takes the difference of the wallbox meter between start and end of the charge. This value replaces the estimate (source *wallbox*) and includes the charging losses. Because estimate and wallbox value are both known, the losses flow into the learned correction factor like a receipt does (see above), also for charges away from home.
 The wallbox value is only taken when it is plausible: it must be 0.85 to 1.7 times the estimate. Otherwise the car charged elsewhere or two charges ran over the same meter, and the estimate stays. If two vehicles use the same wallbox entity and their charging times overlap, nothing is guessed either. The entry then carries a short note why (*shared*, *no history*, *does not match*).
@@ -281,7 +281,7 @@ The wallbox value is only taken when it is plausible: it must be 0.85 to 1.7 tim
 **Long pauses (surplus charging).** For electric cars a charge is **no longer ended by the completion time** (10 minutes). If the car's position or odometer is known, or a plug sensor is set, the charge stays open through pauses of hours (clouds) and continues as the same entry. It ends
 
 - when the car **drives off** (more than 200 m from the start or 1 km on the odometer; later rises of the state of charge from recuperation are ignored), or
-- when it is **unplugged** (plug sensor; the completion time is then waited for, because the car reports its state of charge with a delay), or
+- when it is **unplugged** (plug sensor; the entry is saved after at most 2 minutes without a further rise, as the car reports its state of charge with a delay), or
 - after **48 hours without a rise** at the latest.
 
 Without position, odometer and plug sensor the completion time applies as before. The wallbox meter at the start and at the last delivery is written down during the charge, so the quantity is right even after long pauses or a restart of Home Assistant.
@@ -301,6 +301,8 @@ After setup the panel appears in the sidebar, named after the Home Assistant sys
 - Licence plate display (all European countries, EU ring or yellow for NL/GB), vehicle picture and type in the header. With several vehicles a click on the header area (logo, vehicle type, plate) opens a dialog to choose among all vehicles. You set the plate and its country in the vehicle's configuration.
 - Receipt and odometer photos with a preview on hover (several photos: a picker), delete with confirmation, photo upload, also **several photos at once** (progress dialog with cancel, processing by capture time, summary with warnings at the end). Follow-up questions in the dialog have ready-made answer buttons (e.g. "Accept", "New entry", "Cancel").
 - Edit and manual entry ("+") in **one dialog with all fields** (type: fuel/electricity or accessory / consumable, changeable afterwards; date and time, quantity, price, amount, odometer, note), place with a small Google Maps link, notes as an icon.
+- **Station and address** can be edited too, or picked from a list (stations of the Tankerkönig integration and from earlier entries). The position follows: from the list, from an earlier entry of the same station, otherwise from the address via OpenStreetMap; a real GPS position within 500 m is kept.
+- **Direct link to a vehicle:** `/drive-energy-doc?vehicle=M-AB123` (license plate, spaces and hyphens do not matter) or `?vehicle=<entry_id>`, for dashboard cards and notifications.
 - Compact card view on phones.
 - **Foreign currency:** receipts in CHF, PLN, CZK, GBP, SEK, DKK and others are converted to euro at the ECB daily rate of the receipt date. The note holds the original amount, the euro amount and the rate used. If no rate is available the values stay unchanged and the note warns you.
 - **Category from the receipt:** the AI recognises AdBlue, oil, washer fluid, car wash and other accessories and creates its own accessory entry (a refuelling entry is never overwritten). If a photo cannot be read, the "manual entry" dialog opens with the photo. If the AI is overloaded (Google 503) you get a warning instead of a wrong message.
@@ -406,7 +408,7 @@ The panel and the bot speak **36 languages**: German, English, French, Spanish, 
 
 ## Data and privacy
 - All entries and photos are stored **locally** in your HA installation (`.storage` and `config/drive_energy_doc/`). There is no server run by the author.
-- Only the following leave your system: the price query (position ≈ surroundings of a station, sent to the price service), messages to Telegram/WhatsApp, and receipt photos to the AI you chose (`ai_task`).
+- Only the following leave your system: the price query (position ≈ surroundings of a station, sent to the price service), messages to Telegram/WhatsApp, and receipt photos to the AI you chose (`ai_task`). OpenStreetMap (Nominatim) receives a rounded position to find the country of a receipt, and the address you type into the edit dialog.
 - Tokens and keys are stored in the integration's configuration; do not share diagnostics or backups without checking them.
 
 ## Limits

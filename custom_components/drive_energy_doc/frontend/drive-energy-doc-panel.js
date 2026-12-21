@@ -5,7 +5,7 @@ const FUEL_GRADES = { diesel: "Diesel", diesel_premium: "Diesel Premium", e10: "
 const COLS = ["nr", "date", "start", "end", "lfrom", "lto", "km", "station", "qty", "ctype", "kcar", "kwb", "pavg", "ppk", "price", "total", "cons", "sol", "loss", "receipt", "note", "act"];
 const DEF_HIDE = ["start", "end", "lfrom", "lto", "ctype", "kcar", "kwb", "pavg", "ppk"];   // Laden von / bis: vorhanden, aber zunächst ausgeblendet
 
-const VERSION = "0.1.90b2";
+const VERSION = "0.1.91b3";
 
 class DriveEnergyDocPanel extends HTMLElement {
   set hass(h) {
@@ -192,7 +192,7 @@ class DriveEnergyDocPanel extends HTMLElement {
     // am Element und verdeckt den Setter – das Panel würde nie laden. Wert übernehmen und über den Setter neu setzen.
     if (Object.prototype.hasOwnProperty.call(this, "hass")) { const h = this.hass; delete this.hass; if (h) this.hass = h; }
     if (Object.prototype.hasOwnProperty.call(this, "narrow")) { const n = this.narrow; delete this.narrow; this.narrow = n; }   // ebenso narrow (Menü-Button am Handy)
-    if (!this._locCb) { this._locCb = () => this._quick(); }
+    if (!this._locCb) { this._locCb = () => { if (!this._dlg && location.pathname.startsWith("/drive-energy-doc") && this._linkedVehicle()) this._render(); this._quick(); }; }
     window.addEventListener("location-changed", this._locCb);   // Link aus der Push-Nachricht, während das Panel schon offen ist
     if (!this.shadowRoot) {
       this.attachShadow({ mode: "open" });
@@ -287,6 +287,7 @@ class DriveEnergyDocPanel extends HTMLElement {
     this._aggLab = true;   // Zahlen in den Statistik-Säulen; Klick ins Diagramm schaltet um
     try { if (localStorage.getItem("deAggLab") === "0") this._aggLab = false; } catch (e) { /* ignore */ }
     try { if (localStorage.getItem("deOri") === "landscape") this._ori = "landscape"; } catch (e) { /* ignore */ }
+    if (this._tabInit && location.pathname.startsWith("/drive-energy-doc")) this._linkedVehicle();   // wieder eingehängt: Link ?vehicle= beachten
     this._render();
     this._timer = setInterval(() => {   // Rückfall, falls ein Ereignis fehlt: nur solange ein Tank- oder Ladevorgang läuft, und dann nur die laufende Zeile
       if (!(this._data || []).length || this._err) this._load();   // noch keine Fahrzeuge (z. B. nach einem Neustart): ganz laden
@@ -331,9 +332,10 @@ class DriveEnergyDocPanel extends HTMLElement {
       if (!this._tabInit) {   // beim ersten Laden das zuletzt gewählte Fahrzeug wieder auswählen
         this._tabInit = true;
         try {
-          const want = new URLSearchParams(location.search).get("vehicle");   // ?vehicle=<Eintrags-ID>: Link aus anderen Panels (z. B. EV Home Charging)
-          const i = this._data.findIndex(x => x.id === (want || localStorage.getItem("deVeh")));
-          if (i >= 0) this._tab = i;
+          if (!this._linkedVehicle()) {
+            const i = this._data.findIndex(x => x.id === localStorage.getItem("deVeh"));
+            if (i >= 0) this._tab = i;
+          }
         } catch (e) { /* ignore */ }
       }
       if (!this._dlg && !this.shadowRoot.querySelector(".busy, .dlg")) {   // nicht neu zeichnen, solange der Fortschritts- oder ein anderer Dialog offen ist
@@ -350,6 +352,40 @@ class DriveEnergyDocPanel extends HTMLElement {
       clearTimeout(this._emptyT);
       this._emptyT = setTimeout(() => this._load(), 5000);   // z. B. Befehl nach dem Neustart noch nicht registriert: erneut versuchen
     }
+  }
+  _linkedVehicle() {
+    // Link ?vehicle=<Eintrags-ID oder Kennzeichen> aus Dashboard, Karte oder Nachricht: dieses Fahrzeug zeigen (auch wenn das Panel schon offen ist)
+    try {
+      const want = new URLSearchParams(location.search).get("vehicle");
+      if (!want || !(this._data || []).length) return false;
+      history.replaceState(history.state, "", location.pathname);   // nur einmal: danach gilt wieder die eigene Auswahl
+      const plain = x => String(x || "").toLowerCase().replace(/[\s-]/g, "");
+      let i = this._data.findIndex(x => x.id === want);
+      if (i < 0) i = this._data.findIndex(x => x.plate && plain(x.plate) === plain(want));
+      if (i < 0) return false;
+      this._tab = i; this._sort = null; this._selId = null;
+      localStorage.setItem("deVeh", this._data[i].id);
+      return true;
+    } catch (e) { return false; }
+  }
+  _knownStations() {
+    // Auswahl im Bearbeiten-Dialog: Tankstellen der Tankerkönig-Integration (mit Position, wenn sie dort auf der Karte angezeigt werden), dann die schon erfassten (neueste zuerst)
+    const out = new Map();
+    const add = (station, address, extra) => {
+      station = String(station || "").trim(); address = String(address || "").trim();
+      if (!station || !address) return;
+      const key = (station + "|" + address).toLowerCase();
+      const old = out.get(key);
+      if (!old) out.set(key, { station, address, ...extra }); else if (old.lat == null && extra && extra.lat != null) Object.assign(old, extra);
+    };
+    for (const st of Object.values((this._hass && this._hass.states) || {})) {
+      const a = st.attributes || {};
+      if (!st.entity_id.startsWith("sensor.") || !a.station_name || !a.city || !a.street) continue;
+      add(a.brand || a.station_name, `${a.street} ${a.house_number || ""}`.trim() + `, ${a.postcode || ""} ${a.city}`.replace(/\s+/g, " "), a.latitude != null ? { lat: a.latitude, lon: a.longitude } : {});
+    }
+    const seen = (this._data || []).flatMap(x => x.entries || []).filter(x => x.kind !== "extra").sort((a, b) => b.ts - a.ts);
+    for (const x of seen) add(x.station, x.address, {});
+    return [...out.values()].sort((a, b) => a.station.localeCompare(b.station) || a.address.localeCompare(b.address));
   }
   _quick() {
     // Link aus der Push-Nachricht „Tankvorgang erkannt“ (?quick=<Fahrzeug>): das Fahrzeug wählen und gleich die Aufnahme anbieten (Kamera oder Galerie). Der Browser erlaubt den Kamera-Start nur nach einem Antippen, darum der große Dialog.
@@ -1685,7 +1721,9 @@ class DriveEnergyDocPanel extends HTMLElement {
     const PRESETS = [{ k: "AdBlue", unit: "l", m: ["adblue"] }, { k: "Öl", unit: "l", m: ["öl", "oel", "oil"] }, { k: "Scheibenreiniger", unit: "l", m: ["scheibenreiniger", "scheibenwasser", "washer"] }, { k: "Waschen", unit: "", m: ["wasch", "wäsch", "wash"] }];
     const itemLow = (e && e.item ? String(e.item) : "").toLowerCase();
     const subSel = isExtra ? (PRESETS.find(x => [this.T(x.k).toLowerCase(), x.k.toLowerCase(), ...x.m].some(w => itemLow === w || itemLow.endsWith(w) || (w.length >= 5 && itemLow.includes(w)))) || {}).k || "other" : "other";
-    const fld = (id, label, val, extra = "") => `<label class="fl"${extra}><span>${label}</span><input id="${id}" type="text" inputmode="${id === "f_date" || id === "f_item" || id === "f_unit" ? "text" : "decimal"}" value="${esc(val)}" autocomplete="off"></label>`;
+    const known = this._knownStations();
+    let picked = null;   // aus der Auswahl übernommene Tankstelle (mit Position)
+    const fld = (id, label, val, extra = "") => `<label class="fl"${extra}><span>${label}</span><input id="${id}" type="text" inputmode="${["f_date", "f_item", "f_unit", "f_st", "f_ad"].includes(id) ? "text" : "decimal"}" value="${esc(val)}" autocomplete="off"></label>`;
     const curSel = !!(e && e.orig && (e.orig.unknown || e.orig.assumed || e.orig.manual));   // nur wenn die Währung nicht erkannt wurde (unbekannt, aus dem Land angenommen oder schon von Hand gesetzt)
     const gradeOpts = v.energy === "diesel" ? ["diesel", "diesel_premium"] : v.energy === "lpg" ? ["lpg", "e10", "e5", "ron95", "ron98"] : ["e10", "e5", "ron95", "ron98", "lpg"];   // Sorten, die zum Fahrzeug passen
     const isEl = k => k === "electric" || (k === "fuel" && v.energy === "electric");   // Auswahl „Art“ bedeutet Strom (Elektroauto oder Plug-in-Hybrid mit Strom)
@@ -1709,6 +1747,8 @@ class DriveEnergyDocPanel extends HTMLElement {
         ${fld("f_t", this.T("Betrag") + " " + this._sym, e ? e.total : "")}
         ${fld("f_km", this.T("Kilometerstand") + (this._US(v).dist === "mi" ? " (mi)" : ""), e ? (e.odometer != null ? Math.round(this._dk(v, e.odometer)) : e.odometer) : "")}
       </div>
+      ${known.length ? `<label class="fl"><span>${this.T("Bekannte Tankstellen")}</span><select id="f_known"><option value="">–</option>${known.map((k, i) => `<option value="${i}">${esc(k.station + " · " + k.address)}</option>`).join("")}</select></label>` : ""}
+      <div class="g2">${fld("f_st", this.T("Tankstelle"), e ? e.station : "")}${fld("f_ad", this.T("Adresse"), e ? e.address : "")}</div>
       <label class="fl"><span>${this.T("Notiz")}</span><textarea id="f_note" maxlength="1000">${esc(e ? (this._ownNote(e) || this._wbNote(e)) : "")}</textarea></label>${estHint && !this._wbNote(e) ? `<div class="hint">${esc(estHint)}</div>` : ""}
       <div id="f_ph" class="phn" style="display:none"></div>
     </div><div class="df"><button data-d="photo" class="ico" title="${this.T("Foto zu diesem Eintrag")}" aria-label="${this.T("Foto hinzufügen")}">${this._ico("camera")}</button><button data-d="cancel">${this.T("Abbrechen")}</button><button data-d="save" class="pri">${this.T("Speichern")}</button></div></div>`;
@@ -1778,6 +1818,7 @@ class DriveEnergyDocPanel extends HTMLElement {
       if (strong && r.fuel_grade && gradeOpts.includes(r.fuel_grade)) $("f_grade").value = r.fuel_grade;
       const rf = r.category !== "charging" && v.energy !== "electric";   // die KI liefert Liter und km: in die Einheiten des Dialogs
       set("f_q", rf ? this._r(this._vl(v, r.quantity, "l"), 2) : r.quantity); set("f_p", rf ? this._r(this._pp(v, r.unit_price, "l"), 3) : r.unit_price); set("f_t", r.total); set("f_km", r.odometer ? Math.round(this._dk(v, r.odometer)) : null);
+      set("f_st", r.station); set("f_ad", r.address);
       if (r.note) $("f_note").value = $("f_note").value.trim() ? $("f_note").value.trim() + " · " + r.note : r.note;   // Fremdwährung: Originalpreis und Kurs
       if (r.ts && !e && strong) { const d = new Date(r.ts * 1000); if (!isNaN(d)) $("f_when").value = local(d); }
       ph(this.T("Foto gelesen: Werte eingetragen, bitte prüfen.") + (r.ai_secs != null ? ` (KI ${Math.round(r.ai_secs)} s)` : "") + (photos.length > 1 ? " · " + this.T("{0} Foto(s) angehängt", photos.length) : ""));
@@ -1803,6 +1844,11 @@ class DriveEnergyDocPanel extends HTMLElement {
       if (!extra && isEl($("f_kind").value) && $("f_ctype").value !== ctOrig) f.charge_type = $("f_ctype").value;   // nur wenn von Hand geändert (sonst bleibt die Quelle Sensor oder Beleg)
       if (v.phev && !extra) f.energy = $("f_kind").value === "electric" ? "electric" : "fuel";   // auch nachträglich umstellbar (z. B. ein Ölbon, der als Tanken gelesen wurde)
       if (extra) { f.item = ($("f_item").value || "").trim() || this.T("Zubehör"); f.unit = ($("f_unit").value || "").trim(); }
+      const st = $("f_st").value.trim(), ad = $("f_ad").value.trim();
+      if (st !== ((e && e.station) || "") || ad !== ((e && e.address) || "")) {
+        f.station = st; f.address = ad;
+        if (picked && picked.station === st && picked.address === ad && picked.lat != null) { f.lat = picked.lat; f.lon = picked.lon; }
+      }
       if (e && $("f_when").value && $("f_when").value !== whenOrig) { const w = new Date($("f_when").value); if (!isNaN(w)) f.ts = w.getTime() / 1000; }
       try {
         if (e) {
@@ -1822,6 +1868,7 @@ class DriveEnergyDocPanel extends HTMLElement {
       this._load();
     };
     dlg.onchange = ev => {   // Währung gewählt: Betrag und Preis werden neu umgerechnet, der Dialog öffnet danach mit den neuen Werten
+      if (ev.target.id === "f_known") { picked = known[+ev.target.value] || null; if (ev.target.value !== "" && picked) { $("f_st").value = picked.station; $("f_ad").value = picked.address; } return; }
       if (ev.target.id !== "f_cur" || !e || !ev.target.value) return;
       ev.target.disabled = true;
       this._hass.callWS({ type: "drive_energy_doc/set_currency", vehicle: v.id, entry: e.id, currency: ev.target.value }).then(async () => {

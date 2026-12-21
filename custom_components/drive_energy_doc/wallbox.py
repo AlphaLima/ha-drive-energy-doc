@@ -72,7 +72,7 @@ class Log:
         return round(d, 3) if d >= 0 else None   # kleiner null: Zähler wurde zurückgesetzt
 
 
-PLUGGED = {"on", "true", "connected", "plugged", "plugged_in", "plugged in", "charging", "charge_complete", "complete", "finished", "waiting", "ready", "angesteckt", "verbunden", "eingesteckt", "cable_locked", "locked", "preparing", "suspended", "suspendedev", "suspendedevse", "occupied", "paused", "1"}
+PLUGGED = {"on", "true", "connected", "plugged", "plugged_in", "plugged in", "charging", "charge_complete", "complete", "finished", "waiting", "ready", "angesteckt", "verbunden", "eingesteckt", "cable_locked", "locked", "preparing", "suspended", "suspendedev", "suspendedevse", "occupied", "paused", "done", "scheduled", "1"}
 UNPLUGGED = {"off", "false", "disconnected", "unplugged", "not_connected", "not connected", "nicht verbunden", "abgesteckt", "getrennt", "available", "free", "unlocked", "0", "no_car"}
 
 

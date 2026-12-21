@@ -263,11 +263,11 @@ Elektroautos funktionieren genauso wie Verbrenner; die Unterschiede im Überblic
 
 **Einrichtung:** Beim Fahrzeug die Energieart **Elektro** wählen und als Kapazität die **nutzbare Akkukapazität in kWh** eintragen (z. B. 58). Als Füllstand-Sensor dient der **Ladezustand (SoC) in %**, optional Kilometerstand und GPS wie beim Verbrenner. Ohne Sensoren funktioniert auch hier der [Foto-Betrieb](#foto-betrieb-ohne-auto-anbindung-flottenmanagement) (z. B. Foto der Ladesäule oder der App-Rechnung).
 
-**Erkennung:** Steigt der Ladezustand um mindestens **5 %**, wird ein Ladevorgang erkannt. Er ist beendet, wenn der Ladezustand **10 Minuten lang nicht weiter gestiegen** ist (Standard, einstellbar unter *Konfigurieren → Tankerkennung (Feintuning)*). Die **Entfernungsbedingung entfällt** (das Auto steht ja beim Laden), lässt sich aber einschalten. Bei bekannter Position, bekanntem Kilometerstand oder mit Stecker-Sensor beendet diese Zeit die Ladung gar nicht, siehe [Heimladen](#heimladen-mit-heim-wallbox-optional-experimentell). Viele kleine Ladungen am Tag werden einzeln als Vorgänge erfasst, sobald sie die 5 % erreichen.
+**Erkennung:** Steigt der Ladezustand um mindestens **5 %**, wird ein Ladevorgang erkannt. Er ist beendet, wenn der Ladezustand **10 Minuten lang nicht weiter gestiegen** ist (Standard, einstellbar unter *Konfigurieren → Tankerkennung (Feintuning)*). Die **Entfernungsbedingung entfällt** (das Auto steht ja beim Laden), lässt sich aber einschalten. Bei bekannter Position, bekanntem Kilometerstand oder mit Stecker-Sensor beendet diese Zeit die Ladung gar nicht, siehe [Heimladen](#heimladen-mit-heim-wallbox-optional-experimentell). Viele kleine Ladungen am Tag werden einzeln als Vorgänge erfasst, sobald sie die 5 % erreichen. Langsames Laden ist kein Problem: bis die 5 % erreicht sind, bleibt der Anstieg zwischen zwei Schritten bis zu 2 Stunden erhalten (ein 77-kWh-Akku braucht an 3,4 kW rund 15 Minuten je Prozent).
 
 **Menge:** kWh = Zuwachs in % × Akkukapazität. Das ist die Energie **im Akku**; an der Steckdose oder Wallbox wird wegen der Ladeverluste meist etwas mehr verbraucht. Willst du es genau, schick den Wert vom Beleg oder der Ladesäule (z. B. `38,2 0,39 14,90`); der Beleg hat immer Vorrang.
 
-**Preis:** Es gibt keine Tankstellensuche. Stattdessen nimmt die Integration den **Strompreis je kWh** aus den *Globalen Einstellungen*: eine feste Zahl (z. B. `0,32`) oder eine Entität, die den aktuellen Preis liefert (z. B. dynamischer Tarif, Helfer oder Sensor). So bekommt jedes Laden **zu Hause** automatisch Preis und Kosten. Beim **öffentlichen Laden** schickst du die App-Rechnung oder ein Foto der Ladesäule per Telegram; die KI liest kWh, Preis und Summe, und der Beleg ersetzt den eingestellten Preis.
+**Preis:** Es gibt keine Tankstellensuche. Stattdessen nimmt die Integration den **Strompreis je kWh** aus den *Globalen Einstellungen*: eine feste Zahl (z. B. `0,32`; auch mit Einheit wie `70 HUF`) oder eine Entität, die den aktuellen Preis liefert (z. B. dynamischer Tarif, Helfer oder Sensor). So bekommt jedes Laden **zu Hause** automatisch Preis und Kosten. Beim **öffentlichen Laden** schickst du die App-Rechnung oder ein Foto der Ladesäule per Telegram; die KI liest kWh, Preis und Summe, und der Beleg ersetzt den eingestellten Preis.
 
 **Verbrauch:** Gerechnet wird wie beim Verbrenner nach Voll-zu-Voll, Ergebnis in **kWh/100 km**. Als „voll“ gilt ein Ladevorgang ab **30 %** Zuwachs; kleinere Ladungen werden bis zur nächsten größeren aufaddiert. Dafür braucht es Kilometerstände (Sensor, Tacho-Foto oder `km 54210`).
 
@@ -301,7 +301,7 @@ Für Autos, die zu Hause laden, lässt sich eine Wallbox ergänzen. Was man wirk
 | Ladeleistung der Wallbox | Aktuelle Leistung. Macht den Beginn genauer (letzter Ruhestand vor der Ladung) und zeigt die kW in der Live-Zeile. |
 | Preis €/kWh der Ladung | Eine Entität (Sensor, Eingabezahl), z. B. ein Mischpreis aus Netz und Solarstrom. Leer = Strompreis aus den globalen Einstellungen. |
 | Solaranteil der Ladung in % | Ein Sensor mit dem aktuellen Solaranteil. |
-| Stecker: Auto angesteckt | Binär- oder Textsensor (`on`/`off`, `connected`/`disconnected`, `charging`, `available` …). Damit endet eine Ladung beim Abstecken. |
+| Stecker: Auto angesteckt | Binär- oder Textsensor (`on`/`off`, `connected`/`disconnected`, `charging`, `ready`, `complete`, `done`, `scheduled`, `no car`, `available` …). Damit endet eine Ladung beim Abstecken. Ein Zustand, der keines von beidem bedeutet, steht im Protokoll. |
 
 **Menge und Verluste.** Ist eine Ladung abgeschlossen, bildet DED die Differenz des Wallbox-Zählers zwischen Beginn und Ende. Dieser Wert ersetzt die Schätzung (Quelle *wallbox*) und enthält die Ladeverluste. Weil Schätzung und Wallbox-Wert beide bekannt sind, fließen die Verluste wie bei einem Beleg in den gelernten Korrekturfaktor ein (siehe oben), auch für Ladungen unterwegs.
 Der Wallbox-Wert wird nur übernommen, wenn er plausibel ist: Er muss das 0,85- bis 1,7-Fache der Schätzung betragen. Sonst hat das Auto woanders geladen oder zwei Ladungen liefen über denselben Zähler, und die Schätzung bleibt. Nutzen zwei Fahrzeuge dieselbe Wallbox-Entität und überlappen sich die Ladezeiten, wird ebenfalls nichts geraten. Der Eintrag trägt dann einen kurzen Hinweis, warum (*geteilt*, *kein Verlauf*, *passt nicht*).
@@ -313,7 +313,7 @@ Der Wallbox-Wert wird nur übernommen, wenn er plausibel ist: Er muss das 0,85- 
 **Lange Pausen (Überschussladen).** Bei Elektroautos wird eine Ladung **nicht mehr durch die Abschlusszeit** (10 Minuten) beendet. Ist die Position oder der Kilometerstand des Autos bekannt oder ein Stecker-Sensor gesetzt, bleibt die Ladung über Pausen von Stunden (Wolken) offen und läuft als derselbe Eintrag weiter. Sie endet
 
 - wenn das Auto **wegfährt** (mehr als 200 m vom Beginn oder 1 km am Kilometerstand; spätere Anstiege des Ladezustands durch Rekuperation werden ignoriert), oder
-- wenn es **abgesteckt** wird (Stecker-Sensor; dann wird noch die Abschlusszeit abgewartet, weil das Auto den Ladezustand verzögert meldet), oder
+- wenn es **abgesteckt** wird (Stecker-Sensor; der Eintrag wird nach höchstens 2 Minuten ohne weiteren Anstieg gespeichert, weil das Auto den Ladezustand verzögert meldet), oder
 - spätestens nach **48 Stunden ohne Anstieg**.
 
 Ohne Position, Kilometerstand und Stecker-Sensor gilt wie bisher die Abschlusszeit. Der Wallbox-Zähler bei Beginn und bei der letzten Lieferung wird während der Ladung mitgeschrieben, die Menge stimmt also auch nach langen Pausen oder einem Neustart von Home Assistant.
@@ -333,6 +333,8 @@ Nach der Einrichtung erscheint das Panel in der Seitenleiste, benannt nach der S
 - Kennzeichen-Darstellung (alle europäischen Länder, EU-Ring bzw. gelb für NL/GB), Fahrzeugbild und -typ in der Kopfzeile. Bei mehreren Fahrzeugen öffnet ein Klick auf den Kopfbereich (Logo, Fahrzeugtyp, Kennzeichen) einen Auswahldialog mit allen Fahrzeugen. Kennzeichen und Land stellst du in der Konfiguration des Fahrzeugs ein.
 - Belegfotos und Tacho-Fotos mit Vorschau beim Überfahren, Löschen mit Rückfrage; Foto-Upload, auch **mehrere Fotos auf einmal** (Fortschrittsdialog mit Abbrechen, Verarbeitung nach Aufnahmezeit, Übersicht mit Warnungen am Ende). Rückfragen im Dialog haben fertige Antwort-Knöpfe (z. B. „Übernehmen“, „Neuer Eintrag“, „Abbrechen“).
 - Bearbeiten und manueller Eintrag („+“) in **einem Dialog mit allen Feldern** (Art: Kraftstoff bzw. Strom oder Zubehör / Verbrauchsmaterial, auch nachträglich umstellbar; Datum und Uhrzeit, Menge, Preis, Betrag, Kilometerstand, Notiz), Ort mit kleiner Google-Maps-Verknüpfung.
+- **Tankstelle und Adresse** lassen sich ebenfalls ändern oder aus einer Liste wählen (Tankstellen der Tankerkönig-Integration und aus früheren Einträgen). Die Position zieht mit: aus der Liste, von einem früheren Eintrag derselben Tankstelle, sonst aus der Adresse über OpenStreetMap; eine echte GPS-Position im Umkreis von 500 m bleibt.
+- **Direktlink auf ein Fahrzeug:** `/drive-energy-doc?vehicle=M-AB123` (Kennzeichen, Leerzeichen und Bindestriche egal) oder `?vehicle=<entry_id>`, für Dashboard-Karten und Nachrichten.
 - **Fremdwährung:** Belege in CHF, PLN, CZK, GBP, SEK, DKK u. a. werden zum EZB-Tageskurs des Belegdatums in Euro umgerechnet. Die Notiz enthält Originalbetrag, Euro-Betrag und den verwendeten Kurs. Ist kein Kurs abrufbar, bleiben die Werte unverändert und die Notiz warnt.
 - **Kategorie aus dem Beleg:** Die KI erkennt AdBlue, Öl, Scheibenreiniger, Autowäsche und sonstiges Zubehör und legt einen eigenen Zubehör-Eintrag an (nie wird ein Tankvorgang überschrieben). Ist ein Foto nicht lesbar, öffnet sich der Dialog „Eintrag von Hand“ mit dem Foto. Ist die KI überlastet (Google 503), gibt es einen Warnhinweis statt einer falschen Meldung.
 - **Fotos:** sprechende Dateinamen (`2026-10-15_1240_Oel_Haendler.jpg`), komprimiert gespeichert; Zubehör-Zeilen sind farbig hinterlegt, die Liste hat einen Zeilen-Cursor und ist standardmäßig nach Nummer absteigend sortiert. Testbelege (auch verknittert, ausgeblichen, schlecht beleuchtet) liegen in `tests/test_images_zubehoer/`.
@@ -444,7 +446,7 @@ Panel und Bot sprechen **36 Sprachen**: Deutsch, Englisch, Französisch, Spanisc
 ## Daten und Datenschutz
 - Alle Einträge und Fotos liegen **lokal** in deiner HA-Installation (`.storage` und `config/drive_energy_doc/`). Es gibt keinen Server des Autors.
 - Nach außen gehen nur: die Preisabfrage (Position ≈ Tankstellen-Umkreis an den Preisdienst), Nachrichten an Telegram/WhatsApp, und Belegfotos an die
-  von dir gewählte KI (`ai_task`).
+  von dir gewählte KI (`ai_task`). OpenStreetMap (Nominatim) erhält eine gerundete Position, um das Land eines Belegs zu bestimmen, sowie die Adresse, die du im Bearbeiten-Dialog eintippst.
 - Tokens und Schlüssel stehen in der Konfiguration der Integration; teile Diagnosen oder Backups nicht ungeprüft.
 
 ## Grenzen

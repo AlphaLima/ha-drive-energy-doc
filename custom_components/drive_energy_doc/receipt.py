@@ -249,6 +249,24 @@ async def country_at(hass, lat: float, lon: float) -> str | None:
     return cc
 
 
+async def locate_address(hass, address: str) -> tuple[float, float] | None:
+    """Position zu einer von Hand eingetragenen Anschrift über die Suche von OpenStreetMap (Nominatim); gesendet wird nur die Anschrift. None = nicht gefunden."""
+    import aiohttp
+    from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+    try:
+        r = await async_get_clientsession(hass).get(
+            "https://nominatim.openstreetmap.org/search", params={"format": "jsonv2", "q": address, "limit": 1},
+            headers={"User-Agent": "drive-energy-doc-homeassistant"}, timeout=aiohttp.ClientTimeout(total=6))
+        if r.status == 200:
+            hits = await r.json()
+            if hits:
+                return (round(float(hits[0]["lat"]), 6), round(float(hits[0]["lon"]), 6))
+    except (aiohttp.ClientError, TimeoutError, ValueError, KeyError, TypeError) as err:
+        _LOGGER.warning("Position zur Anschrift nicht ermittelbar: %r", err)
+    return None
+
+
 async def assumed_currency(hass, pos: tuple[float, float] | None) -> tuple[str, str] | None:
     """Landeswährung am Aufenthaltsort, wenn der Beleg keine Währung nennt: (Währung, Land). None = unbekannt."""
     if not pos:

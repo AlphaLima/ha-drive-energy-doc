@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.91b3 (2026-12-21)
+- The edit dialog has the fields station and address, with a list of stations from the Tankerkönig integration and from earlier entries. Changing them updates the position: from the list, from an earlier entry of the same station, otherwise from the address via OpenStreetMap. A real GPS position close by is kept.
+- Fixed: a fixed electricity price with a decimal comma or a unit ("0,35", "70 HUF") was silently ignored.
+- The plug sensor states `done` and `scheduled` count as plugged in.
+- `/drive-energy-doc?vehicle=` now also accepts the license plate and works while the panel is already open.
+
 ## 0.1.91b2 (2026-12-21)
 - Fixed: slow home charging was never recognised. A rise of the state of charge was discarded after 10 minutes without a further one, but at 3.4 kW a 77 kWh battery needs about 15 minutes per percent. It is now kept for up to 2 hours.
 - Fixed: saving could crash when no price had been determined and the car has an odometer sensor (the entry vanished without being listed).

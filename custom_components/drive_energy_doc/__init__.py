@@ -288,7 +288,7 @@ async def ws_list(hass, connection, msg) -> None:
 @websocket_api.websocket_command({vol.Required("type"): "drive_energy_doc/update", vol.Required("vehicle"): str, vol.Required("entry"): str, vol.Required("fields"): dict})
 @websocket_api.async_response
 async def ws_update(hass, connection, msg) -> None:
-    connection.send_result(msg["id"], _vehicle(hass, msg["vehicle"]).update_entry(msg["entry"], msg["fields"]))
+    connection.send_result(msg["id"], await _vehicle(hass, msg["vehicle"]).edit_entry(msg["entry"], msg["fields"]))
 
 
 @websocket_api.websocket_command({vol.Required("type"): "drive_energy_doc/set_currency", vol.Required("vehicle"): str, vol.Required("entry"): str, vol.Required("currency"): str})
@@ -336,7 +336,9 @@ async def ws_curve(hass, connection, msg) -> None:
 @websocket_api.websocket_command({vol.Required("type"): "drive_energy_doc/add", vol.Required("vehicle"): str, vol.Required("fields"): dict})
 @websocket_api.async_response
 async def ws_add(hass, connection, msg) -> None:
-    e = _vehicle(hass, msg["vehicle"]).add_manual(msg["fields"])
+    v = _vehicle(hass, msg["vehicle"])
+    e = v.add_manual(msg["fields"])
+    await v.relocate(e, ("", ""), msg["fields"])
     connection.send_result(msg["id"], e["id"])
 
 

@@ -24,7 +24,7 @@ from homeassistant.util import dt as dt_util
 from . import channels as chan
 from . import charge, curve, homecharge, messages, receipt, stats, units, wallbox
 from .const import *  # noqa: F403
-from .detector import FuelDetector
+from .detector import FuelDetector, haversine_m, known_position, placeholder_position
 from .price import lookup, resolve_provider
 from . import whatsapp
 from .telegram import get_bot
@@ -619,10 +619,7 @@ class Vehicle:
         raw = self.o.get(CONF_WB_PRICE)
         if not raw:
             return None
-        try:
-            return float(raw)
-        except (TypeError, ValueError):
-            return self._read_float(str(raw))
+        return self._fixed_or_entity(raw)
 
     def _wb_match(self, done: dict, est: float | None) -> tuple[float | None, str | None]:
         """Energie der Heim-Wallbox für diese Ladung: (kWh, None) oder (None, Grund), wenn sie nicht zugeordnet werden kann."""
@@ -875,10 +872,18 @@ class Vehicle:
         raw = get_settings(self.hass).get(CONF_EL_PRICE)
         if not raw:
             return None
-        try:
-            return float(raw)
-        except (TypeError, ValueError):
-            return self._read_float(str(raw))
+        return self._fixed_or_entity(raw)
+
+    def _fixed_or_entity(self, raw) -> float | None:
+        """Preisfeld: feste Zahl (auch „0,35“ oder „70 HUF“) oder eine Entität."""
+        price = charge.parse_price(raw)
+        if price is not None:
+            return price
+        raw = str(raw).strip()
+        if not self.hass.states.get(raw) and raw != getattr(self, "_price_unknown", None):
+            self._price_unknown = raw
+            _LOGGER.warning("%s: Strompreis „%s“ ist weder eine Zahl noch eine vorhandene Entität", self.name, raw)
+        return self._read_float(raw)
 
     # ---------------------------------------------------------------- Tankende
     @property
@@ -2071,6 +2076,42 @@ class Vehicle:
         self._save()
         self._notify_entities()
         return True
+
+    async def edit_entry(self, entry_id: str, fields: dict) -> bool:
+        """``update_entry`` für das Panel: wird Tankstelle oder Anschrift geändert, zieht die Position mit."""
+        e = self.get_entry(entry_id)
+        if not e:
+            return False
+        before = (e.get("station") or "", e.get("address") or "")
+        self.update_entry(entry_id, fields)
+        await self.relocate(e, before, fields)
+        return True
+
+    async def relocate(self, e: dict, before: tuple[str, str], fields: dict) -> None:
+        """Position nach einer Änderung von Tankstelle oder Anschrift: aus der Auswahl (Tankerkönig), von einem früheren Eintrag derselben Tankstelle, sonst über die Anschrift.
+        Liegt die bisherige Position schon in der Nähe (echtes GPS beim Tanken), bleibt sie."""
+        station, address = e.get("station") or "", e.get("address") or ""
+        if (station, address) == before:
+            return
+        e["station_id"] = fields.get("station_id") or None
+        entries = [x for v in self.hass.data.get(DOMAIN, {}).get("vehicles", {}).values() for x in v.data["entries"]] or self.data["entries"]
+        current = (e["lat"], e["lon"]) if e.get("lat") is not None and e.get("lon") is not None and not placeholder_position(entries, e) else None
+        try:
+            target = (float(fields["lat"]), float(fields["lon"])) if fields.get("lat") is not None and fields.get("lon") is not None else None
+        except (TypeError, ValueError):
+            target = None
+        if target is None:
+            target = known_position(entries, e, only_if_unambiguous=not address)
+            if target is not None and not address and current is not None:
+                target = None   # nur der Name geändert: eine vorhandene Position nicht nach Namensgleichheit überschreiben
+        if target is None and address and address != before[1]:
+            target = await receipt.locate_address(self.hass, address)
+        if target is None or (current is not None and haversine_m(*current, *target) < 500):
+            return
+        e["lat"], e["lon"] = target
+        e["pos_source"] = "station"
+        self._save()
+        self._notify_entities()
 
     async def scan_photo(self, image: bytes, read: bool = True) -> dict:
         """Foto für den Dialog „Eintrag von Hand“ auslesen, ohne einen Eintrag anzulegen: liefert die gefundenen Werte und den Namen des abgelegten Fotos."""

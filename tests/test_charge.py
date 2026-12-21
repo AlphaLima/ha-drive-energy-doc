@@ -89,3 +89,11 @@ def test_merge_same_charge():
     assert abs(m["quantity"] - 21.65) < 1e-9 and m["total"] == 6.92 and abs(m["est_quantity"] - 24.2) < 1e-9
     assert m["peak_kw"] == 6.5 and m["charge_type"] == "dc" and m["photos"] == ["x.jpg"] and m["note"] == "Ladeziel erhöht"
     assert m["solar_pct"] == 4 and "ack" not in m
+
+
+def test_parse_price():
+    """Issue 5: „70 HUF“ und „0,35“ wurden stillschweigend ignoriert."""
+    for raw, want in (("0.35", 0.35), ("0,35", 0.35), ("70 HUF", 70.0), ("€ 0,42/kWh", 0.42), (0.3, 0.3)):
+        assert ch.parse_price(raw) == want, raw
+    for raw in ("sensor.strompreis", "input_number.preis_1", "", None, "1.234,5"):
+        assert ch.parse_price(raw) is None, raw
