@@ -1,21 +1,16 @@
 # Changelog
 
-## 0.1.91b3 (2026-12-21)
-- The edit dialog has the fields station and address, with a list of stations from the Tankerkönig integration and from earlier entries. Changing them updates the position: from the list, from an earlier entry of the same station, otherwise from the address via OpenStreetMap. A real GPS position close by is kept.
-- Fixed: a fixed electricity price with a decimal comma or a unit ("0,35", "70 HUF") was silently ignored.
-- The plug sensor states `done` and `scheduled` count as plugged in.
-- `/drive-energy-doc?vehicle=` now also accepts the license plate and works while the panel is already open.
-
-## 0.1.91b2 (2026-12-21)
+## 0.1.91 (2026-12-21)
+- Fixed: a charge or refuelling was lost when no price had been determined and the car has an odometer sensor (crash while saving).
 - Fixed: slow home charging was never recognised. A rise of the state of charge was discarded after 10 minutes without a further one, but at 3.4 kW a 77 kWh battery needs about 15 minutes per percent. It is now kept for up to 2 hours.
-- Fixed: saving could crash when no price had been determined and the car has an odometer sensor (the entry vanished without being listed).
 - Unplugging now saves the charge after at most 2 minutes instead of up to 10.
 - Charging again shortly after unplugging no longer counts the previous session's wallbox energy.
-- A plug sensor state that means neither plugged nor unplugged is now written to the log.
-
-## 0.1.91b1 (2026-12-20)
-- Fixed: the "Live charge kWh" sensor used the state class "measurement", which Home Assistant rejects for energy sensors (warning in the log); it is now "total".
 - A charge is no longer lost silently when saving fails: the error is written to the log with its full traceback, saving is retried twice and finally a basic entry (levels, time, estimated energy) is stored.
+- Fixed: a fixed electricity price with a decimal comma or a unit ("0,35", "70 HUF") was silently ignored.
+- The plug sensor states `done` and `scheduled` count as plugged in. A state that means neither plugged nor unplugged is written to the log.
+- New: the edit dialog has the fields station and address, with a list of stations from the Tankerkönig integration and from earlier entries. Changing them updates the position: from the list, from an earlier entry of the same station, otherwise from the address via OpenStreetMap. A real GPS position close by is kept.
+- `/drive-energy-doc?vehicle=` now also accepts the license plate and works while the panel is already open.
+- Fixed: the "Live charge kWh" sensor used the state class "measurement", which Home Assistant rejects for energy sensors (warning in the log); it is now "total".
 - Charging curve: the state of charge is drawn as a line between the moments it changes instead of a staircase.
 
 ## 0.1.90 (2026-12-19)
