@@ -26,7 +26,7 @@ import re
 from homeassistant.data_entry_flow import section
 
 from . import channels as chan
-from . import plate, receipt, whatsapp
+from . import check, discover, homecharge, plate, receipt, whatsapp
 from .vehicle import default_ai_entity, get_settings
 
 CHANNELS = ["companion", "telegram", "whatsapp"]   # Reihenfolge der Empfehlung: Companion-App, Telegram, WhatsApp
@@ -88,13 +88,13 @@ BASIC_SECTIONS = {
 }
 
 
-def s_basic(d: dict, hass_country: str | None = None) -> vol.Schema:
+def s_basic(d: dict, hass_country: str | None = None, photo: bool = False) -> vol.Schema:
     """Fahrzeugdaten in drei Gruppen (Fahrzeug, Sensoren, Aussehen); „Aussehen“ ist eingeklappt, damit die Seite kurz bleibt."""
     flat = {str(k): (k, v) for k, v in s_basic_fields(d, hass_country).schema.items()}
     f = {}
     for name, keys in BASIC_SECTIONS.items():
         inner = {flat[k][0]: flat[k][1] for k in keys if k in flat}
-        f[vol.Required(name)] = section(vol.Schema(inner), {"collapsed": name == "look" and bool(d.get(CONF_NAME))})
+        f[vol.Required(name)] = section(vol.Schema(inner), {"collapsed": (name == "look" and bool(d.get(CONF_NAME))) or (name == "sensors" and photo)})   # Fotomodus: Sensoren eingeklappt
     return vol.Schema(f)
 
 
@@ -188,9 +188,9 @@ def _notify_result(hass: HomeAssistant, name: str, text: str) -> None:
     persistent_notification.async_create(hass, text, title=f"Drive Energy Doc: Testergebnis ({name})", notification_id="drive_energy_doc_test")
 
 
-async def run_tests(hass: HomeAssistant, name: str, o: dict, tests: list[str]) -> str:
+async def run_tests(hass: HomeAssistant, name: str, o: dict, tests: list[str], cfg: dict | None = None) -> str:
     """Testnachrichten mit den eingegebenen (noch nicht gespeicherten) Werten senden; Ergebnis als Markdown."""
-    cfg = get_settings(hass)
+    cfg = cfg if cfg is not None else get_settings(hass)
     lines = []
     for ch in tests:
         ok, detail = await chan.send(hass, name, "", o, cfg, ch, chan.test_text(name, ch))
@@ -214,6 +214,10 @@ class _MessagingMixin:
     def _msg_base(self) -> dict:
         raise NotImplementedError
 
+    def _cfg(self) -> dict:
+        """Globale Einstellungen für Testnachrichten (in der ersten Einrichtung noch nicht gespeichert)."""
+        return get_settings(self.hass)
+
     def _msg_name(self) -> str:
         raise NotImplementedError
 
@@ -230,7 +234,7 @@ class _MessagingMixin:
             if ok:
                 self._draft = flat
                 if user_input.get("test"):
-                    self._result = await run_tests(self.hass, self._msg_name(), {**self._msg_base(), **flat}, [channel])
+                    self._result = await run_tests(self.hass, self._msg_name(), {**self._msg_base(), **flat}, [channel], self._cfg())
                     return await self.async_step_messaging_result()
                 return await self._msg_done(channel, flat)
             errors = {"base": "tg_invalid"}
@@ -254,7 +258,7 @@ class _MessagingMixin:
         return await self._msg_done(self._channel, self._draft or {})
 
     async def async_step_msg_again(self, user_input=None):
-        self._result = await run_tests(self.hass, self._msg_name(), {**self._msg_base(), **(self._draft or {})}, [self._channel])
+        self._result = await run_tests(self.hass, self._msg_name(), {**self._msg_base(), **(self._draft or {})}, [self._channel], self._cfg())
         return await self.async_step_messaging_result()
 
     async def async_step_msg_back(self, user_input=None):
@@ -284,6 +288,7 @@ def s_thresholds(d: dict) -> vol.Schema:
             vol.Optional(CONF_SETTLE, default=d.get(CONF_SETTLE, DEFAULT_SETTLE_ELECTRIC if electric else DEFAULT_SETTLE_FUEL)): _num("s", 10, 7200, 1),
             vol.Optional(CONF_MIN_DISTANCE, default=d.get(CONF_MIN_DISTANCE, DEFAULT_MIN_DISTANCE)): _num("m", 20, 5000, 1),
             vol.Optional(CONF_REQUIRE_DISTANCE, default=d.get(CONF_REQUIRE_DISTANCE, not electric)): bool,
+            **({vol.Optional(CONF_GRID_CO2, default=d.get(CONF_GRID_CO2, 380)): _num("g/kWh", 0, 1500, 1)} if electric or d.get(CONF_PHEV) else {}),   # nur wo Strom getankt wird
         }
     )
 
@@ -427,6 +432,11 @@ class DriveEnergyDocConfigFlow(_MessagingMixin, ConfigFlow, domain=DOMAIN):  # n
 
     def __init__(self) -> None:
         self._data: dict = {}
+        self._pending: dict | None = None   # erste Einrichtung: globale Einstellungen, werden erst mit dem Fahrzeug angelegt
+        self._photo = False                 # Assistent: Fahrzeug ohne Sensoren (nur Foto und Beleg)
+
+    def _cfg(self) -> dict:
+        return self._pending if self._pending is not None else get_settings(self.hass)
 
     @staticmethod
     @callback
@@ -458,11 +468,58 @@ class DriveEnergyDocConfigFlow(_MessagingMixin, ConfigFlow, domain=DOMAIN):  # n
                 await self.async_set_unique_id("drive_energy_doc_settings")
                 return self.async_create_entry(title="Drive Energy Doc Einstellungen", data=settings)
             return self.async_abort(reason="seed_done")
+        return await self.async_step_welcome()
+
+    async def async_step_welcome(self, user_input=None) -> ConfigFlowResult:
+        """Einrichtungsassistent, erste Frage: kommen die Daten von den Sensoren des Autos oder nur per Foto und Beleg?"""
+        return self.async_show_menu(step_id="welcome", menu_options=["mode_sensors", "mode_photo"])
+
+    async def async_step_mode_sensors(self, user_input=None) -> ConfigFlowResult:
+        self._photo = False
+        return await self._after_mode()
+
+    async def async_step_mode_photo(self, user_input=None) -> ConfigFlowResult:
+        self._photo = True
+        return await self._after_mode()
+
+    async def _after_mode(self) -> ConfigFlowResult:
         if not self._has_settings():
             return await self.async_step_settings()
-        return await self.async_step_vehicle()
+        return await self._to_vehicle()
+
+    async def _to_vehicle(self) -> ConfigFlowResult:
+        return await (self.async_step_vehicle() if self._photo else self.async_step_device())
+
+    async def async_step_device(self, user_input=None) -> ConfigFlowResult:
+        """Optional: das Gerät des Autos (aus dessen Integration) wählen, Sensoren und Antrieb werden dann vorgeschlagen."""
+        if user_input is not None:
+            dev_id = user_input.get("device_id")
+            if dev_id:
+                self._vehicle_ui = {**(getattr(self, "_vehicle_ui", None) or {}), **self._suggest_from_device(dev_id)}
+            return await self.async_step_vehicle()
+        return self.async_show_form(step_id="device", data_schema=vol.Schema({vol.Optional("device_id"): sel.DeviceSelector(sel.DeviceSelectorConfig(multiple=False))}))
+
+    def _suggest_from_device(self, device_id: str) -> dict:
+        """Vorschläge fürs Fahrzeugformular aus den Entitäten des Geräts (nur Vorschläge, der Nutzer prüft sie)."""
+        from homeassistant.helpers import device_registry as dr
+        from homeassistant.helpers import entity_registry as er
+
+        ereg = er.async_get(self.hass)
+        cands = []
+        for ent in er.async_entries_for_device(ereg, device_id, include_disabled_entities=True):
+            st = self.hass.states.get(ent.entity_id)
+            cands.append({"entity_id": ent.entity_id, "domain": ent.domain, "unit": (st.attributes.get("unit_of_measurement") if st else None) or ent.unit_of_measurement, "device_class": ent.device_class or ent.original_device_class, "state_class": st.attributes.get("state_class") if st else None, "translation_key": ent.translation_key, "original_name": ent.original_name, "name": ent.name, "enabled": ent.disabled_by is None})
+        found = discover.detect(cands)
+        dev = dr.async_get(self.hass).async_get(device_id)
+        if dev and (dev.name_by_user or dev.name):
+            found[CONF_NAME] = dev.name_by_user or dev.name
+        return found
 
     async def async_step_import(self, data) -> ConfigFlowResult:
+        if data.get(CONF_KIND) == KIND_SETTINGS:   # globale Einstellungen aus dem Assistenten (laufen neben dem Fahrzeug)
+            await self.async_set_unique_id("drive_energy_doc_settings")
+            self._abort_if_unique_id_configured()
+            return self.async_create_entry(title="Drive Energy Doc Einstellungen", data=data)
         self._async_abort_entries_match({CONF_NAME: data[CONF_NAME]})
         return self.async_create_entry(title=data[CONF_NAME], data=data)
 
@@ -473,7 +530,9 @@ class DriveEnergyDocConfigFlow(_MessagingMixin, ConfigFlow, domain=DOMAIN):  # n
             if needs_key(self.hass, user_input[CONF_PRICE_PROVIDER]):
                 return await self.async_step_price_key()
             return await self._after_price()
-        return self.async_show_form(step_id="settings", data_schema=s_settings({}, self.hass))
+        ai = default_ai_entity(self.hass)
+        hint = (f"✅ KI zum Belegelesen gefunden: `{ai}`" if ai else "⚠️ Keine KI-Aufgabe (ai_task) gefunden: Belege und Fotos werden ohne sie nicht gelesen. Richte z. B. Google Gemini ein (siehe README), Sensoren und Texteingaben gehen auch so.") if str(self.hass.config.language).startswith("de") else (f"✅ AI for reading receipts found: `{ai}`" if ai else "⚠️ No AI task (ai_task) found: receipts and photos are not read without it. Set up e.g. Google Gemini (see README); sensors and text entries work anyway.")
+        return self.async_show_form(step_id="settings", data_schema=s_settings({}, self.hass), description_placeholders={"ai_hint": hint})
 
     async def async_step_price_key(self, user_input=None) -> ConfigFlowResult:
         if user_input is not None:
@@ -484,7 +543,7 @@ class DriveEnergyDocConfigFlow(_MessagingMixin, ConfigFlow, domain=DOMAIN):  # n
     async def _after_price(self) -> ConfigFlowResult:
         if "whatsapp" in self._data.get(CONF_CHANNELS, []):
             return await self.async_step_whatsapp()
-        return await self._create_settings()
+        return await self._stash_settings()
 
     async def async_step_whatsapp(self, user_input=None) -> ConfigFlowResult:
         errors, detail = {}, ""
@@ -492,14 +551,15 @@ class DriveEnergyDocConfigFlow(_MessagingMixin, ConfigFlow, domain=DOMAIN):  # n
             ok, detail = await whatsapp.check(self.hass, user_input)
             if ok:
                 self._data.update(_clean(user_input))
-                return await self._create_settings()
+                return await self._stash_settings()
             errors = {"base": "wa_invalid"}
         return self.async_show_form(step_id="whatsapp", data_schema=self.add_suggested_values_to_schema(s_whatsapp({}), user_input or {}), errors=errors, description_placeholders={"detail": detail})
 
-    async def _create_settings(self) -> ConfigFlowResult:
-        await self.async_set_unique_id("drive_energy_doc_settings")
-        self._abort_if_unique_id_configured()
-        return self.async_create_entry(title="Drive Energy Doc Einstellungen", data=self._data)
+    async def _stash_settings(self) -> ConfigFlowResult:
+        """Globale Einstellungen merken und gleich mit dem ersten Fahrzeug weitermachen; angelegt werden beide am Ende."""
+        self._pending = dict(self._data)
+        self._data = {}
+        return await self._to_vehicle()
 
     # --- Fahrzeug
     async def async_step_vehicle(self, user_input=None) -> ConfigFlowResult:
@@ -511,7 +571,7 @@ class DriveEnergyDocConfigFlow(_MessagingMixin, ConfigFlow, domain=DOMAIN):  # n
                 return await self.async_step_phev()
             return await self.async_step_plate_preview()
         prefill = getattr(self, "_vehicle_ui", None) or {}
-        schema = s_basic(prefill, self.hass.config.country)   # zurück aus der Vorschau: Eingaben bleiben stehen
+        schema = s_basic(prefill, self.hass.config.country, self._photo)   # zurück aus der Vorschau: Eingaben bleiben stehen
         return self.async_show_form(step_id="vehicle", data_schema=schema, description_placeholders={"plate_preview": plate_md(prefill, self.hass.config.country), "image_preview": await image_md(self.hass, await preview_image(self.hass, self, prefill))})
 
     async def async_step_phev(self, user_input=None) -> ConfigFlowResult:
@@ -531,11 +591,44 @@ class DriveEnergyDocConfigFlow(_MessagingMixin, ConfigFlow, domain=DOMAIN):  # n
             pv = getattr(self, "_pv", None)
             ui, _ = await process_image(self.hass, ui, None, pv[1] if pv and pv[0] == ui.get("image_upload") else None)
             self._data = {CONF_KIND: KIND_VEHICLE, **_clean(_phev_fix(dict(ui), ui))}
-            if get_settings(self.hass).get(CONF_CHANNELS):
-                return await self.async_step_messaging()
-            return self.async_create_entry(title=self._data[CONF_NAME], data=self._data)
+            return await self._after_vehicle()
         shown = await preview_image(self.hass, self, ui)
         return self.async_show_form(step_id="plate_preview", data_schema=vol.Schema({vol.Required("ok", default=True): bool}), description_placeholders={"plate_preview": plate_md(ui, self.hass.config.country), "image_preview": await image_md(self.hass, shown)})
+
+    async def _after_vehicle(self) -> ConfigFlowResult:
+        """Nach dem Fahrzeugformular: Elektro und Hybrid fragen nach dem Stecker-Sensor, dann Nachrichtenkanäle, dann der Prüfbericht."""
+        if self._data.get(CONF_ENERGY) == "electric" or self._data.get(CONF_PHEV):
+            return await self.async_step_wallbox()
+        return await self._after_wallbox()
+
+    async def async_step_wallbox(self, user_input=None) -> ConfigFlowResult:
+        if user_input is not None:
+            self._data.update(_clean(user_input))
+            return await self._after_wallbox()
+        return self.async_show_form(step_id="wallbox", data_schema=s_wallbox({}), description_placeholders={"home_charging": self._home_charging_note()})
+
+    def _home_charging_note(self) -> str:
+        de = str(self.hass.config.language).startswith("de")
+        if self.hass.config_entries.async_entries(homecharge.HOME_DOMAIN):
+            return "✅ EV Home Charging ist installiert: Zähler, Leistung und Preis der Wallbox werden von dort übernommen." if de else "✅ EV Home Charging is installed: the wallbox counter, power and price are taken from there."
+        return ""
+
+    async def _after_wallbox(self) -> ConfigFlowResult:
+        if self._cfg().get(CONF_CHANNELS):
+            return await self.async_step_messaging()
+        return await self.async_step_summary()
+
+    async def async_step_summary(self, user_input=None) -> ConfigFlowResult:
+        """Prüfbericht: was funktioniert, was fehlt. Mit „OK“ wird das Fahrzeug angelegt."""
+        if user_input is not None:
+            if not user_input.get("ok"):
+                return await self.async_step_vehicle()
+            if self._pending is not None:   # erste Einrichtung: die globalen Einstellungen laufen als eigener Eintrag mit
+                self.hass.async_create_task(self.hass.config_entries.flow.async_init(DOMAIN, context={"source": "import"}, data={CONF_KIND: KIND_SETTINGS, **self._pending}))
+                self._pending = None
+            return self.async_create_entry(title=self._data[CONF_NAME], data=self._data)
+        report = check.build(self.hass, self.hass.config.language, self._data, self._cfg(), home_charging=bool(self.hass.config_entries.async_entries(homecharge.HOME_DOMAIN)), ai_entity=default_ai_entity(self.hass))
+        return self.async_show_form(step_id="summary", data_schema=vol.Schema({vol.Required("ok", default=True): bool}), description_placeholders={"report": report})
 
     def _msg_base(self) -> dict:
         return self._data
@@ -553,10 +646,10 @@ class DriveEnergyDocConfigFlow(_MessagingMixin, ConfigFlow, domain=DOMAIN):  # n
         """Nächster gewählter Kanal, danach Fahrzeug anlegen."""
         if self._chs:
             return await self._msg_step(None, self._chs[0])
-        return self.async_create_entry(title=self._data[CONF_NAME], data=self._data)
+        return await self.async_step_summary()
 
     async def async_step_messaging(self, user_input=None) -> ConfigFlowResult:
-        enabled = get_settings(self.hass).get(CONF_CHANNELS) or CHANNELS
+        enabled = self._cfg().get(CONF_CHANNELS) or CHANNELS
         self._chs = [c for c in CHANNELS if c in enabled]
         return await self._msg_next()
 

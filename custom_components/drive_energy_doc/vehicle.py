@@ -2325,6 +2325,9 @@ class Vehicle:
             "cost_100km_12m": stats.cost_per_100km(es, year_ago),
             "solar_12m": stats.solar_share(es, year_ago),
             "loss_12m": stats.wallbox_loss(es, year_ago),
+            "co2_12m": stats.co2_12m(es, year_ago, self.energy, self._grid_co2(), self.electric),
+            "co2_km_12m": stats.co2_per_km(es, year_ago, self.energy, self._grid_co2(), self.electric),
+            "service": self.service_status(),
             "odometer": next((e["odometer"] for e in reversed(es) if e.get("odometer") is not None), None),
             "adblue_100km": stats.adblue_per_100km(es) if self.energy == "diesel" else None,
             "count": len(es),
@@ -2332,6 +2335,41 @@ class Vehicle:
             "live": self.live(),
             "status": "idle" if not any(d.pending for d in self._detectors()) else ("refuelling" if self._valid_pending() else "candidate"),
         }
+
+    def _grid_co2(self) -> float:
+        """g CO₂ je kWh Strom für die CO₂-Sensoren (Einstellung des Fahrzeugs, sonst Standardwert)."""
+        try:
+            return float(self.o.get(CONF_GRID_CO2) or stats.DEFAULT_GRID_CO2)
+        except (TypeError, ValueError):
+            return stats.DEFAULT_GRID_CO2
+
+    # ---------------------------------------------------------------- Wartungs-Erinnerung
+    def current_km(self) -> float | None:
+        """Aktueller Kilometerstand in km: Sensor des Fahrzeugs, sonst der letzte Eintrag mit Stand."""
+        km = self._read_odo()
+        if km is not None:
+            return km
+        return next((e["odometer"] for e in reversed(self.entries_with_stats()) if e.get("odometer") is not None), None)
+
+    def log_service(self, odometer: float | None = None, interval: float | None = None) -> dict:
+        """Wartung erledigt bei ``odometer`` (km; ohne Angabe der aktuelle Stand), nächste nach ``interval`` km (ohne Angabe wie zuletzt; 0 schaltet aus)."""
+        old = self.data.get("service") or {}
+        km = odometer if odometer is not None else self.current_km()
+        if km is None:
+            raise ValueError("no_odometer")
+        iv = float(interval) if interval is not None else float(old.get("interval") or 0)
+        self.data["service"] = {"odometer": float(km), "interval": iv, "ts": time.time()} if iv > 0 else None
+        self._save()
+        return self.service_status() or {}
+
+    def service_status(self) -> dict | None:
+        """Wartung: ``left`` = km bis zur nächsten (negativ, wenn überfällig); None ohne Erinnerung."""
+        sv = self.data.get("service")
+        if not sv or not sv.get("interval"):
+            return None
+        cur = self.current_km()
+        due = float(sv["odometer"]) + float(sv["interval"])
+        return {"last_odometer": sv["odometer"], "interval": sv["interval"], "due_at": due, "left": None if cur is None else round(due - cur, 1), "ts": sv.get("ts")}
 
     def numbers(self) -> dict[str, int]:
         """Laufende Nummer der Tankvorgänge (ältester = 1); Zubehör bekommt keine Nummer."""

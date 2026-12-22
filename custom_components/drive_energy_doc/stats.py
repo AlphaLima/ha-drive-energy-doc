@@ -364,3 +364,32 @@ def adblue_per_100km(entries: list[dict[str, Any]], min_km: float = 300) -> floa
         return None
     litres = sum(e["quantity"] for e in fills[1:])
     return round(litres / km * 100, 3) if litres else None
+
+
+CO2_PER_LITRE = {"diesel": 2.65, "e5": 2.32, "e10": 2.32, "lpg": 1.66}   # kg CO₂ je Liter (Auspuff)
+DEFAULT_GRID_CO2 = 380.0   # g CO₂ je kWh Strom (grob der deutsche Strommix; in den Fahrzeugeinstellungen anpassbar)
+
+
+def entry_co2(e: dict[str, Any], fuel_type: str, grid_g_per_kwh: float, electric_vehicle: bool) -> float:
+    """CO₂ eines Eintrags in kg: Kraftstoff-Liter mal Faktor, Strom-kWh mal Netzfaktor (der Solaranteil zählt 0)."""
+    if e.get("kind") == "extra" or not e.get("quantity"):
+        return 0.0
+    if electric_vehicle or energy_of(e) == "electric":
+        return e["quantity"] * grid_g_per_kwh / 1000 * (1 - min(max(e.get("solar_pct") or 0, 0), 100) / 100)
+    return e["quantity"] * CO2_PER_LITRE.get(fuel_type, CO2_PER_LITRE["e5"])
+
+
+def co2_12m(entries: list[dict[str, Any]], since: float, fuel_type: str, grid_g_per_kwh: float, electric_vehicle: bool) -> float | None:
+    """CO₂ der ab ``since`` getankten und geladenen Energie in kg (None, solange nichts eingetragen ist)."""
+    es = [e for e in entries if e["ts"] >= since and e.get("kind") != "extra" and e.get("quantity")]
+    return round(sum(entry_co2(e, fuel_type, grid_g_per_kwh, electric_vehicle) for e in es), 1) if es else None
+
+
+def co2_per_km(entries: list[dict[str, Any]], since: float, fuel_type: str, grid_g_per_kwh: float, electric_vehicle: bool, min_km: float = 100) -> float | None:
+    """CO₂ in g/km im Zeitraum (wie ``cost_per_100km``: ab dem zweiten Eintrag, geteilt durch die km bis zum letzten Stand)."""
+    span = _odo_span([e for e in entries if e["ts"] >= since])
+    if not span or span[1] < min_km:
+        return None
+    first, km = span
+    kg = sum(entry_co2(e, fuel_type, grid_g_per_kwh, electric_vehicle) for e in entries if e["ts"] > first["ts"])
+    return round(kg * 1000 / km, 1) if kg else None

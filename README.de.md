@@ -355,17 +355,21 @@ Das ganze Beispiel (15 Seiten) als PDF: [docs/beispiel-ausdruck.pdf](docs/beispi
 
 ## Sensoren, Ereignis und Dienste
 
-Je Fahrzeug: **Status**, **letztes Tanken**, **letzter Preis**, **Verbrauch** (Ø der letzten 5, Voll-zu-Voll), **Kosten 12 Monate**.
+Je Fahrzeug: **Status**, **letztes Tanken**, **letzter Preis**, **Verbrauch** (Ø der letzten 5, Voll-zu-Voll), **Kosten 12 Monate**, **CO₂ (12 Monate)** und **CO₂ je km** (Kraftstoff-Liter × 2,65 kg Diesel / 2,32 kg Benzin / 1,66 kg LPG, Strom × Netzfaktor, einstellbar unter *Konfigurieren → Tankerkennung (Feintuning)*, Standard 380 g/kWh; Solarstrom zählt 0) sowie auf Wunsch **Nächste Wartung in**.
 Bei jedem erkannten Tanken wird das Ereignis `drive_energy_doc_refuel` ausgelöst (für eigene Automationen).
 Dienste: `drive_energy_doc.export_csv` (schreibt `config/drive_energy_doc/<Name>.csv`), `drive_energy_doc.submit_text` (Text wie eine
-Nachricht einspeisen) und `drive_energy_doc.test_message`.
+Nachricht einspeisen), `drive_energy_doc.test_message` und `drive_energy_doc.log_service`.
+
+**Wartungs-Erinnerung:** Nach einer Wartung einmal `drive_energy_doc.log_service` aufrufen mit `config_entry` und `interval` (Strecke bis zur nächsten, z. B. 15000); der Kilometerstand ist der aktuelle Stand, oder `odometer` angeben. Der Sensor **Nächste Wartung in** zählt dann herunter und wird negativ, wenn sie überfällig ist (Attribute `due_at`, `interval`, `overdue`). `interval: 0` schaltet ab. Beispiel: Automation mit Auslöser *numerischer Zustand* dieses Sensors *unter 500* und einer Benachrichtigung.
+
+**Diagnose:** *Einstellungen → Geräte & Dienste → Drive Energy Doc → ⋮ → Diagnose herunterladen* liefert Einstellungen, Zustand der konfigurierten Sensoren, Erkennungsstand und letzte Einträge für eine Fehlermeldung. Kennzeichen, Positionen, Adressen, Tankstellen, Schlüssel, Telefonnummern und Notizen sind durch `**REDACTED**` ersetzt.
 
 ## Installation und Einrichtung
 
 **Marketplace / HACS:** Im Marketplace von Home Assistant (ab 2026.11; vorher in HACS) nach *Drive Energy Doc* suchen, installieren, HA neu starten. *Ausweichweg, solange die Integration noch nicht im Standardkatalog steht (oder die Suche sie nicht findet):* das Repository `AlphaLima/ha-drive-energy-doc` als benutzerdefiniertes Repository hinzufügen (Typ *Integration*; dafür wird ein GitHub-Konto verbunden). Updates erscheinen dort, sobald ein neues Release veröffentlicht ist; Beta-Versionen sieht nur, wer Vorabversionen anzeigen lässt. **Manuell:** den Ordner `custom_components/drive_energy_doc` nach `config/custom_components/` kopieren,
 HA neu starten.
 
-Dann *Einstellungen → Geräte & Dienste → Integration hinzufügen → Drive Energy Doc*:
+Dann *Einstellungen → Geräte & Dienste → Integration hinzufügen → Drive Energy Doc*. Ein **Einrichtungsassistent** führt dich durch: Zuerst wählst du *mit den Sensoren meines Autos* oder *nur per Foto und Beleg*, danach folgen die globalen Einstellungen und das Fahrzeug in einem Durchgang (beim ersten Mal beides zusammen), und ein **Prüfbericht** am Ende zeigt, was funktioniert (Sensorwerte und Einheiten, Position, KI, Preisquelle, Nachrichtenkanäle), bevor das Fahrzeug angelegt wird. Im Einzelnen:
 
 1. **Globale Einstellungen** anlegen: Preisquelle (automatisch nach Land oder fest), Tankerkönig-Schlüssel (nur für Deutschland),
    Strompreis, KI (leer = Gemini automatisch, sonst eine `ai_task`-Entität; Einrichtung der KI: [KI für die Belegerkennung einrichten](#ki-für-die-belegerkennung-einrichten)), Nachrichtenkanäle (Companion, Telegram, WhatsApp; WhatsApp-Zugangsdaten stehen ebenfalls hier, der Telegram-Token wird dagegen beim Fahrzeug eingetragen).

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.92b1 (2026-12-22)
+- New: setup assistant. Adding the integration now asks first how the data should come in (the car's sensors, or only photo and receipt), then runs the global settings and the first vehicle in one go (no second "add integration" round), asks for the plug sensor of electric cars and hybrids, and ends with a check report (sensor values and units, position, AI for receipts, price source, message channels) before anything is saved. In the photo mode the sensor section is folded.
+- New: set up a vehicle from its device: pick the car's device (from the manufacturer's integration) and drive type, level, odometer, location, charging power and charging type sensors are suggested (by name, unit and class); a plug-in hybrid is recognised by having both a fuel and a battery level.
+- New: diagnostics download (Settings → Devices & services → Drive Energy Doc → ⋮) with license plate, positions, addresses, stations, keys, phone numbers and notes redacted.
+- New: sensors CO₂ (12 months) and CO₂ per km (fuel litres and electricity with an adjustable grid factor, default 380 g/kWh; solar electricity counts 0).
+- New: service reminder: service `log_service` (interval, optional odometer) and sensor "Next service in" (negative when overdue).
+- The setting "Quiet time without increase" now says that it does not end an electric charge as long as a plug sensor, the position or the odometer is known (the charge then ends when unplugged, driving off or after 48 hours), and points to the button "Finish charge now".
+
 ## 0.1.91 (2026-12-21)
 - Fixed: a charge or refuelling was lost when no price had been determined and the car has an odometer sensor (crash while saving).
 - Fixed: slow home charging was never recognised. A rise of the state of charge was discarded after 10 minutes without a further one, but at 3.4 kW a 77 kWh battery needs about 15 minutes per percent. It is now kept for up to 2 hours.

@@ -1,9 +1,17 @@
 {
   "config": {
     "step": {
+      "welcome": {
+        "title": "Willkommen bei Drive Energy Doc",
+        "description": "Der Assistent führt dich in wenigen Schritten durch die Einrichtung und prüft am Ende, was funktioniert. Wie kommen die Daten in dein Fahrtenbuch?",
+        "menu_options": {
+          "mode_sensors": "Mit den Sensoren meines Autos (automatisch, empfohlen)",
+          "mode_photo": "Nur per Foto und Beleg (keine Sensoren nötig)"
+        }
+      },
       "settings": {
         "title": "Drive Energy Doc: Einstellungen",
-        "description": "Gilt für alle Fahrzeuge. Der Kanal Companion-App braucht keinerlei Konto, Telegram einen Bot, WhatsApp ein Meta-Business-Konto. Danach fügst du Fahrzeuge hinzu (Integration erneut hinzufügen).",
+        "description": "Schritt 1: Gilt für alle Fahrzeuge. Der Kanal Companion-App braucht keinerlei Konto, Telegram einen Bot, WhatsApp ein Meta-Business-Konto. Danach geht es gleich mit deinem ersten Fahrzeug weiter.\n\n{ai_hint}",
         "data": {
           "channels": "Wie soll Drive Energy Doc mit dir kommunizieren?",
           "price_provider": "Preisquelle für Kraftstoff",
@@ -28,6 +36,13 @@
           "wa_secret": "App-Secret",
           "wa_template": "Name der Vorlage (WhatsApp-Vorlage mit einer Variable, für Meldungen nach 24 h)",
           "wa_lang": "Sprachcode der Vorlage"
+        }
+      },
+      "device": {
+        "title": "Fahrzeug aus einer Integration übernehmen",
+        "description": "Schritt 2: Wähle das Gerät deines Autos (aus der Integration deines Herstellers), dann schlägt Drive Energy Doc Antrieb, Füllstand, Kilometerstand und Standort vor. Du prüfst alles im nächsten Schritt. Findet er nichts, trägst du die Sensoren dort von Hand ein.",
+        "data": {
+          "device_id": "Gerät des Autos (optional)"
         }
       },
       "vehicle": {
@@ -125,6 +140,20 @@
           "whatsapp_detect": "Meldung bei erkanntem Tankvorgang und fehlendem Beleg",
           "whatsapp_timing": "Zeitpunkt der Meldung",
           "test": "Testnachricht senden"
+        }
+      },
+      "wallbox": {
+        "title": "Heim-Wallbox (optional)",
+        "description": "Nur für Fahrzeuge, die zu Hause laden. Ein Stecker-Sensor sorgt dafür, dass eine Ladung erst beim Abstecken endet und nicht schon in einer Pause (z. B. Wolken beim Überschussladen).\n\n{home_charging}\n\nZähler und Leistung einer Wallbox ohne EV Home Charging trägst du später unter Konfigurieren → Heim-Wallbox ein.",
+        "data": {
+          "plug_entity": "Stecker: Auto angesteckt (Sensor, optional)"
+        }
+      },
+      "summary": {
+        "title": "Prüfbericht",
+        "description": "{report}\n\n✅ in Ordnung · ⚠️ prüfen · ℹ️ Hinweis. Alles lässt sich später unter Konfigurieren ändern.",
+        "data": {
+          "ok": "Fahrzeug jetzt anlegen (ohne Haken: zurück zum Formular)"
         }
       }
     },
@@ -229,12 +258,13 @@
       },
       "thresholds": {
         "title": "Tankerkennung (Feintuning)",
-        "description": "Standardwerte passen meist.",
+        "description": "Standardwerte passen meist.\n\nDie Ruhezeit beendet einen Tankvorgang. Ein Ladevorgang (Elektro) endet damit nur, wenn weder Stecker-Sensor noch Position oder Kilometerstand bekannt sind. Sonst bleibt er über Pausen offen (z. B. Wolken beim Überschussladen) und endet beim Abstecken, beim Wegfahren oder nach 48 Stunden ohne Zuwachs. Sofort beenden: Knopf „Ladung jetzt abschließen“ im Panel.",
         "data": {
           "min_increase": "Mindestzuwachs (%)",
-          "settle_seconds": "Ruhezeit ohne Zuwachs (s)",
+          "settle_seconds": "Ruhezeit ohne Zuwachs (s), beendet Tanken; Laden nur ohne Stecker-Sensor/Position",
           "min_distance": "Mindestabstand vom Tankort (m)",
-          "require_distance": "Zum Beenden Entfernung vom Tankort verlangen"
+          "require_distance": "Zum Beenden Entfernung vom Tankort verlangen",
+          "grid_co2": "CO₂ je kWh Strom (g) für die CO₂-Sensoren"
         }
       },
       "plate_preview": {
@@ -390,6 +420,15 @@
       },
       "loss_12m": {
         "name": "Ladeverlust (12 Monate)"
+      },
+      "co2_12m": {
+        "name": "CO₂ (12 Monate)"
+      },
+      "co2_km_12m": {
+        "name": "CO₂ je Entfernung (12 Monate)"
+      },
+      "next_service": {
+        "name": "Nächste Wartung in"
       },
       "live_kwh": {
         "name": "Laufende Ladung kWh"

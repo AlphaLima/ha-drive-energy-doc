@@ -14,7 +14,7 @@ from .vehicle import Vehicle, live_signal, signal
 
 async def async_setup_entry(hass, entry, async_add_entities) -> None:
     v: Vehicle = hass.data[DOMAIN]["vehicles"][entry.entry_id]
-    async_add_entities([TankStatus(v), TankLast(v), TankOdometer(v), TankPrice(v), TankConsumption(v), TankCost(v), TankCost100(v)] + ([TankConsumptionElectric(v)] if v.phev else []) + ([TankSolar(v), TankLoss(v), LiveKwh(v)] + ([LivePower(v)] if v.o.get(CONF_WB_POWER) else []) if v.electric or v.phev else []))
+    async_add_entities([TankStatus(v), TankLast(v), TankOdometer(v), TankPrice(v), TankConsumption(v), TankCost(v), TankCost100(v), TankCo2(v), TankCo2Km(v)] + ([NextService(v)] if v.data.get("service") else []) + ([TankConsumptionElectric(v)] if v.phev else []) + ([TankSolar(v), TankLoss(v), LiveKwh(v)] + ([LivePower(v)] if v.o.get(CONF_WB_POWER) else []) if v.electric or v.phev else []))
 
 
 class _Base(SensorEntity):
@@ -116,6 +116,61 @@ class TankCost100(_Base):
     def native_value(self):
         c = self.v.summary()["cost_100km_12m"]
         return None if c is None else round(c * (units.KM_PER_MI if self.v.units["dist"] == "mi" else 1), 2)
+
+
+class TankCo2(_Base):
+    """CO₂ der in den letzten 12 Monaten getankten und geladenen Energie (Kraftstoff-Liter und Strom-kWh mal Faktor; Solarstrom zählt 0)."""
+
+    key = "co2_12m"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_native_unit_of_measurement = "kg"
+    _attr_suggested_display_precision = 0
+
+    @property
+    def native_value(self):
+        return self.v.summary()["co2_12m"]
+
+
+class TankCo2Km(_Base):
+    """CO₂ je km (bzw. je Meile) der letzten 12 Monate."""
+
+    key = "co2_km_12m"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    @property
+    def native_unit_of_measurement(self):
+        return "g/mi" if self.v.units["dist"] == "mi" else "g/km"
+
+    @property
+    def native_value(self):
+        c = self.v.summary()["co2_km_12m"]
+        return None if c is None else round(c * (units.KM_PER_MI if self.v.units["dist"] == "mi" else 1), 1)
+
+
+class NextService(_Base):
+    """Entfernung bis zur nächsten Wartung (negativ, wenn überfällig); gesetzt mit dem Dienst ``drive_energy_doc.log_service``."""
+
+    key = "next_service"
+    _attr_device_class = SensorDeviceClass.DISTANCE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 0
+
+    @property
+    def native_unit_of_measurement(self):
+        return "mi" if self.v.units["dist"] == "mi" else "km"
+
+    @property
+    def native_value(self):
+        s = self.v.service_status()
+        return None if not s or s["left"] is None else round(units.dist(self.v.units, s["left"]))
+
+    @property
+    def extra_state_attributes(self):
+        s = self.v.service_status()
+        if not s:
+            return {}
+        su = self.v.units
+        return {"last_service_odometer": round(units.dist(su, s["last_odometer"])), "interval": round(units.dist(su, s["interval"])), "due_at": round(units.dist(su, s["due_at"])), "overdue": s["left"] is not None and s["left"] < 0}
 
 
 class TankLoss(_Base):

@@ -1,9 +1,17 @@
 {
   "config": {
     "step": {
+      "welcome": {
+        "title": "Welcome to Drive Energy Doc",
+        "description": "The assistant walks you through the setup in a few steps and checks at the end what works. How should the data get into your log?",
+        "menu_options": {
+          "mode_sensors": "From my car's sensors (automatic, recommended)",
+          "mode_photo": "Only by photo and receipt (no sensors needed)"
+        }
+      },
       "settings": {
         "title": "Drive Energy Doc: settings",
-        "description": "Applies to all vehicles. The Companion app channel needs no account, Telegram needs a bot, WhatsApp a Meta business account. Afterwards add vehicles (add the integration again).",
+        "description": "Step 1: Applies to all vehicles. The Companion app channel needs no account, Telegram needs a bot, WhatsApp a Meta business account. Then we continue straight with your first vehicle.\n\n{ai_hint}",
         "data": {
           "channels": "How should Drive Energy Doc talk to you?",
           "price_provider": "Fuel price source",
@@ -28,6 +36,13 @@
           "wa_secret": "App secret",
           "wa_template": "Template name (WhatsApp template with one variable, for messages after 24 h)",
           "wa_lang": "Template language code"
+        }
+      },
+      "device": {
+        "title": "Take a vehicle from an integration",
+        "description": "Step 2: Pick your car's device (from your manufacturer's integration) and Drive Energy Doc suggests the drive type, level, odometer and location sensors. You check everything in the next step. If nothing is found you enter the sensors there by hand.",
+        "data": {
+          "device_id": "Car's device (optional)"
         }
       },
       "vehicle": {
@@ -125,6 +140,20 @@
           "whatsapp_detect": "Message when refuelling is detected and when a receipt is missing",
           "whatsapp_timing": "Timing of the message",
           "test": "Send test message"
+        }
+      },
+      "wallbox": {
+        "title": "Home wallbox (optional)",
+        "description": "Only for vehicles that charge at home. A plug sensor makes a charge end when unplugged and not already in a pause (e.g. clouds during surplus charging).\n\n{home_charging}\n\nCounter and power of a wallbox without EV Home Charging are entered later under Configure → Home wallbox.",
+        "data": {
+          "plug_entity": "Plug: car connected (sensor, optional)"
+        }
+      },
+      "summary": {
+        "title": "Check report",
+        "description": "{report}\n\n✅ fine · ⚠️ check · ℹ️ note. Everything can be changed later under Configure.",
+        "data": {
+          "ok": "Create the vehicle now (untick to go back to the form)"
         }
       }
     },
@@ -229,12 +258,13 @@
       },
       "thresholds": {
         "title": "Refuel detection (fine tuning)",
-        "description": "Defaults usually fit.",
+        "description": "Defaults usually fit.\n\nThe quiet time ends a refuelling. A charge (electric) ends with it only when neither a plug sensor nor the position or odometer is known. Otherwise it stays open through pauses (e.g. clouds during surplus charging) and ends when unplugged, when the car drives off, or after 48 hours without a rise. To end it right away use the button \"Finish charge now\" in the panel.",
         "data": {
           "min_increase": "Minimum increase (%)",
-          "settle_seconds": "Quiet time without increase (s)",
+          "settle_seconds": "Quiet time without increase (s), ends refuelling; charging only without plug sensor/position",
           "min_distance": "Minimum distance from fuel stop (m)",
-          "require_distance": "Require distance from fuel stop to finish"
+          "require_distance": "Require distance from fuel stop to finish",
+          "grid_co2": "CO₂ per kWh of electricity (g), for the CO₂ sensors"
         }
       },
       "plate_preview": {
@@ -390,6 +420,15 @@
       },
       "loss_12m": {
         "name": "Loss of charging (12 months)"
+      },
+      "co2_12m": {
+        "name": "CO₂ (12 months)"
+      },
+      "co2_km_12m": {
+        "name": "CO₂ per distance (12 months)"
+      },
+      "next_service": {
+        "name": "Next service in"
       },
       "live_kwh": {
         "name": "Charging energy"

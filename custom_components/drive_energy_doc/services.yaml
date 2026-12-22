@@ -1,3 +1,25 @@
+log_service:
+  fields:
+    config_entry:
+      required: true
+      selector:
+        config_entry:
+          integration: drive_energy_doc
+    interval:
+      required: false
+      example: 15000
+      selector:
+        number:
+          min: 0
+          max: 200000
+          mode: box
+    odometer:
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 2000000
+          mode: box
 export_csv:
   fields:
     config_entry:

@@ -130,6 +130,18 @@ async def _register_once(hass: HomeAssistant) -> None:
         path = Path(hass.config.path(DOMAIN, f"{v.name}.csv"))
         await hass.async_add_executor_job(lambda: (path.parent.mkdir(parents=True, exist_ok=True), path.write_text(v.to_csv(), encoding="utf-8-sig")))
 
+    async def log_service(call: ServiceCall) -> None:
+        """Wartung erledigt: Intervall (und Stand, sonst der aktuelle) merken; der Sensor „Nächste Wartung“ zählt dann die Strecke herunter."""
+        v = _vehicle(hass, call.data["config_entry"])
+        had = bool(v.data.get("service"))
+        f = 1.609344 if v.units["dist"] == "mi" else 1.0   # Eingabe in Meilen, wenn Home Assistant imperial rechnet
+        try:
+            v.log_service(None if call.data.get("odometer") is None else call.data["odometer"] * f, None if call.data.get("interval") is None else call.data["interval"] * f)
+        except ValueError:
+            raise HomeAssistantError("Kein Kilometerstand bekannt: bitte „odometer“ angeben.") from None
+        if not had and v.data.get("service"):
+            await hass.config_entries.async_reload(v.entry.entry_id)   # der Sensor „Nächste Wartung“ entsteht erst mit der ersten Erinnerung
+
     async def submit_text(call: ServiceCall) -> None:
         v = _vehicle(hass, call.data["config_entry"])
         await v.receive_text(call.data["text"])
@@ -148,6 +160,7 @@ async def _register_once(hass: HomeAssistant) -> None:
 
     hass.services.async_register(DOMAIN, "simulate_refuel", simulate_refuel, vol.Schema({vol.Required("config_entry"): str, vol.Optional("phase", default="both"): vol.In(["start", "end", "both"]), vol.Optional("delay", default=30): vol.All(int, vol.Range(min=0, max=600)), vol.Optional("energy"): vol.In(["fuel", "electric"])}))
     hass.services.async_register(DOMAIN, "export_csv", export_csv, vol.Schema({vol.Required("config_entry"): str}))
+    hass.services.async_register(DOMAIN, "log_service", log_service, vol.Schema({vol.Required("config_entry"): str, vol.Optional("interval"): vol.All(vol.Coerce(float), vol.Range(min=0)), vol.Optional("odometer"): vol.All(vol.Coerce(float), vol.Range(min=0))}))
     hass.services.async_register(DOMAIN, "submit_text", submit_text, vol.Schema({vol.Required("config_entry"): str, vol.Required("text"): str}))
 
 

@@ -22,6 +22,7 @@ CONF_CAPACITY_EL = "capacity_electric"       # Plug-in-Hybrid: Akkugröße in kW
 CONF_PHEV = "phev"              # Plug-in-Hybrid: Einträge sind Kraftstoff (l) oder Strom (kWh)
 CONF_CAPACITY = "capacity"        # Liter bzw. kWh bei 100 %
 CONF_MIN_INCREASE = "min_increase"
+CONF_GRID_CO2 = "grid_co2"             # g CO₂ je kWh Strom (für die CO₂-Sensoren), Standard 380
 CONF_SETTLE = "settle_seconds"
 CONF_MIN_DISTANCE = "min_distance"
 CONF_REQUIRE_DISTANCE = "require_distance"
