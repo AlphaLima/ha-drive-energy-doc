@@ -1,0 +1,521 @@
+{
+  "config": {
+    "error": {
+      "wa_invalid": "Dhiúltaigh Meta rochtain WhatsApp: {detail}",
+      "tg_invalid": "Comhartha Telegram neamhbhailí: {detail}"
+    },
+    "abort": {
+      "seed_done": "Tá feithiclí á socrú.",
+      "already_configured": "Cumraithe cheana féin."
+    },
+    "step": {
+      "welcome": {
+        "title": "Fáilte go Drive Energy Doc",
+        "description": "Treoraíonn an cúntóir tú tríd an socrú i gcúpla céim agus seiceálann sé ag an deireadh cad atá ag obair. Conas ba chóir na sonraí a theacht isteach i do logleabhar?",
+        "menu_options": {
+          "mode_sensors": "Ó braiteoirí mo charr (uathoibríoch, molta)",
+          "mode_photo": "Le grianghraf agus admháil amháin (níl aon bhraiteoirí ag teastáil)"
+        }
+      },
+      "settings": {
+        "title": "Drive Energy Doc: socruithe",
+        "description": "Céim 1: Baineann sé le gach feithicil. Ní theastaíonn cuntas ón gcainéal Companion app, teastaíonn bot ó Telegram agus cuntas gnó Meta ó WhatsApp. Ansin leanaimid ar aghaidh go díreach le do chéad fheithicil.\n\n{ai_hint}",
+        "data": {
+          "channels": "Conas ba chóir do Drive Energy Doc labhairt leat?",
+          "price_provider": "Foinse praghsanna breosla",
+          "electric_price": "Praghas leictreachais €/kWh (feithiclí leictreacha amháin, uimhir nó eintiteas)",
+          "ai_task_entity": "AI chun admhálacha a léamh (folamh = Gemini go huathoibríoch)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Do phraghsanna sa Ghearmáin. Eochair saor in aisce ag creativecommons.tankerkoenig.de, nó fág folamh é (is leor an admháil).",
+        "data": {
+          "tankerkoenig_key": "Eochair API Tankerkoenig (saor in aisce, pearsanta)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Dintiúir ó thairseach forbróirí Meta, féach README. Seoladh an webhook: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Comhartha rochtana (buan)",
+          "wa_phone_id": "ID an uimhir ghutháin",
+          "wa_verify": "Comhartha fíorúcháin an webhook (do rogha féin)",
+          "wa_secret": "Rún an aip",
+          "wa_template": "Ainm an teimpléid (teimpléad WhatsApp le athróg amháin, le haghaidh teachtaireachtaí tar éis 24 uair)",
+          "wa_lang": "Cód teanga an teimpléid"
+        }
+      },
+      "device": {
+        "title": "Feithicil a ghlacadh ó chomhtháthú",
+        "description": "Céim 2: Roghnaigh gléas do charr (ó chomhtháthú do mhonaróra) agus molann Drive Energy Doc na braiteoirí tiomána, leibhéil, odaiméadair agus suímh. Seiceálann tú gach rud sa chéad chéim eile. Mura bhfaightear aon rud, cuireann tú na braiteoirí isteach de láimh ansin.",
+        "data": {
+          "device_id": "Gléas an chairr (roghnach)"
+        }
+      },
+      "vehicle": {
+        "title": "Cuir feithicil leis",
+        "description": "{plate_preview}\n\n{image_preview}\n\nTar éis “OK” feiceann tú an phláta tarraingthe sula sábháiltear aon rud.",
+        "sections": {
+          "vehicle": {
+            "name": "Feithicil",
+            "data": {
+              "name": "Ainm",
+              "energy": "Tiomáint",
+              "phev": "Hibrid breiseán (déanann an carr athbhreoslú agus ceanglaítear le luchtóir é)",
+              "capacity": "Umar / ceallra (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Braiteoirí (roghnach, le haghaidh brath uathoibríoch)",
+            "data": {
+              "level_entity": "Leibhéal breosla / luchtaithe (%)",
+              "odometer_entity": "Odaiméadar",
+              "tracker_entity": "Suíomh GPS (device_tracker)",
+              "power_entity": "Cumhacht luchtaithe an chairr (roghnach, le haghaidh AC/DC)",
+              "charge_type_entity": "Cineál luchtaithe an chairr (roghnach, braiteoir le AC/DC)",
+              "max_ac_kw": "Uasmhéid cumhachta luchtaithe AC an chairr (kW, réamhshocrú 11)"
+            }
+          },
+          "look": {
+            "name": "Cuma agus teanga",
+            "data": {
+              "license_plate": "Uimhirphláta",
+              "plate_country": "Tír an phláta",
+              "vehicle_type": "Cineál feithicle (m.sh. BMW X1 20d)",
+              "language": "Teanga freagra an bhot (folamh = mar HA)",
+              "image_entity": "Pictiúr na feithicle (eintiteas)",
+              "image_upload": "Uaslódáil pictiúr na feithicle (tá tosaíocht aige)",
+              "image_remove": "Bain an pictiúr uaslódáilte"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Hibrid breiseán",
+        "description": "Hibridí breiseáin amháin: leibhéal an cheallra (%) ionas go mbraitear luchtú, agus méid an cheallra i kWh. Tá an dá rud roghnach; gan braiteoir logálann tú luchtú le admháil, grianghraf nó de láimh.",
+        "data": {
+          "level_entity_electric": "Leibhéal luchtaithe an cheallra (%, roghnach)",
+          "capacity_electric": "Toilleadh an cheallra (kWh)"
+        }
+      },
+      "plate_preview": {
+        "title": "Seiceáil an pláta",
+        "description": "{plate_preview}\n\n{image_preview}\n\nSeo mar a tharraingítear an pláta leis an tír roghnaithe. An bhfuil sé ceart?",
+        "data": {
+          "ok": "Tá sé ceart, sábháil (díroghnaigh chun dul ar ais agus é a athrú)"
+        }
+      },
+      "messaging_result": {
+        "title": "Toradh na tástála",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Sábháil",
+          "msg_again": "Seol arís",
+          "msg_back": "Ar ais chuig an bhfoirm"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Teachtaireacht phush chuig do ghuthán; osclaíonn tapáil an painéal.",
+        "data": {
+          "companion_on": "Cainéal gníomhach don fheithicil seo",
+          "notify_service": "Seirbhís fógra (notify.mobile_app_…)",
+          "push_detect": "Push nuair a bhraitear athbhreoslú agus nuair a bhíonn admháil in easnamh",
+          "push_timing": "Tráthúlacht na teachtaireachta",
+          "quick_link": "Nasc push: osclaíonn tapáil an ghabháil grianghraif (ceamara) go díreach",
+          "test": "Seol teachtaireacht thástála"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Bot féin nó comhrá féin in aghaidh na feithicle.",
+        "data": {
+          "telegram_on": "Cainéal gníomhach don fheithicil seo",
+          "telegram_token": "Comhartha an bhot",
+          "telegram_chat_id": "Do ID comhrá (ní ID an bhot: seol /start chuig an mbot, inseoidh sé duit é)",
+          "telegram_detect": "Teachtaireacht nuair a bhraitear athbhreoslú agus nuair a bhíonn admháil in easnamh",
+          "telegram_timing": "Tráthúlacht na teachtaireachta",
+          "test": "Seol teachtaireacht thástála"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "Uimhir an tiománaí. Tá na sonraí rochtana sna socruithe.",
+        "data": {
+          "whatsapp_on": "Cainéal gníomhach don fheithicil seo",
+          "wa_phone": "Uimhir ghutháin phóca an tiománaí (le cód tíre, m.sh. 491701234567)",
+          "whatsapp_detect": "Teachtaireacht nuair a bhraitear athbhreoslú agus nuair a bhíonn admháil in easnamh",
+          "whatsapp_timing": "Tráthúlacht na teachtaireachta",
+          "test": "Seol teachtaireacht thástála"
+        }
+      },
+      "wallbox": {
+        "title": "Wallbox baile (roghnach)",
+        "description": "Do fheithiclí a luchtaíonn sa bhaile amháin. Cuireann braiteoir breiseáin deireadh le luchtú nuair a dhíphlugáiltear é agus nach bhfuil sos ann (m.sh. scamaill le linn luchtaithe barrachais).\n\n{home_charging}\n\nIntrítear méadar agus cumhacht wallbox gan EV Home Charging níos déanaí faoi Cumraigh → Wallbox baile.",
+        "data": {
+          "plug_entity": "Breiseán: carr ceangailte (braiteoir, roghnach)"
+        }
+      },
+      "summary": {
+        "title": "Tuarascáil seiceála",
+        "description": "{report}\n\n✅ ceart go leor · ⚠️ seiceáil · ℹ️ nóta. Is féidir gach rud a athrú níos déanaí faoi Cumraigh.",
+        "data": {
+          "ok": "Cruthaigh an fheithicil anois (díroghnaigh chun dul ar ais chuig an bhfoirm)"
+        }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "wa_invalid": "Dhiúltaigh Meta rochtain WhatsApp: {detail}",
+      "tg_invalid": "Comhartha Telegram neamhbhailí: {detail}",
+      "no_odometer": "Níl léamh an odaiméadair ar eolas: cuir isteach an léamh ón tseirbhís dheireanach."
+    },
+    "abort": {
+      "no_channel": "Níl cainéal socraithe don fheithicil seo go fóill (roghchlár “Messaging”).",
+      "not_loaded": "Níl an fheithicil luchtaithe faoi láthair.",
+      "not_ready": "Níl an fheithicil luchtaithe go fóill. Fan nóiméad, le do thoil."
+    },
+    "step": {
+      "init": {
+        "menu_options": {
+          "general": "Cainéil, foinse praghsanna, AI",
+          "price_key": "Eochair Tankerkoenig",
+          "whatsapp": "Rochtain WhatsApp",
+          "basic": "Sonraí na feithicle",
+          "messaging_companion": "Companion app (push)",
+          "messaging_telegram": "Telegram",
+          "messaging_whatsapp": "WhatsApp",
+          "thresholds": "Brath athbhreoslaithe (mionchoigeartú)",
+          "wallbox": "Wallbox baile (roghnach, turgnamhach)",
+          "trips": "Logleabhar (turais aonair)",
+          "service": "Seirbhís (meabhrúchán)",
+          "import": "Iompórtáil braiteoirí an chairr"
+        }
+      },
+      "general": {
+        "title": "Ginearálta",
+        "description": "",
+        "data": {
+          "channels": "Conas ba chóir do Drive Energy Doc labhairt leat?",
+          "price_provider": "Foinse praghsanna breosla",
+          "electric_price": "Praghas leictreachais €/kWh (feithiclí leictreacha amháin, uimhir nó eintiteas)",
+          "ai_task_entity": "AI chun admhálacha a léamh (folamh = Gemini go huathoibríoch)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Do phraghsanna sa Ghearmáin. Eochair saor in aisce ag creativecommons.tankerkoenig.de, nó fág folamh é (is leor an admháil).",
+        "data": {
+          "tankerkoenig_key": "Eochair API Tankerkoenig (saor in aisce, pearsanta)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Dintiúir ó thairseach forbróirí Meta, féach README. Seoladh an webhook: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Comhartha rochtana (buan)",
+          "wa_phone_id": "ID an uimhir ghutháin",
+          "wa_verify": "Comhartha fíorúcháin an webhook (do rogha féin)",
+          "wa_secret": "Rún an aip",
+          "wa_template": "Ainm an teimpléid (teimpléad WhatsApp le athróg amháin, le haghaidh teachtaireachtaí tar éis 24 uair)",
+          "wa_lang": "Cód teanga an teimpléid"
+        }
+      },
+      "basic": {
+        "title": "Sonraí na feithicle",
+        "description": "{plate_preview}\n\n{image_preview}\n\nTar éis “OK” feiceann tú an phláta tarraingthe sula sábháiltear aon rud.",
+        "sections": {
+          "vehicle": {
+            "name": "Feithicil",
+            "data": {
+              "name": "Ainm",
+              "energy": "Tiomáint",
+              "phev": "Hibrid breiseán (déanann an carr athbhreoslú agus ceanglaítear le luchtóir é)",
+              "capacity": "Umar / ceallra (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Braiteoirí (roghnach, le haghaidh brath uathoibríoch)",
+            "data": {
+              "level_entity": "Leibhéal breosla / luchtaithe (%)",
+              "odometer_entity": "Odaiméadar",
+              "tracker_entity": "Suíomh GPS (device_tracker)",
+              "power_entity": "Cumhacht luchtaithe an chairr (roghnach, le haghaidh AC/DC)",
+              "charge_type_entity": "Cineál luchtaithe an chairr (roghnach, braiteoir le AC/DC)",
+              "max_ac_kw": "Uasmhéid cumhachta luchtaithe AC an chairr (kW, réamhshocrú 11)"
+            }
+          },
+          "look": {
+            "name": "Cuma agus teanga",
+            "data": {
+              "license_plate": "Uimhirphláta",
+              "plate_country": "Tír an phláta",
+              "vehicle_type": "Cineál feithicle (m.sh. BMW X1 20d)",
+              "language": "Teanga freagra an bhot (folamh = mar HA)",
+              "image_entity": "Pictiúr na feithicle (eintiteas)",
+              "image_upload": "Uaslódáil pictiúr na feithicle (tá tosaíocht aige)",
+              "image_remove": "Bain an pictiúr uaslódáilte"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Hibrid breiseán",
+        "description": "Hibridí breiseáin amháin: leibhéal an cheallra (%) ionas go mbraitear luchtú, agus méid an cheallra i kWh. Tá an dá rud roghnach; gan braiteoir logálann tú luchtú le admháil, grianghraf nó de láimh.",
+        "data": {
+          "level_entity_electric": "Leibhéal luchtaithe an cheallra (%, roghnach)",
+          "capacity_electric": "Toilleadh an cheallra (kWh)"
+        }
+      },
+      "thresholds": {
+        "title": "Brath athbhreoslaithe (mionchoigeartú)",
+        "description": "De ghnáth oireann na réamhshocruithe.\n\nCuireann an t-am ciúin deireadh le hathbhreoslú. Cuirtear deireadh le luchtú (leictreach) leis sin amháin nuair nach bhfuil aon bhraiteoir breiseáin ná an suíomh ná an t-odaiméadar ar eolas. Seachas sin fanann sé oscailte le linn sosanna (m.sh. scamaill le linn luchtaithe barrachais) agus críochnaíonn sé nuair a dhíphlugáiltear é, nuair a thiomáineann an carr ar shiúl nó tar éis 48 uair gan méadú. Chun deireadh a chur leis láithreach úsáid an cnaipe “Críochnaigh luchtú anois” sa phainéal.",
+        "data": {
+          "min_increase": "Uasmhéadú íosta (%)",
+          "settle_seconds": "Am ciúin gan méadú (s), cuireann deireadh le hathbhreoslú; luchtú gan braiteoir breiseáin/suímh amháin",
+          "min_distance": "Íosfhad ón stáisiún breosla (m)",
+          "require_distance": "Éiligh fad ón stáisiún breosla chun críochnú",
+          "grid_co2": "CO₂ in aghaidh kWh leictreachais (g), do na braiteoirí CO₂"
+        }
+      },
+      "plate_preview": {
+        "title": "Seiceáil an pláta",
+        "description": "{plate_preview}\n\n{image_preview}\n\nSeo mar a tharraingítear an pláta leis an tír roghnaithe. An bhfuil sé ceart?",
+        "data": {
+          "ok": "Tá sé ceart, sábháil (díroghnaigh chun dul ar ais agus é a athrú)"
+        }
+      },
+      "messaging_result": {
+        "title": "Toradh na tástála",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Sábháil",
+          "msg_again": "Seol arís",
+          "msg_back": "Ar ais chuig an bhfoirm"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Teachtaireacht phush chuig do ghuthán; osclaíonn tapáil an painéal.",
+        "data": {
+          "companion_on": "Cainéal gníomhach don fheithicil seo",
+          "notify_service": "Seirbhís fógra (notify.mobile_app_…)",
+          "push_detect": "Push nuair a bhraitear athbhreoslú agus nuair a bhíonn admháil in easnamh",
+          "push_timing": "Tráthúlacht na teachtaireachta",
+          "quick_link": "Nasc push: osclaíonn tapáil an ghabháil grianghraif (ceamara) go díreach",
+          "test": "Seol teachtaireacht thástála"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Bot féin nó comhrá féin in aghaidh na feithicle.",
+        "data": {
+          "telegram_on": "Cainéal gníomhach don fheithicil seo",
+          "telegram_token": "Comhartha an bhot",
+          "telegram_chat_id": "Do ID comhrá (ní ID an bhot: seol /start chuig an mbot, inseoidh sé duit é)",
+          "telegram_detect": "Teachtaireacht nuair a bhraitear athbhreoslú agus nuair a bhíonn admháil in easnamh",
+          "telegram_timing": "Tráthúlacht na teachtaireachta",
+          "test": "Seol teachtaireacht thástála"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "Uimhir an tiománaí. Tá na sonraí rochtana sna socruithe.",
+        "data": {
+          "whatsapp_on": "Cainéal gníomhach don fheithicil seo",
+          "wa_phone": "Uimhir ghutháin phóca an tiománaí (le cód tíre, m.sh. 491701234567)",
+          "whatsapp_detect": "Teachtaireacht nuair a bhraitear athbhreoslú agus nuair a bhíonn admháil in easnamh",
+          "whatsapp_timing": "Tráthúlacht na teachtaireachta",
+          "test": "Seol teachtaireacht thástála"
+        }
+      },
+      "wallbox": {
+        "title": "Wallbox baile (roghnach, turgnamhach)",
+        "description": "Do fheithiclí a luchtaíonn sa bhaile amháin. Le méadar fuinnimh an wallbox, glacann Drive Energy Doc leis an bhfuinneamh a seachadadh i ndáiríre (lena n-áirítear caillteanais luchtaithe) agus foghlaimíonn sé na caillteanais uaidh. Má luchtaíodh an carr in áit eile nó má luchtaíonn dhá charr ar an wallbox céanna ag an am céanna, ní ghlactar leis an méid agus fanann an meastachán.",
+        "data": {
+          "wb_energy_entity": "Méadar fuinnimh an wallbox (kWh, ní fhásann ach le linn luchtaithe) – fág folamh é má rialaíonn EV Home Charging an wallbox",
+          "wb_power_entity": "Cumhacht luchtaithe an wallbox (roghnach, tús níos cruinne)",
+          "wb_price_entity": "Praghas in aghaidh kWh den luchtú (braiteoir, m.sh. praghas measctha; folamh = praghas leictreachais ó na socruithe)",
+          "wb_solar_entity": "Cion gréine den luchtú i % (braiteoir, roghnach)",
+          "plug_entity": "Breiseán: carr ceangailte (braiteoir, roghnach; ansin ní chríochnaíonn an luchtú ach nuair a dhíphlugáiltear é nó nuair a thiomáineann an carr ar shiúl)"
+        }
+      },
+      "trips": {
+        "title": "Logleabhar",
+        "description": "Braiteoir “Tá sé sa charr”: braiteoir téacs a shocraíonn uathoibriú Aicearraí ar ainm an chairr (m.sh. “Audi”) nuair a nascann an guthán le Bluetooth an chairr, agus a ghlanann ag an dínascadh; aithníonn sé an carr go beacht. Ní insíonn lasc ar nós an Fócas Tiomána ach go bhfuil an duine i gcarr éigin. Le meabhrúchán seirbhíse (Cumraigh → Seirbhís) cuirtear “Cigireacht dlite” leis an logleabhar go huathoibríoch. Logleabhar: tagann turais ó odaiméadar agus suíomh an chairr, gan na braiteoirí sin ó ghuthán an tiománaí (turais os cionn thart ar 15 km/u amháin). De réir réamhshocraithe níl aon fhógraí ann; socraíonn tú sa phainéal cé a thiomáin agus ar príobháideach nó gnó a bhí ann. Más mian leat, cuireann fógra le cnaipí ceist tar éis gach turais (Companion app agus/nó Telegram). Le tiománaí amháin, scipeáiltear ceist an tiománaí. Aimsítear seoladh an tosaithe agus an cheann scríbe tríd an OpenStreetMap (Nominatim); seoltar an suíomh cruinnithe go dtí thart ar 10 m.",
+        "data": {
+          "trips_on": "Taifead turais aonair (logleabhar)",
+          "trip_drivers": "Tiománaithe, m.sh. Alex=device_tracker.alex_phone, Sam (guthán roghnach)",
+          "trip_gap_min": "Nóiméid ina seasamh go meastar go bhfuil turas críochnaithe",
+          "trip_ask_driver": "Fiafraigh cé a thiomáin tar éis gach turais (fógra)",
+          "trip_ask_purpose": "Fiafraigh an príobháideach nó gnó é tar éis gach turais (fógra)",
+          "trip_default_purpose": "Cuspóir nuair nach bhfiafraítear",
+          "trip_notify_companion": "Seol na ceisteanna chuig an Companion app",
+          "trip_notify_telegram": "Seol na ceisteanna chuig Telegram",
+          "trip_test": "Seol turas tástála (ceisteanna mar a bheadh in úsáid ghnáthaí; scriostar an turas tástála tar éis 30 nóiméad)",
+          "trip_alert_entities": "Braiteoirí an chairr le tuairisciú (rabhadh, brú boinn, leibhéal ola, cigireacht, fuinneoga/doirse …): cuireann nóta leis an logleabhar; molta ó ghléas an chairr",
+          "trip_car_signals": "Braiteoir “Tá sé sa charr” in aghaidh an tiománaí, m.sh. Alex=input_text.alex_in_car, Sam=binary_sensor.sam_driving_focus"
+        }
+      },
+      "service": {
+        "title": "Meabhrúchán seirbhíse",
+        "description": "Comhairtear síos leis an mbraiteoir “An chéad seirbhís eile i” an fad go dtí an chéad seirbhís eile agus éiríonn sé diúltach nuair a bhíonn sí thar téarma. Cuireann eatramh 0 an meabhrúchán as. Tar éis seirbhíse, tic “Seirbhís déanta anois”: áirítear an t-odaiméadar reatha ansin mar léamh na seirbhíse.",
+        "data": {
+          "service_interval": "Fad go dtí an chéad seirbhís eile",
+          "service_odometer": "Odaiméadar ag an seirbhís dheireanach (folamh: léamh reatha)",
+          "service_now": "Seirbhís déanta anois (odaiméadar reatha)"
+        }
+      },
+      "import": {
+        "title": "Iompórtáil braiteoirí an chairr",
+        "description": "Roghnaigh gléas an chairr óna chomhtháthú (m.sh. Audi Connect, BMW, Tesla). Braitear go huathoibríoch an t-odaiméadar, an suíomh, an leibhéal breosla nó luchtaithe, an chumhacht luchtaithe agus braiteoirí rabhaidh an logleabhair (brú boinn, rabhaidh, leibhéal ola, cigireacht, fuinneoga …). Feiceann tú cad a chuirfear i bhfeidhm sula sábháiltear é.",
+        "data": {
+          "device_id": "Gléas an chairr",
+          "overwrite": "Ionadaigh iontrálacha atá ann cheana (seachas sin líontar réimsí folmha amháin)"
+        }
+      },
+      "import_result": {
+        "title": "Toradh an iompórtála",
+        "description": "Cuirfear é seo i bhfeidhm (brúigh Seol chun sábháil):\n\n{result}"
+      }
+    }
+  },
+  "exceptions": {
+    "vehicle_not_found": {
+      "message": "Níor aimsíodh an fheithicil"
+    },
+    "no_odometer_service": {
+      "message": "Níl léamh an odaiméadair ar eolas: sonraigh an réimse “odaiméadar”."
+    },
+    "bad_trip_range": {
+      "message": "Caithfidh an deireadh a bheith tar éis an tosaigh, agus caithfidh an fad a bheith níos mó ná 0."
+    },
+    "channel_failed": {
+      "message": "{channel}: {detail}"
+    }
+  },
+  "selector": {
+    "channels": {
+      "options": {
+        "companion": "Companion app (push, grianghraf i bpainéal Drive Energy Doc)",
+        "telegram": "Telegram",
+        "whatsapp": "WhatsApp"
+      }
+    },
+    "push_timing": {
+      "options": {
+        "auto": "Uathoibríoch (breosla: ag an tús, leictreach: ag an deireadh)",
+        "start": "Ag tús an athbhreoslaithe / luchtaithe",
+        "end": "Ag deireadh an athbhreoslaithe / luchtaithe",
+        "none": "Gan fógra"
+      }
+    },
+    "provider": {
+      "options": {
+        "auto": "Uathoibríoch de réir tíre",
+        "none": "Faic (admháil amháin)",
+        "tankerkoenig": "Tankerkoenig (DE, eochair)",
+        "econtrol_at": "E-Control (AT, gan eochair)",
+        "prix_fr": "prix-carburants (FR, gan eochair)",
+        "minetur_es": "MINETUR (ES, gan eochair)",
+        "mimit_it": "MIMIT Osservaprezzi (IT, gan eochair)"
+      }
+    },
+    "energy": {
+      "options": {
+        "diesel": "Díosal",
+        "e5": "Peitreal E5",
+        "e10": "Peitreal E10",
+        "lpg": "LPG (autogás)",
+        "electric": "Leictreach"
+      }
+    },
+    "test_channel": {
+      "options": {
+        "whatsapp": "WhatsApp",
+        "telegram": "Telegram",
+        "companion": "Companion app",
+        "all": "Gach cainéal cumraithe"
+      }
+    },
+    "trip_purpose": {
+      "options": {
+        "none": "Faic (socraigh sa phainéal)",
+        "private": "Príobháideach",
+        "business": "Gnó"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Stádas",
+        "state": {
+          "idle": "Díomhaoin",
+          "candidate": "Méadú braite",
+          "refuelling": "Ag athbhreoslú"
+        }
+      },
+      "last_refuel": {
+        "name": "Athbhreoslú deireanach"
+      },
+      "last_price": {
+        "name": "Praghas deireanach"
+      },
+      "consumption": {
+        "name": "Tomhaltas (meán na 5 dheireanach)"
+      },
+      "consumption_electric": {
+        "name": "Tomhaltas leictreachais (meán na 5 dheireanach)"
+      },
+      "cost_12m": {
+        "name": "Costas 12 mhí"
+      },
+      "odometer": {
+        "name": "Odaiméadar"
+      },
+      "cost_100km_12m": {
+        "name": "Costas in aghaidh 100 km/mi (12 mhí)"
+      },
+      "solar_12m": {
+        "name": "Cion gréine (12 mhí)"
+      },
+      "loss_12m": {
+        "name": "Caillteanas luchtaithe (12 mhí)"
+      },
+      "co2_12m": {
+        "name": "CO₂ (12 mhí)"
+      },
+      "co2_km_12m": {
+        "name": "CO₂ in aghaidh an achair (12 mhí)"
+      },
+      "next_service": {
+        "name": "An chéad seirbhís eile i"
+      },
+      "live_kwh": {
+        "name": "Fuinneamh luchtaithe"
+      },
+      "live_power": {
+        "name": "Cumhacht luchtaithe"
+      }
+    },
+    "button": {
+      "simulate_refuel": {
+        "name": "Insamhail athbhreoslú"
+      },
+      "simulate_charge": {
+        "name": "Insamhail luchtú"
+      },
+      "simulate_trip": {
+        "name": "Insamhail turas"
+      }
+    },
+    "binary_sensor": {
+      "charging": {
+        "name": "Ag luchtú"
+      }
+    }
+  }
+}

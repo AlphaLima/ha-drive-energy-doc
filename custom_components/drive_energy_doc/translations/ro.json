@@ -1,0 +1,521 @@
+{
+  "config": {
+    "error": {
+      "wa_invalid": "Accesul la WhatsApp a fost respins de Meta: {detail}",
+      "tg_invalid": "Token Telegram nevalid: {detail}"
+    },
+    "abort": {
+      "seed_done": "Vehiculele sunt în curs de configurare.",
+      "already_configured": "Deja configurat."
+    },
+    "step": {
+      "welcome": {
+        "title": "Bun venit la Drive Energy Doc",
+        "description": "Asistentul vă ghidează prin configurare în câțiva pași și la final verifică ce funcționează. Cum ar trebui să ajungă datele în jurnalul dvs.?",
+        "menu_options": {
+          "mode_sensors": "De la senzorii mașinii mele (automat, recomandat)",
+          "mode_photo": "Doar prin fotografie și bon (fără senzori)"
+        }
+      },
+      "settings": {
+        "title": "Drive Energy Doc: setări",
+        "description": "Pasul 1: Se aplică tuturor vehiculelor. Canalul Companion app nu necesită cont, Telegram necesită un bot, iar WhatsApp un cont Meta Business. Apoi continuăm direct cu primul dvs. vehicul.\n\n{ai_hint}",
+        "data": {
+          "channels": "Cum ar trebui să comunice Drive Energy Doc cu dvs.?",
+          "price_provider": "Sursa prețurilor carburanților",
+          "electric_price": "Prețul electricității €/kWh (doar EV, număr sau entitate)",
+          "ai_task_entity": "IA pentru citirea bonurilor (gol = Gemini automat)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Pentru prețuri în Germania. Cheie gratuită la creativecommons.tankerkoenig.de sau lăsați gol (bonul este suficient).",
+        "data": {
+          "tankerkoenig_key": "Cheie API Tankerkoenig (gratuită, personală)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Date de acces din portalul pentru dezvoltatori Meta, vezi README. Adresa webhook: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Token de acces (permanent)",
+          "wa_phone_id": "ID număr de telefon",
+          "wa_verify": "Token de verificare webhook (la alegerea dvs.)",
+          "wa_secret": "Secretul aplicației",
+          "wa_template": "Numele șablonului (șablon WhatsApp cu o variabilă, pentru mesaje după 24 h)",
+          "wa_lang": "Codul limbii șablonului"
+        }
+      },
+      "device": {
+        "title": "Preia un vehicul dintr-o integrare",
+        "description": "Pasul 2: Alegeți dispozitivul mașinii (din integrarea producătorului) și Drive Energy Doc propune tipul de propulsie, nivelul, kilometrajul și senzorii de poziție. Verificați totul în pasul următor. Dacă nu se găsește nimic, introduceți senzorii manual acolo.",
+        "data": {
+          "device_id": "Dispozitivul mașinii (opțional)"
+        }
+      },
+      "vehicle": {
+        "title": "Adaugă vehicul",
+        "description": "{plate_preview}\n\n{image_preview}\n\nDupă „OK” vedeți placa desenată înainte de a se salva ceva.",
+        "sections": {
+          "vehicle": {
+            "name": "Vehicul",
+            "data": {
+              "name": "Nume",
+              "energy": "Propulsie",
+              "phev": "Hibrid plug-in (mașina se alimentează și se încarcă)",
+              "capacity": "Rezervor / baterie (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Senzori (opțional, pentru detectare automată)",
+            "data": {
+              "level_entity": "Nivel combustibil / încărcare (%)",
+              "odometer_entity": "Kilometraj",
+              "tracker_entity": "Poziție GPS (device_tracker)",
+              "power_entity": "Puterea de încărcare a mașinii (opțional, pentru AC/DC)",
+              "charge_type_entity": "Tipul de încărcare al mașinii (opțional, senzor cu AC/DC)",
+              "max_ac_kw": "Puterea maximă de încărcare AC a mașinii (kW, implicit 11)"
+            }
+          },
+          "look": {
+            "name": "Aspect și limbă",
+            "data": {
+              "license_plate": "Număr de înmatriculare",
+              "plate_country": "Țara plăcuței",
+              "vehicle_type": "Tip vehicul (de ex. BMW X1 20d)",
+              "language": "Limba răspunsurilor botului (gol = ca HA)",
+              "image_entity": "Imaginea vehiculului (entitate)",
+              "image_upload": "Încarcă imaginea vehiculului (are prioritate)",
+              "image_remove": "Elimină imaginea încărcată"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Hibrid plug-in",
+        "description": "Doar pentru hibrizi plug-in: nivelul bateriei (%) pentru a detecta încărcarea și capacitatea bateriei în kWh. Ambele sunt opționale; fără senzor înregistrați încărcările prin bon, fotografie sau manual.",
+        "data": {
+          "level_entity_electric": "Nivelul de încărcare al bateriei (%, opțional)",
+          "capacity_electric": "Capacitatea bateriei (kWh)"
+        }
+      },
+      "plate_preview": {
+        "title": "Verificați plăcuța",
+        "description": "{plate_preview}\n\n{image_preview}\n\nAșa este desenată plăcuța cu țara aleasă. Se potrivește?",
+        "data": {
+          "ok": "Se potrivește, salvează (debifați pentru a reveni și a modifica)"
+        }
+      },
+      "messaging_result": {
+        "title": "Rezultatul testului",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Salvează",
+          "msg_again": "Trimite din nou",
+          "msg_back": "Înapoi la formular"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Mesaj push pe telefon, o atingere deschide panoul.",
+        "data": {
+          "companion_on": "Canal activ pentru acest vehicul",
+          "notify_service": "Serviciu de notificare (notify.mobile_app_…)",
+          "push_detect": "Push când se detectează alimentarea și când lipsește un bon",
+          "push_timing": "Momentul mesajului",
+          "quick_link": "Link push: o atingere deschide direct captura foto (cameră)",
+          "test": "Trimite mesaj de test"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Bot propriu sau chat propriu pentru fiecare vehicul.",
+        "data": {
+          "telegram_on": "Canal activ pentru acest vehicul",
+          "telegram_token": "Token bot",
+          "telegram_chat_id": "ID-ul chatului dvs. (nu al botului: trimiteți /start botului, vă spune el)",
+          "telegram_detect": "Mesaj când se detectează alimentarea și când lipsește un bon",
+          "telegram_timing": "Momentul mesajului",
+          "test": "Trimite mesaj de test"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "Numărul șoferului. Datele de acces sunt în setări.",
+        "data": {
+          "whatsapp_on": "Canal activ pentru acest vehicul",
+          "wa_phone": "Numărul de mobil al șoferului (cu prefixul țării, de ex. 491701234567)",
+          "whatsapp_detect": "Mesaj când se detectează alimentarea și când lipsește un bon",
+          "whatsapp_timing": "Momentul mesajului",
+          "test": "Trimite mesaj de test"
+        }
+      },
+      "wallbox": {
+        "title": "Wallbox acasă (opțional)",
+        "description": "Doar pentru vehicule care se încarcă acasă. Un senzor de ștecher face ca o încărcare să se încheie la deconectare, dacă nu este deja într-o pauză (de ex. nori în timpul încărcării cu surplus).\n\n{home_charging}\n\nContorul și puterea unui wallbox fără EV Home Charging se introduc mai târziu la Configurare → Wallbox acasă.",
+        "data": {
+          "plug_entity": "Ștecher: mașină conectată (senzor, opțional)"
+        }
+      },
+      "summary": {
+        "title": "Raport de verificare",
+        "description": "{report}\n\n✅ în regulă · ⚠️ de verificat · ℹ️ notă. Totul poate fi modificat ulterior la Configurare.",
+        "data": {
+          "ok": "Creează vehiculul acum (debifați pentru a reveni la formular)"
+        }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "wa_invalid": "Accesul la WhatsApp a fost respins de Meta: {detail}",
+      "tg_invalid": "Token Telegram nevalid: {detail}",
+      "no_odometer": "Kilometrajul nu este cunoscut: introduceți valoarea de la ultima revizie."
+    },
+    "abort": {
+      "no_channel": "Pentru acest vehicul nu este configurat încă niciun canal (meniul „Mesaje”).",
+      "not_loaded": "Vehiculul nu este încărcat în acest moment.",
+      "not_ready": "Vehiculul nu este încă încărcat. Vă rugăm să așteptați puțin."
+    },
+    "step": {
+      "init": {
+        "menu_options": {
+          "general": "Canale, sursa prețurilor, IA",
+          "price_key": "Cheie Tankerkoenig",
+          "whatsapp": "Acces WhatsApp",
+          "basic": "Date vehicul",
+          "messaging_companion": "Companion app (push)",
+          "messaging_telegram": "Telegram",
+          "messaging_whatsapp": "WhatsApp",
+          "thresholds": "Detectarea alimentării (reglaj fin)",
+          "wallbox": "Wallbox acasă (opțional, experimental)",
+          "trips": "Jurnal de bord (curse individuale)",
+          "service": "Service (memento)",
+          "import": "Importă senzorii mașinii"
+        }
+      },
+      "general": {
+        "title": "General",
+        "description": "",
+        "data": {
+          "channels": "Cum ar trebui să comunice Drive Energy Doc cu dvs.?",
+          "price_provider": "Sursa prețurilor carburanților",
+          "electric_price": "Prețul electricității €/kWh (doar EV, număr sau entitate)",
+          "ai_task_entity": "IA pentru citirea bonurilor (gol = Gemini automat)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Pentru prețuri în Germania. Cheie gratuită la creativecommons.tankerkoenig.de sau lăsați gol (bonul este suficient).",
+        "data": {
+          "tankerkoenig_key": "Cheie API Tankerkoenig (gratuită, personală)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Date de acces din portalul pentru dezvoltatori Meta, vezi README. Adresa webhook: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Token de acces (permanent)",
+          "wa_phone_id": "ID număr de telefon",
+          "wa_verify": "Token de verificare webhook (la alegerea dvs.)",
+          "wa_secret": "Secretul aplicației",
+          "wa_template": "Numele șablonului (șablon WhatsApp cu o variabilă, pentru mesaje după 24 h)",
+          "wa_lang": "Codul limbii șablonului"
+        }
+      },
+      "basic": {
+        "title": "Date vehicul",
+        "description": "{plate_preview}\n\n{image_preview}\n\nDupă „OK” vedeți placa desenată înainte de a se salva ceva.",
+        "sections": {
+          "vehicle": {
+            "name": "Vehicul",
+            "data": {
+              "name": "Nume",
+              "energy": "Propulsie",
+              "phev": "Hibrid plug-in (mașina se alimentează și se încarcă)",
+              "capacity": "Rezervor / baterie (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Senzori (opțional, pentru detectare automată)",
+            "data": {
+              "level_entity": "Nivel combustibil / încărcare (%)",
+              "odometer_entity": "Kilometraj",
+              "tracker_entity": "Poziție GPS (device_tracker)",
+              "power_entity": "Puterea de încărcare a mașinii (opțional, pentru AC/DC)",
+              "charge_type_entity": "Tipul de încărcare al mașinii (opțional, senzor cu AC/DC)",
+              "max_ac_kw": "Puterea maximă de încărcare AC a mașinii (kW, implicit 11)"
+            }
+          },
+          "look": {
+            "name": "Aspect și limbă",
+            "data": {
+              "license_plate": "Număr de înmatriculare",
+              "plate_country": "Țara plăcuței",
+              "vehicle_type": "Tip vehicul (de ex. BMW X1 20d)",
+              "language": "Limba răspunsurilor botului (gol = ca HA)",
+              "image_entity": "Imaginea vehiculului (entitate)",
+              "image_upload": "Încarcă imaginea vehiculului (are prioritate)",
+              "image_remove": "Elimină imaginea încărcată"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Hibrid plug-in",
+        "description": "Doar pentru hibrizi plug-in: nivelul bateriei (%) pentru a detecta încărcarea și capacitatea bateriei în kWh. Ambele sunt opționale; fără senzor înregistrați încărcările prin bon, fotografie sau manual.",
+        "data": {
+          "level_entity_electric": "Nivelul de încărcare al bateriei (%, opțional)",
+          "capacity_electric": "Capacitatea bateriei (kWh)"
+        }
+      },
+      "thresholds": {
+        "title": "Detectarea alimentării (reglaj fin)",
+        "description": "Valorile implicite sunt de obicei potrivite.\n\nTimpul de repaus încheie o alimentare. O încărcare (electrică) se încheie cu el doar dacă nu se cunoaște nici senzorul de ștecher, nici poziția, nici kilometrajul. Altfel rămâne deschisă pe durata pauzelor (de ex. nori în timpul încărcării cu surplus) și se încheie la deconectare, când mașina pleacă sau după 48 de ore fără creștere. Pentru a o încheia imediat, folosiți butonul \"Încheie încărcarea acum\" din panou.",
+        "data": {
+          "min_increase": "Creștere minimă (%)",
+          "settle_seconds": "Timp de repaus fără creștere (s), încheie alimentarea; încărcarea doar fără senzor de ștecher/poziție",
+          "min_distance": "Distanța minimă față de benzinărie (m)",
+          "require_distance": "Cere distanța față de benzinărie pentru încheiere",
+          "grid_co2": "CO₂ pe kWh de electricitate (g), pentru senzorii de CO₂"
+        }
+      },
+      "plate_preview": {
+        "title": "Verificați plăcuța",
+        "description": "{plate_preview}\n\n{image_preview}\n\nAșa este desenată plăcuța cu țara aleasă. Se potrivește?",
+        "data": {
+          "ok": "Se potrivește, salvează (debifați pentru a reveni și a modifica)"
+        }
+      },
+      "messaging_result": {
+        "title": "Rezultatul testului",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Salvează",
+          "msg_again": "Trimite din nou",
+          "msg_back": "Înapoi la formular"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Mesaj push pe telefon, o atingere deschide panoul.",
+        "data": {
+          "companion_on": "Canal activ pentru acest vehicul",
+          "notify_service": "Serviciu de notificare (notify.mobile_app_…)",
+          "push_detect": "Push când se detectează alimentarea și când lipsește un bon",
+          "push_timing": "Momentul mesajului",
+          "quick_link": "Link push: o atingere deschide direct captura foto (cameră)",
+          "test": "Trimite mesaj de test"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Bot propriu sau chat propriu pentru fiecare vehicul.",
+        "data": {
+          "telegram_on": "Canal activ pentru acest vehicul",
+          "telegram_token": "Token bot",
+          "telegram_chat_id": "ID-ul chatului dvs. (nu al botului: trimiteți /start botului, vă spune el)",
+          "telegram_detect": "Mesaj când se detectează alimentarea și când lipsește un bon",
+          "telegram_timing": "Momentul mesajului",
+          "test": "Trimite mesaj de test"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "Numărul șoferului. Datele de acces sunt în setări.",
+        "data": {
+          "whatsapp_on": "Canal activ pentru acest vehicul",
+          "wa_phone": "Numărul de mobil al șoferului (cu prefixul țării, de ex. 491701234567)",
+          "whatsapp_detect": "Mesaj când se detectează alimentarea și când lipsește un bon",
+          "whatsapp_timing": "Momentul mesajului",
+          "test": "Trimite mesaj de test"
+        }
+      },
+      "wallbox": {
+        "title": "Wallbox acasă (opțional, experimental)",
+        "description": "Doar pentru vehicule care se încarcă acasă. Cu contorul de energie al wallbox-ului, Drive Energy Doc preia energia efectiv livrată (inclusiv pierderile de încărcare) și învață pierderile din aceasta. Dacă mașina s-a încărcat în altă parte sau două mașini se încarcă simultan la același wallbox, valoarea nu se preia și rămâne estimarea.",
+        "data": {
+          "wb_energy_entity": "Contor de energie wallbox (kWh, crește doar în timpul încărcării) – lăsați gol dacă EV Home Charging controlează wallbox-ul",
+          "wb_power_entity": "Puterea de încărcare a wallbox-ului (opțional, pornire mai exactă)",
+          "wb_price_entity": "Preț pe kWh al încărcării (senzor, de ex. preț mixt; gol = prețul electricității din setări)",
+          "wb_solar_entity": "Ponderea solară a încărcării în % (senzor, opțional)",
+          "plug_entity": "Ștecher: mașină conectată (senzor, opțional; încărcarea se încheie apoi doar la deconectare sau la plecare)"
+        }
+      },
+      "trips": {
+        "title": "Jurnal de bord",
+        "description": "Senzorul „Este în mașină”: un senzor text pe care o automatizare Comenzi rapide îl setează la numele mașinii (de ex. „Audi”) când telefonul se conectează la Bluetooth-ul mașinii și îl șterge la deconectare, identifică mașina exact. Un comutator precum focalizarea Condus indică doar că persoana se află într-o mașină oarecare. Cu un memento de service (Configurare → Service), „Inspecție scadentă” este adăugată automat în jurnalul de bord. Jurnal de bord: cursele provin din kilometrajul și poziția mașinii, fără acești senzori de la telefonul șoferului (doar curse peste aproximativ 15 km/h). Implicit nu există notificări; setați în panou cine a condus și dacă a fost personal sau de serviciu. Dacă doriți, o notificare cu butoane întreabă după fiecare cursă (Companion app și/sau Telegram). Cu un singur șofer, întrebarea despre șofer este omisă. Adresa de plecare și de destinație este căutată prin OpenStreetMap (Nominatim); se trimite poziția rotunjită la aproximativ 10 m.",
+        "data": {
+          "trips_on": "Înregistrează curse individuale (jurnal de bord)",
+          "trip_drivers": "Șoferi, de ex. Alex=device_tracker.alex_phone, Sam (telefon opțional)",
+          "trip_gap_min": "Minute de staționare până când o cursă este considerată încheiată",
+          "trip_ask_driver": "Întreabă cine a condus după fiecare cursă (notificare)",
+          "trip_ask_purpose": "Întreabă personal sau de serviciu după fiecare cursă (notificare)",
+          "trip_default_purpose": "Scop când nu se întreabă",
+          "trip_notify_companion": "Trimite întrebările către Companion app",
+          "trip_notify_telegram": "Trimite întrebările către Telegram",
+          "trip_test": "Trimite o cursă de test (întrebări ca în funcționarea reală; cursa de test se șterge după 30 de minute)",
+          "trip_alert_entities": "Senzori ai mașinii de raportat (avertizare, presiunea anvelopelor, nivelul uleiului, inspecție, geamuri/uși …): adaugă o notă în jurnalul de bord; sugerați din dispozitivul mașinii",
+          "trip_car_signals": "Senzorul „Este în mașină” pentru fiecare șofer, de ex. Alex=input_text.alex_in_car, Sam=binary_sensor.sam_driving_focus"
+        }
+      },
+      "service": {
+        "title": "Memento service",
+        "description": "Senzorul „Următorul service în” numără distanța rămasă până la următorul service și devine negativ când este depășit. Un interval de 0 dezactivează mementoul. După un service, bifați „Service efectuat acum”: kilometrajul curent este atunci considerat kilometrajul de la service.",
+        "data": {
+          "service_interval": "Distanța până la următorul service",
+          "service_odometer": "Kilometrajul la ultimul service (gol: valoarea curentă)",
+          "service_now": "Service efectuat acum (kilometrajul curent)"
+        }
+      },
+      "import": {
+        "title": "Importă senzorii mașinii",
+        "description": "Alegeți dispozitivul mașinii din integrarea sa (de ex. Audi Connect, BMW, Tesla). Kilometrajul, poziția, nivelul de combustibil sau de încărcare, puterea de încărcare și senzorii de alertă ai jurnalului de bord (presiunea anvelopelor, avertizări, nivelul uleiului, inspecție, geamuri …) sunt detectați automat. Vedeți ce va fi aplicat înainte de salvare.",
+        "data": {
+          "device_id": "Dispozitivul mașinii",
+          "overwrite": "Înlocuiește intrările existente (altfel se completează doar câmpurile goale)"
+        }
+      },
+      "import_result": {
+        "title": "Rezultatul importului",
+        "description": "Aceasta va fi aplicată (apăsați Trimite pentru a salva):\n\n{result}"
+      }
+    }
+  },
+  "exceptions": {
+    "vehicle_not_found": {
+      "message": "Vehiculul nu a fost găsit"
+    },
+    "no_odometer_service": {
+      "message": "Kilometrajul nu este cunoscut: specificați câmpul „kilometraj”."
+    },
+    "bad_trip_range": {
+      "message": "Sfârșitul trebuie să fie după început, iar distanța trebuie să fie mai mare decât 0."
+    },
+    "channel_failed": {
+      "message": "{channel}: {detail}"
+    }
+  },
+  "selector": {
+    "channels": {
+      "options": {
+        "companion": "Companion app (push, fotografie în panoul Drive Energy Doc)",
+        "telegram": "Telegram",
+        "whatsapp": "WhatsApp"
+      }
+    },
+    "push_timing": {
+      "options": {
+        "auto": "Automat (combustibil: la început, electric: la sfârșit)",
+        "start": "La începutul alimentării / încărcării",
+        "end": "La sfârșitul alimentării / încărcării",
+        "none": "Fără notificare"
+      }
+    },
+    "provider": {
+      "options": {
+        "auto": "Automat în funcție de țară",
+        "none": "Niciuna (doar bon)",
+        "tankerkoenig": "Tankerkoenig (DE, cheie)",
+        "econtrol_at": "E-Control (AT, fără cheie)",
+        "prix_fr": "prix-carburants (FR, fără cheie)",
+        "minetur_es": "MINETUR (ES, fără cheie)",
+        "mimit_it": "MIMIT Osservaprezzi (IT, fără cheie)"
+      }
+    },
+    "energy": {
+      "options": {
+        "diesel": "Motorină",
+        "e5": "Benzină E5",
+        "e10": "Benzină E10",
+        "lpg": "GPL (autogaz)",
+        "electric": "Electric"
+      }
+    },
+    "test_channel": {
+      "options": {
+        "whatsapp": "WhatsApp",
+        "telegram": "Telegram",
+        "companion": "Companion app",
+        "all": "Toate canalele configurate"
+      }
+    },
+    "trip_purpose": {
+      "options": {
+        "none": "Niciunul (se setează în panou)",
+        "private": "Personal",
+        "business": "De serviciu"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Stare",
+        "state": {
+          "idle": "Inactiv",
+          "candidate": "Creștere detectată",
+          "refuelling": "Alimentare"
+        }
+      },
+      "last_refuel": {
+        "name": "Ultima alimentare"
+      },
+      "last_price": {
+        "name": "Ultimul preț"
+      },
+      "consumption": {
+        "name": "Consum (media ultimelor 5)"
+      },
+      "consumption_electric": {
+        "name": "Consum de electricitate (media ultimelor 5)"
+      },
+      "cost_12m": {
+        "name": "Costuri 12 luni"
+      },
+      "odometer": {
+        "name": "Kilometraj"
+      },
+      "cost_100km_12m": {
+        "name": "Cost la 100 de unități de distanță (12 luni)"
+      },
+      "solar_12m": {
+        "name": "Pondere solară (12 luni)"
+      },
+      "loss_12m": {
+        "name": "Pierderi la încărcare (12 luni)"
+      },
+      "co2_12m": {
+        "name": "CO₂ (12 luni)"
+      },
+      "co2_km_12m": {
+        "name": "CO₂ pe distanță (12 luni)"
+      },
+      "next_service": {
+        "name": "Următorul service în"
+      },
+      "live_kwh": {
+        "name": "Energie de încărcare"
+      },
+      "live_power": {
+        "name": "Putere de încărcare"
+      }
+    },
+    "button": {
+      "simulate_refuel": {
+        "name": "Simulează alimentarea"
+      },
+      "simulate_charge": {
+        "name": "Simulează încărcarea"
+      },
+      "simulate_trip": {
+        "name": "Simulează cursa"
+      }
+    },
+    "binary_sensor": {
+      "charging": {
+        "name": "Încărcare"
+      }
+    }
+  }
+}

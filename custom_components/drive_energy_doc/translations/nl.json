@@ -1,0 +1,521 @@
+{
+  "config": {
+    "error": {
+      "wa_invalid": "Toegang tot WhatsApp is geweigerd door Meta: {detail}",
+      "tg_invalid": "Telegram-token ongeldig: {detail}"
+    },
+    "abort": {
+      "seed_done": "De voertuigen worden ingesteld.",
+      "already_configured": "Al geconfigureerd."
+    },
+    "step": {
+      "welcome": {
+        "title": "Welkom bij Drive Energy Doc",
+        "description": "De assistent leidt je in een paar stappen door de installatie en controleert aan het eind wat werkt. Hoe moeten de gegevens in je logboek komen?",
+        "menu_options": {
+          "mode_sensors": "Van de sensoren van mijn auto (automatisch, aanbevolen)",
+          "mode_photo": "Alleen via foto en bon (geen sensoren nodig)"
+        }
+      },
+      "settings": {
+        "title": "Drive Energy Doc: instellingen",
+        "description": "Stap 1: Geldt voor alle voertuigen. Het kanaal Companion app heeft geen account nodig, Telegram heeft een bot nodig, WhatsApp een Meta-zakelijk account. Daarna gaan we meteen verder met je eerste voertuig.\n\n{ai_hint}",
+        "data": {
+          "channels": "Hoe moet Drive Energy Doc met je communiceren?",
+          "price_provider": "Bron voor brandstofprijzen",
+          "electric_price": "Elektriciteitsprijs €/kWh (alleen EV, getal of entiteit)",
+          "ai_task_entity": "AI voor het lezen van bonnen (leeg = automatisch Gemini)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Voor prijzen in Duitsland. Gratis sleutel op creativecommons.tankerkoenig.de, of laat leeg (de bon is genoeg).",
+        "data": {
+          "tankerkoenig_key": "Tankerkoenig API-sleutel (gratis, persoonlijk)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Inloggegevens van het Meta-ontwikkelaarsportaal, zie README. Webhook-adres: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Toegangstoken (permanent)",
+          "wa_phone_id": "Telefoonnummer-ID",
+          "wa_verify": "Webhook-verificatietoken (zelf te kiezen)",
+          "wa_secret": "App-geheim",
+          "wa_template": "Sjabloonnaam (WhatsApp-sjabloon met één variabele, voor berichten na 24 uur)",
+          "wa_lang": "Taalcode van het sjabloon"
+        }
+      },
+      "device": {
+        "title": "Voertuig overnemen uit een integratie",
+        "description": "Stap 2: Kies het apparaat van je auto (uit de integratie van je fabrikant) en Drive Energy Doc stelt sensoren voor aandrijving, niveau, kilometerteller en locatie voor. Je controleert alles in de volgende stap. Als er niets wordt gevonden, voer je de sensoren daar handmatig in.",
+        "data": {
+          "device_id": "Apparaat van de auto (optioneel)"
+        }
+      },
+      "vehicle": {
+        "title": "Voertuig toevoegen",
+        "description": "{plate_preview}\n\n{image_preview}\n\nNa “OK” zie je het getekende kenteken voordat er iets wordt opgeslagen.",
+        "sections": {
+          "vehicle": {
+            "name": "Voertuig",
+            "data": {
+              "name": "Naam",
+              "energy": "Aandrijving",
+              "phev": "Plug-in hybride (de auto wordt zowel getankt als opgeladen)",
+              "capacity": "Tank / accu (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Sensoren (optioneel, voor automatische herkenning)",
+            "data": {
+              "level_entity": "Brandstof- / laadniveau (%)",
+              "odometer_entity": "Kilometerteller",
+              "tracker_entity": "GPS-positie (device_tracker)",
+              "power_entity": "Laadvermogen van de auto (optioneel, voor AC/DC)",
+              "charge_type_entity": "Laadtype van de auto (optioneel, sensor met AC/DC)",
+              "max_ac_kw": "Maximaal AC-laadvermogen van de auto (kW, standaard 11)"
+            }
+          },
+          "look": {
+            "name": "Uiterlijk en taal",
+            "data": {
+              "license_plate": "Kenteken",
+              "plate_country": "Land van het kenteken",
+              "vehicle_type": "Voertuigtype (bijv. BMW X1 20d)",
+              "language": "Antwoordtaal van de bot (leeg = zoals HA)",
+              "image_entity": "Voertuigafbeelding (entiteit)",
+              "image_upload": "Voertuigafbeelding uploaden (heeft voorrang)",
+              "image_remove": "Geüploade afbeelding verwijderen"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Plug-in hybride",
+        "description": "Alleen voor plug-in hybrides: accuniveau (%) zodat laden wordt herkend, en accugrootte in kWh. Beide zijn optioneel; zonder sensor leg je het laden vast met bon, foto of handmatig.",
+        "data": {
+          "level_entity_electric": "Laadniveau van de accu (%, optioneel)",
+          "capacity_electric": "Accucapaciteit (kWh)"
+        }
+      },
+      "plate_preview": {
+        "title": "Controleer het kenteken",
+        "description": "{plate_preview}\n\n{image_preview}\n\nZo wordt het kenteken getekend met het gekozen land. Klopt het?",
+        "data": {
+          "ok": "Klopt, opslaan (vink uit om terug te gaan en te wijzigen)"
+        }
+      },
+      "messaging_result": {
+        "title": "Testresultaat",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Opslaan",
+          "msg_again": "Opnieuw verzenden",
+          "msg_back": "Terug naar het formulier"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Pushbericht naar je telefoon, een tik opent het paneel.",
+        "data": {
+          "companion_on": "Kanaal actief voor dit voertuig",
+          "notify_service": "Notificatieservice (notify.mobile_app_…)",
+          "push_detect": "Push wanneer tanken wordt herkend en wanneer een bon ontbreekt",
+          "push_timing": "Moment van het bericht",
+          "quick_link": "Pushlink: een tik opent direct het maken van een foto (camera)",
+          "test": "Testbericht verzenden"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Eigen bot of eigen chat per voertuig.",
+        "data": {
+          "telegram_on": "Kanaal actief voor dit voertuig",
+          "telegram_token": "Bot-token",
+          "telegram_chat_id": "Je chat-ID (niet die van de bot: stuur /start naar de bot, die vertelt het je)",
+          "telegram_detect": "Bericht wanneer tanken wordt herkend en wanneer een bon ontbreekt",
+          "telegram_timing": "Moment van het bericht",
+          "test": "Testbericht verzenden"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "Het nummer van de bestuurder. De toegangsgegevens staan in de instellingen.",
+        "data": {
+          "whatsapp_on": "Kanaal actief voor dit voertuig",
+          "wa_phone": "Mobiel nummer van de bestuurder (met landcode, bijv. 491701234567)",
+          "whatsapp_detect": "Bericht wanneer tanken wordt herkend en wanneer een bon ontbreekt",
+          "whatsapp_timing": "Moment van het bericht",
+          "test": "Testbericht verzenden"
+        }
+      },
+      "wallbox": {
+        "title": "Thuislaadpaal (optioneel)",
+        "description": "Alleen voor voertuigen die thuis laden. Een stekkersensor beëindigt een laadsessie wanneer de stekker eruit gaat en er niet al een pauze is (bijv. wolken bij overschotladen).\n\n{home_charging}\n\nTeller en vermogen van een laadpaal zonder EV Home Charging voer je later in onder Configureren → Thuislaadpaal.",
+        "data": {
+          "plug_entity": "Stekker: auto aangesloten (sensor, optioneel)"
+        }
+      },
+      "summary": {
+        "title": "Controleer het overzicht",
+        "description": "{report}\n\n✅ in orde · ⚠️ controleren · ℹ️ opmerking. Alles kan later worden gewijzigd onder Configureren.",
+        "data": {
+          "ok": "Voertuig nu aanmaken (vink uit om terug te gaan naar het formulier)"
+        }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "wa_invalid": "Toegang tot WhatsApp is geweigerd door Meta: {detail}",
+      "tg_invalid": "Telegram-token ongeldig: {detail}",
+      "no_odometer": "Kilometerstand onbekend: voer de stand van de laatste servicebeurt in."
+    },
+    "abort": {
+      "no_channel": "Voor dit voertuig is nog geen kanaal ingesteld (menu “Berichten”).",
+      "not_loaded": "Het voertuig is momenteel niet geladen.",
+      "not_ready": "Het voertuig is nog niet geladen. Even geduld."
+    },
+    "step": {
+      "init": {
+        "menu_options": {
+          "general": "Kanalen, prijsbron, AI",
+          "price_key": "Tankerkoenig-sleutel",
+          "whatsapp": "WhatsApp-toegang",
+          "basic": "Voertuiggegevens",
+          "messaging_companion": "Companion app (push)",
+          "messaging_telegram": "Telegram",
+          "messaging_whatsapp": "WhatsApp",
+          "thresholds": "Tankherkenning (fijnafstelling)",
+          "wallbox": "Thuislaadpaal (optioneel, experimenteel)",
+          "trips": "Ritregistratie (afzonderlijke ritten)",
+          "service": "Onderhoud (herinnering)",
+          "import": "Sensoren van de auto importeren"
+        }
+      },
+      "general": {
+        "title": "Algemeen",
+        "description": "",
+        "data": {
+          "channels": "Hoe moet Drive Energy Doc met je communiceren?",
+          "price_provider": "Bron voor brandstofprijzen",
+          "electric_price": "Elektriciteitsprijs €/kWh (alleen EV, getal of entiteit)",
+          "ai_task_entity": "AI voor het lezen van bonnen (leeg = automatisch Gemini)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Voor prijzen in Duitsland. Gratis sleutel op creativecommons.tankerkoenig.de, of laat leeg (de bon is genoeg).",
+        "data": {
+          "tankerkoenig_key": "Tankerkoenig API-sleutel (gratis, persoonlijk)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Inloggegevens van het Meta-ontwikkelaarsportaal, zie README. Webhook-adres: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Toegangstoken (permanent)",
+          "wa_phone_id": "Telefoonnummer-ID",
+          "wa_verify": "Webhook-verificatietoken (zelf te kiezen)",
+          "wa_secret": "App-geheim",
+          "wa_template": "Sjabloonnaam (WhatsApp-sjabloon met één variabele, voor berichten na 24 uur)",
+          "wa_lang": "Taalcode van het sjabloon"
+        }
+      },
+      "basic": {
+        "title": "Voertuiggegevens",
+        "description": "{plate_preview}\n\n{image_preview}\n\nNa “OK” zie je het getekende kenteken voordat er iets wordt opgeslagen.",
+        "sections": {
+          "vehicle": {
+            "name": "Voertuig",
+            "data": {
+              "name": "Naam",
+              "energy": "Aandrijving",
+              "phev": "Plug-in hybride (de auto wordt zowel getankt als opgeladen)",
+              "capacity": "Tank / accu (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Sensoren (optioneel, voor automatische herkenning)",
+            "data": {
+              "level_entity": "Brandstof- / laadniveau (%)",
+              "odometer_entity": "Kilometerteller",
+              "tracker_entity": "GPS-positie (device_tracker)",
+              "power_entity": "Laadvermogen van de auto (optioneel, voor AC/DC)",
+              "charge_type_entity": "Laadtype van de auto (optioneel, sensor met AC/DC)",
+              "max_ac_kw": "Maximaal AC-laadvermogen van de auto (kW, standaard 11)"
+            }
+          },
+          "look": {
+            "name": "Uiterlijk en taal",
+            "data": {
+              "license_plate": "Kenteken",
+              "plate_country": "Land van het kenteken",
+              "vehicle_type": "Voertuigtype (bijv. BMW X1 20d)",
+              "language": "Antwoordtaal van de bot (leeg = zoals HA)",
+              "image_entity": "Voertuigafbeelding (entiteit)",
+              "image_upload": "Voertuigafbeelding uploaden (heeft voorrang)",
+              "image_remove": "Geüploade afbeelding verwijderen"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Plug-in hybride",
+        "description": "Alleen voor plug-in hybrides: accuniveau (%) zodat laden wordt herkend, en accugrootte in kWh. Beide zijn optioneel; zonder sensor leg je het laden vast met bon, foto of handmatig.",
+        "data": {
+          "level_entity_electric": "Laadniveau van de accu (%, optioneel)",
+          "capacity_electric": "Accucapaciteit (kWh)"
+        }
+      },
+      "thresholds": {
+        "title": "Tankherkenning (fijnafstelling)",
+        "description": "De standaardwaarden passen meestal.\n\nDe rusttijd beëindigt een tankbeurt. Een laadsessie (elektrisch) eindigt hiermee alleen wanneer noch een stekkersensor, noch de positie of kilometerteller bekend is. Anders blijft die open tijdens pauzes (bijv. wolken bij overschotladen) en eindigt wanneer de stekker eruit gaat, wanneer de auto wegrijdt, of na 48 uur zonder stijging. Om de sessie meteen te beëindigen gebruik je de knop “Laden nu beëindigen” in het paneel.",
+        "data": {
+          "min_increase": "Minimale stijging (%)",
+          "settle_seconds": "Rusttijd zonder stijging (s), beëindigt tanken; laden alleen zonder stekkersensor/positie",
+          "min_distance": "Minimale afstand tot het tankstation (m)",
+          "require_distance": "Afstand tot het tankstation vereisen om af te ronden",
+          "grid_co2": "CO₂ per kWh elektriciteit (g), voor de CO₂-sensoren"
+        }
+      },
+      "plate_preview": {
+        "title": "Controleer het kenteken",
+        "description": "{plate_preview}\n\n{image_preview}\n\nZo wordt het kenteken getekend met het gekozen land. Klopt het?",
+        "data": {
+          "ok": "Klopt, opslaan (vink uit om terug te gaan en te wijzigen)"
+        }
+      },
+      "messaging_result": {
+        "title": "Testresultaat",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Opslaan",
+          "msg_again": "Opnieuw verzenden",
+          "msg_back": "Terug naar het formulier"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Pushbericht naar je telefoon, een tik opent het paneel.",
+        "data": {
+          "companion_on": "Kanaal actief voor dit voertuig",
+          "notify_service": "Notificatieservice (notify.mobile_app_…)",
+          "push_detect": "Push wanneer tanken wordt herkend en wanneer een bon ontbreekt",
+          "push_timing": "Moment van het bericht",
+          "quick_link": "Pushlink: een tik opent direct het maken van een foto (camera)",
+          "test": "Testbericht verzenden"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Eigen bot of eigen chat per voertuig.",
+        "data": {
+          "telegram_on": "Kanaal actief voor dit voertuig",
+          "telegram_token": "Bot-token",
+          "telegram_chat_id": "Je chat-ID (niet die van de bot: stuur /start naar de bot, die vertelt het je)",
+          "telegram_detect": "Bericht wanneer tanken wordt herkend en wanneer een bon ontbreekt",
+          "telegram_timing": "Moment van het bericht",
+          "test": "Testbericht verzenden"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "Het nummer van de bestuurder. De toegangsgegevens staan in de instellingen.",
+        "data": {
+          "whatsapp_on": "Kanaal actief voor dit voertuig",
+          "wa_phone": "Mobiel nummer van de bestuurder (met landcode, bijv. 491701234567)",
+          "whatsapp_detect": "Bericht wanneer tanken wordt herkend en wanneer een bon ontbreekt",
+          "whatsapp_timing": "Moment van het bericht",
+          "test": "Testbericht verzenden"
+        }
+      },
+      "wallbox": {
+        "title": "Thuislaadpaal (optioneel, experimenteel)",
+        "description": "Alleen voor voertuigen die thuis laden. Met de energieteller van de laadpaal neemt Drive Energy Doc de daadwerkelijk geleverde energie over (inclusief laadverliezen) en leert daaruit de verliezen. Als de auto elders heeft geladen of twee auto’s tegelijk aan dezelfde laadpaal laden, wordt de hoeveelheid niet overgenomen en blijft de schatting staan.",
+        "data": {
+          "wb_energy_entity": "Energieteller van de laadpaal (kWh, groeit alleen tijdens het laden) – leeg laten als EV Home Charging de laadpaal aanstuurt",
+          "wb_power_entity": "Laadvermogen van de laadpaal (optioneel, nauwkeurigere start)",
+          "wb_price_entity": "Prijs per kWh van de laadsessie (sensor, bijv. gemengde prijs; leeg = elektriciteitsprijs uit de instellingen)",
+          "wb_solar_entity": "Zonne-aandeel van de laadsessie in % (sensor, optioneel)",
+          "plug_entity": "Stekker: auto aangesloten (sensor, optioneel; de laadsessie eindigt dan alleen bij ontkoppelen of wegrijden)"
+        }
+      },
+      "trips": {
+        "title": "Ritregistratie",
+        "description": "Sensor “Zit in de auto”: een tekstsensor die een Opdrachten-automatisering op de naam van de auto zet (bijv. “Audi”) wanneer de telefoon verbinding maakt met de Bluetooth van de auto, en wist bij verbreken, identificeert de auto exact. Een schakelaar zoals de Rijden-focus geeft alleen aan dat de persoon in een of andere auto zit. Met een onderhoudsherinnering (Configureren → Onderhoud) wordt “Onderhoudsbeurt vereist” automatisch aan de ritregistratie toegevoegd. Ritregistratie: ritten komen van de kilometerteller en positie van de auto, zonder die sensoren van de telefoon van de bestuurder (alleen ritten boven ongeveer 15 km/u). Standaard zijn er geen meldingen; wie reed en privé of zakelijk stel je in het paneel in. Als je wilt, vraagt een melding met knoppen het na elke rit (Companion app en/of Telegram). Met maar één bestuurder wordt de vraag naar de bestuurder overgeslagen. Het adres van start en bestemming wordt opgezocht via OpenStreetMap (Nominatim); de positie, afgerond op ongeveer 10 m, wordt verzonden.",
+        "data": {
+          "trips_on": "Afzonderlijke ritten vastleggen (ritregistratie)",
+          "trip_drivers": "Bestuurders, bijv. Alex=device_tracker.alex_phone, Sam (telefoon optioneel)",
+          "trip_gap_min": "Minuten stilstaan tot een rit als beëindigd telt",
+          "trip_ask_driver": "Na elke rit vragen wie er reed (melding)",
+          "trip_ask_purpose": "Na elke rit vragen of het privé of zakelijk was (melding)",
+          "trip_default_purpose": "Doel als er niet wordt gevraagd",
+          "trip_notify_companion": "Vragen naar de Companion app sturen",
+          "trip_notify_telegram": "Vragen naar Telegram sturen",
+          "trip_test": "Een testrit verzenden (vragen zoals in gebruik; de testrit wordt na 30 minuten verwijderd)",
+          "trip_alert_entities": "Sensoren van de auto om te melden (waarschuwing, bandenspanning, oliepeil, onderhoud, ramen/deuren …): een notitie aan de ritregistratie toevoegen; voorgesteld vanuit het apparaat van de auto",
+          "trip_car_signals": "Sensor “Zit in de auto” per bestuurder, bijv. Alex=input_text.alex_in_car, Sam=binary_sensor.sam_driving_focus"
+        }
+      },
+      "service": {
+        "title": "Onderhoudsherinnering",
+        "description": "De sensor “Volgend onderhoud over” telt de afstand tot het volgende onderhoud af en wordt negatief wanneer het onderhoud te laat is. Een interval van 0 schakelt de herinnering uit. Vink na een onderhoudsbeurt “Onderhoud nu gedaan” aan: de huidige kilometerstand geldt dan als onderhoudsstand.",
+        "data": {
+          "service_interval": "Afstand tot het volgende onderhoud",
+          "service_odometer": "Kilometerstand bij het laatste onderhoud (leeg: huidige stand)",
+          "service_now": "Onderhoud nu gedaan (huidige kilometerstand)"
+        }
+      },
+      "import": {
+        "title": "Sensoren van de auto importeren",
+        "description": "Kies het apparaat van de auto uit de bijbehorende integratie (bijv. Audi Connect, BMW, Tesla). Kilometerteller, positie, brandstof- of laadniveau, laadvermogen en de waarschuwingssensoren voor de ritregistratie (bandenspanning, waarschuwingen, oliepeil, onderhoud, ramen …) worden automatisch herkend. Je ziet wat wordt toegepast voordat het wordt opgeslagen.",
+        "data": {
+          "device_id": "Apparaat van de auto",
+          "overwrite": "Bestaande items vervangen (anders worden alleen lege velden ingevuld)"
+        }
+      },
+      "import_result": {
+        "title": "Importresultaat",
+        "description": "Dit wordt toegepast (druk op Verzenden om op te slaan):\n\n{result}"
+      }
+    }
+  },
+  "exceptions": {
+    "vehicle_not_found": {
+      "message": "Voertuig niet gevonden"
+    },
+    "no_odometer_service": {
+      "message": "Kilometerstand onbekend: geef het veld “kilometerstand” op."
+    },
+    "bad_trip_range": {
+      "message": "Het einde moet na het begin liggen en de afstand moet groter zijn dan 0."
+    },
+    "channel_failed": {
+      "message": "{channel}: {detail}"
+    }
+  },
+  "selector": {
+    "channels": {
+      "options": {
+        "companion": "Companion app (push, foto in het Drive Energy Doc-paneel)",
+        "telegram": "Telegram",
+        "whatsapp": "WhatsApp"
+      }
+    },
+    "push_timing": {
+      "options": {
+        "auto": "Automatisch (brandstof: aan het begin, elektrisch: aan het eind)",
+        "start": "Aan het begin van het tanken / laden",
+        "end": "Aan het eind van het tanken / laden",
+        "none": "Geen melding"
+      }
+    },
+    "provider": {
+      "options": {
+        "auto": "Automatisch per land",
+        "none": "Geen (alleen bon)",
+        "tankerkoenig": "Tankerkoenig (DE, sleutel)",
+        "econtrol_at": "E-Control (AT, geen sleutel)",
+        "prix_fr": "prix-carburants (FR, geen sleutel)",
+        "minetur_es": "MINETUR (ES, geen sleutel)",
+        "mimit_it": "MIMIT Osservaprezzi (IT, geen sleutel)"
+      }
+    },
+    "energy": {
+      "options": {
+        "diesel": "Diesel",
+        "e5": "Benzine E5",
+        "e10": "Benzine E10",
+        "lpg": "LPG (autogas)",
+        "electric": "Elektrisch"
+      }
+    },
+    "test_channel": {
+      "options": {
+        "whatsapp": "WhatsApp",
+        "telegram": "Telegram",
+        "companion": "Companion app",
+        "all": "Alle geconfigureerde kanalen"
+      }
+    },
+    "trip_purpose": {
+      "options": {
+        "none": "Geen (instellen in het paneel)",
+        "private": "Privé",
+        "business": "Zakelijk"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "idle": "Inactief",
+          "candidate": "Stijging herkend",
+          "refuelling": "Tanken"
+        }
+      },
+      "last_refuel": {
+        "name": "Laatste tankbeurt"
+      },
+      "last_price": {
+        "name": "Laatste prijs"
+      },
+      "consumption": {
+        "name": "Verbruik (gem. laatste 5)"
+      },
+      "consumption_electric": {
+        "name": "Elektriciteitsverbruik (gem. laatste 5)"
+      },
+      "cost_12m": {
+        "name": "Kosten 12 maanden"
+      },
+      "odometer": {
+        "name": "Kilometerteller"
+      },
+      "cost_100km_12m": {
+        "name": "Kosten per 100 afstandseenheden (12 maanden)"
+      },
+      "solar_12m": {
+        "name": "Zonne-aandeel (12 maanden)"
+      },
+      "loss_12m": {
+        "name": "Laadverlies (12 maanden)"
+      },
+      "co2_12m": {
+        "name": "CO₂ (12 maanden)"
+      },
+      "co2_km_12m": {
+        "name": "CO₂ per afstandseenheid (12 maanden)"
+      },
+      "next_service": {
+        "name": "Volgend onderhoud over"
+      },
+      "live_kwh": {
+        "name": "Laadenergie"
+      },
+      "live_power": {
+        "name": "Laadvermogen"
+      }
+    },
+    "button": {
+      "simulate_refuel": {
+        "name": "Tanken simuleren"
+      },
+      "simulate_charge": {
+        "name": "Laden simuleren"
+      },
+      "simulate_trip": {
+        "name": "Rit simuleren"
+      }
+    },
+    "binary_sensor": {
+      "charging": {
+        "name": "Laden"
+      }
+    }
+  }
+}

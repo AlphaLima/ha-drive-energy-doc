@@ -1,0 +1,521 @@
+{
+  "config": {
+    "error": {
+      "wa_invalid": "Adgang til WhatsApp afvist af Meta: {detail}",
+      "tg_invalid": "Telegram-token er ugyldigt: {detail}"
+    },
+    "abort": {
+      "seed_done": "Køretøjer bliver sat op.",
+      "already_configured": "Allerede konfigureret."
+    },
+    "step": {
+      "welcome": {
+        "title": "Velkommen til Drive Energy Doc",
+        "description": "Guiden fører dig gennem opsætningen i få trin og kontrollerer til sidst, hvad der virker. Hvordan skal data komme ind i din kørebog?",
+        "menu_options": {
+          "mode_sensors": "Fra min bils sensorer (automatisk, anbefalet)",
+          "mode_photo": "Kun via foto og kvittering (ingen sensorer nødvendige)"
+        }
+      },
+      "settings": {
+        "title": "Drive Energy Doc: indstillinger",
+        "description": "Trin 1: Gælder for alle køretøjer. Kanalen Companion app kræver ingen konto, Telegram kræver en bot, WhatsApp en Meta-virksomhedskonto. Derefter fortsætter vi direkte med dit første køretøj.\n\n{ai_hint}",
+        "data": {
+          "channels": "Hvordan skal Drive Energy Doc kommunikere med dig?",
+          "price_provider": "Kilde til brændstofpriser",
+          "electric_price": "Elpris €/kWh (kun elbiler, tal eller entitet)",
+          "ai_task_entity": "AI til aflæsning af kvitteringer (tom = automatisk Gemini)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Til priser i Tyskland. Gratis nøgle på creativecommons.tankerkoenig.de, eller lad feltet stå tomt (kvitteringen er nok).",
+        "data": {
+          "tankerkoenig_key": "Tankerkoenig API-nøgle (gratis, personlig)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Legitimationsoplysninger fra Meta-udviklerportalen, se README. Webhook-adresse: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Adgangstoken (permanent)",
+          "wa_phone_id": "Telefonnummer-ID",
+          "wa_verify": "Webhook-verifikationstoken (du vælger selv)",
+          "wa_secret": "App-hemmelighed",
+          "wa_template": "Skabelonnavn (WhatsApp-skabelon med én variabel, til beskeder efter 24 timer)",
+          "wa_lang": "Skabelonens sprogkode"
+        }
+      },
+      "device": {
+        "title": "Overtag et køretøj fra en integration",
+        "description": "Trin 2: Vælg din bils enhed (fra producentens integration), så foreslår Drive Energy Doc drivmiddel, niveau, kilometertæller og positionssensorer. Du kontrollerer alt i næste trin. Hvis der ikke findes noget, indtaster du sensorerne dér manuelt.",
+        "data": {
+          "device_id": "Bilens enhed (valgfrit)"
+        }
+      },
+      "vehicle": {
+        "title": "Tilføj køretøj",
+        "description": "{plate_preview}\n\n{image_preview}\n\nEfter “OK” ser du den tegnede nummerplade, før noget gemmes.",
+        "sections": {
+          "vehicle": {
+            "name": "Køretøj",
+            "data": {
+              "name": "Navn",
+              "energy": "Drivmiddel",
+              "phev": "Plug-in-hybrid (bilen tankes og lades begge dele)",
+              "capacity": "Tank / batteri (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Sensorer (valgfrit, til automatisk registrering)",
+            "data": {
+              "level_entity": "Brændstof- / opladningsniveau (%)",
+              "odometer_entity": "Kilometertæller",
+              "tracker_entity": "GPS-position (device_tracker)",
+              "power_entity": "Bilens ladeeffekt (valgfrit, til AC/DC)",
+              "charge_type_entity": "Bilens ladetype (valgfrit, sensor med AC/DC)",
+              "max_ac_kw": "Bilens maksimale AC-ladeeffekt (kW, standard 11)"
+            }
+          },
+          "look": {
+            "name": "Udseende og sprog",
+            "data": {
+              "license_plate": "Nummerplade",
+              "plate_country": "Nummerpladens land",
+              "vehicle_type": "Køretøjstype (f.eks. BMW X1 20d)",
+              "language": "Botsvarenes sprog (tom = som HA)",
+              "image_entity": "Køretøjsbillede (entitet)",
+              "image_upload": "Upload køretøjsbillede (har forrang)",
+              "image_remove": "Fjern uploadet billede"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Plug-in-hybrid",
+        "description": "Kun for plug-in-hybrider: batteriniveau (%), så opladning registreres, og batteristørrelse i kWh. Begge dele er valgfrie; uden sensor registrerer du opladning via kvittering, foto eller manuelt.",
+        "data": {
+          "level_entity_electric": "Batteriets opladningsniveau (%, valgfrit)",
+          "capacity_electric": "Batterikapacitet (kWh)"
+        }
+      },
+      "plate_preview": {
+        "title": "Kontroller nummerpladen",
+        "description": "{plate_preview}\n\n{image_preview}\n\nSådan tegnes nummerpladen med det valgte land. Passer det?",
+        "data": {
+          "ok": "Passer, gem (fjern markeringen for at gå tilbage og ændre det)"
+        }
+      },
+      "messaging_result": {
+        "title": "Testresultat",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Gem",
+          "msg_again": "Send igen",
+          "msg_back": "Tilbage til formularen"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Push-besked til din telefon, et tryk åbner panelet.",
+        "data": {
+          "companion_on": "Kanal aktiv for dette køretøj",
+          "notify_service": "Notify-tjeneste (notify.mobile_app_…)",
+          "push_detect": "Push, når tankning registreres, og når en kvittering mangler",
+          "push_timing": "Tidspunkt for beskeden",
+          "quick_link": "Push-link: et tryk åbner direkte fotooptagelsen (kamera)",
+          "test": "Send testbesked"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Egen bot eller egen chat pr. køretøj.",
+        "data": {
+          "telegram_on": "Kanal aktiv for dette køretøj",
+          "telegram_token": "Bottoken",
+          "telegram_chat_id": "Dit chat-ID (ikke botens: send /start til botten, så fortæller den det)",
+          "telegram_detect": "Besked, når tankning registreres, og når en kvittering mangler",
+          "telegram_timing": "Tidspunkt for beskeden",
+          "test": "Send testbesked"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "Førerens nummer. Adgangsdataene findes i indstillingerne.",
+        "data": {
+          "whatsapp_on": "Kanal aktiv for dette køretøj",
+          "wa_phone": "Førerens mobilnummer (med landekode, f.eks. 491701234567)",
+          "whatsapp_detect": "Besked, når tankning registreres, og når en kvittering mangler",
+          "whatsapp_timing": "Tidspunkt for beskeden",
+          "test": "Send testbesked"
+        }
+      },
+      "wallbox": {
+        "title": "Hjemme-wallbox (valgfrit)",
+        "description": "Kun til køretøjer, der lades derhjemme. En stiksensor afslutter en opladning, når stikket trækkes ud, og der ikke allerede er en pause (f.eks. skyer under overskudsopladning).\n\n{home_charging}\n\nTæller og effekt for en wallbox uden EV Home Charging indtastes senere under Konfigurer → Hjemme-wallbox.",
+        "data": {
+          "plug_entity": "Stik: bil tilsluttet (sensor, valgfrit)"
+        }
+      },
+      "summary": {
+        "title": "Kontrolrapport",
+        "description": "{report}\n\n✅ i orden · ⚠️ kontroller · ℹ️ bemærk. Alt kan ændres senere under Konfigurer.",
+        "data": {
+          "ok": "Opret køretøjet nu (fjern markeringen for at gå tilbage til formularen)"
+        }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "wa_invalid": "Adgang til WhatsApp afvist af Meta: {detail}",
+      "tg_invalid": "Telegram-token er ugyldigt: {detail}",
+      "no_odometer": "Kilometerstanden er ukendt: angiv kilometerstanden ved sidste service."
+    },
+    "abort": {
+      "no_channel": "Der er endnu ikke oprettet en kanal til dette køretøj (menuen “Messaging”).",
+      "not_loaded": "Køretøjet er ikke indlæst lige nu.",
+      "not_ready": "Køretøjet er ikke indlæst endnu. Vent et øjeblik."
+    },
+    "step": {
+      "init": {
+        "menu_options": {
+          "general": "Kanaler, priskilde, AI",
+          "price_key": "Tankerkoenig-nøgle",
+          "whatsapp": "WhatsApp-adgang",
+          "basic": "Køretøjsdata",
+          "messaging_companion": "Companion app (push)",
+          "messaging_telegram": "Telegram",
+          "messaging_whatsapp": "WhatsApp",
+          "thresholds": "Registrering af tankning (finjustering)",
+          "wallbox": "Hjemme-wallbox (valgfrit, eksperimentelt)",
+          "trips": "Kørebog (enkelte ture)",
+          "service": "Service (påmindelse)",
+          "import": "Importér bilens sensorer"
+        }
+      },
+      "general": {
+        "title": "Generelt",
+        "description": "",
+        "data": {
+          "channels": "Hvordan skal Drive Energy Doc kommunikere med dig?",
+          "price_provider": "Kilde til brændstofpriser",
+          "electric_price": "Elpris €/kWh (kun elbiler, tal eller entitet)",
+          "ai_task_entity": "AI til aflæsning af kvitteringer (tom = automatisk Gemini)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Til priser i Tyskland. Gratis nøgle på creativecommons.tankerkoenig.de, eller lad feltet stå tomt (kvitteringen er nok).",
+        "data": {
+          "tankerkoenig_key": "Tankerkoenig API-nøgle (gratis, personlig)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Legitimationsoplysninger fra Meta-udviklerportalen, se README. Webhook-adresse: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Adgangstoken (permanent)",
+          "wa_phone_id": "Telefonnummer-ID",
+          "wa_verify": "Webhook-verifikationstoken (du vælger selv)",
+          "wa_secret": "App-hemmelighed",
+          "wa_template": "Skabelonnavn (WhatsApp-skabelon med én variabel, til beskeder efter 24 timer)",
+          "wa_lang": "Skabelonens sprogkode"
+        }
+      },
+      "basic": {
+        "title": "Køretøjsdata",
+        "description": "{plate_preview}\n\n{image_preview}\n\nEfter “OK” ser du den tegnede nummerplade, før noget gemmes.",
+        "sections": {
+          "vehicle": {
+            "name": "Køretøj",
+            "data": {
+              "name": "Navn",
+              "energy": "Drivmiddel",
+              "phev": "Plug-in-hybrid (bilen tankes og lades begge dele)",
+              "capacity": "Tank / batteri (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Sensorer (valgfrit, til automatisk registrering)",
+            "data": {
+              "level_entity": "Brændstof- / opladningsniveau (%)",
+              "odometer_entity": "Kilometertæller",
+              "tracker_entity": "GPS-position (device_tracker)",
+              "power_entity": "Bilens ladeeffekt (valgfrit, til AC/DC)",
+              "charge_type_entity": "Bilens ladetype (valgfrit, sensor med AC/DC)",
+              "max_ac_kw": "Bilens maksimale AC-ladeeffekt (kW, standard 11)"
+            }
+          },
+          "look": {
+            "name": "Udseende og sprog",
+            "data": {
+              "license_plate": "Nummerplade",
+              "plate_country": "Nummerpladens land",
+              "vehicle_type": "Køretøjstype (f.eks. BMW X1 20d)",
+              "language": "Botsvarenes sprog (tom = som HA)",
+              "image_entity": "Køretøjsbillede (entitet)",
+              "image_upload": "Upload køretøjsbillede (har forrang)",
+              "image_remove": "Fjern uploadet billede"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Plug-in-hybrid",
+        "description": "Kun for plug-in-hybrider: batteriniveau (%), så opladning registreres, og batteristørrelse i kWh. Begge dele er valgfrie; uden sensor registrerer du opladning via kvittering, foto eller manuelt.",
+        "data": {
+          "level_entity_electric": "Batteriets opladningsniveau (%, valgfrit)",
+          "capacity_electric": "Batterikapacitet (kWh)"
+        }
+      },
+      "thresholds": {
+        "title": "Registrering af tankning (finjustering)",
+        "description": "Standardværdierne passer som regel.\n\nHviletiden afslutter en tankning. En opladning (elektrisk) afsluttes med den kun, når hverken en stiksensor eller positionen eller kilometertælleren er kendt. Ellers forbliver den åben gennem pauser (f.eks. skyer under overskudsopladning) og afsluttes, når stikket trækkes ud, når bilen kører væk, eller efter 48 timer uden stigning. For at afslutte den med det samme brug knappen \"Afslut opladning nu\" i panelet.",
+        "data": {
+          "min_increase": "Minimumsstigning (%)",
+          "settle_seconds": "Hviletid uden stigning (s), afslutter tankning; opladning kun uden stiksensor/position",
+          "min_distance": "Mindste afstand fra tankstationen (m)",
+          "require_distance": "Kræv afstand fra tankstationen for at afslutte",
+          "grid_co2": "CO₂ pr. kWh strøm (g), til CO₂-sensorerne"
+        }
+      },
+      "plate_preview": {
+        "title": "Kontroller nummerpladen",
+        "description": "{plate_preview}\n\n{image_preview}\n\nSådan tegnes nummerpladen med det valgte land. Passer det?",
+        "data": {
+          "ok": "Passer, gem (fjern markeringen for at gå tilbage og ændre det)"
+        }
+      },
+      "messaging_result": {
+        "title": "Testresultat",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Gem",
+          "msg_again": "Send igen",
+          "msg_back": "Tilbage til formularen"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Push-besked til din telefon, et tryk åbner panelet.",
+        "data": {
+          "companion_on": "Kanal aktiv for dette køretøj",
+          "notify_service": "Notify-tjeneste (notify.mobile_app_…)",
+          "push_detect": "Push, når tankning registreres, og når en kvittering mangler",
+          "push_timing": "Tidspunkt for beskeden",
+          "quick_link": "Push-link: et tryk åbner direkte fotooptagelsen (kamera)",
+          "test": "Send testbesked"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Egen bot eller egen chat pr. køretøj.",
+        "data": {
+          "telegram_on": "Kanal aktiv for dette køretøj",
+          "telegram_token": "Bottoken",
+          "telegram_chat_id": "Dit chat-ID (ikke botens: send /start til botten, så fortæller den det)",
+          "telegram_detect": "Besked, når tankning registreres, og når en kvittering mangler",
+          "telegram_timing": "Tidspunkt for beskeden",
+          "test": "Send testbesked"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "Førerens nummer. Adgangsdataene findes i indstillingerne.",
+        "data": {
+          "whatsapp_on": "Kanal aktiv for dette køretøj",
+          "wa_phone": "Førerens mobilnummer (med landekode, f.eks. 491701234567)",
+          "whatsapp_detect": "Besked, når tankning registreres, og når en kvittering mangler",
+          "whatsapp_timing": "Tidspunkt for beskeden",
+          "test": "Send testbesked"
+        }
+      },
+      "wallbox": {
+        "title": "Hjemme-wallbox (valgfrit, eksperimentelt)",
+        "description": "Kun til køretøjer, der lades derhjemme. Med wallboxens energitæller tager Drive Energy Doc den faktisk leverede energi (inklusive ladetab) og lærer tabene heraf. Hvis bilen blev ladet et andet sted, eller to biler lades på samme wallbox samtidig, tages mængden ikke, og estimatet bevares.",
+        "data": {
+          "wb_energy_entity": "Wallboxens energitæller (kWh, stiger kun under opladning) – lad feltet stå tomt, hvis EV Home Charging styrer wallboxen",
+          "wb_power_entity": "Wallboxens ladeeffekt (valgfrit, mere præcis start)",
+          "wb_price_entity": "Pris pr. kWh for opladningen (sensor, f.eks. blandingspris; tom = elpris fra indstillingerne)",
+          "wb_solar_entity": "Solandel af opladningen i % (sensor, valgfrit)",
+          "plug_entity": "Stik: bil tilsluttet (sensor, valgfrit; opladningen slutter så kun ved udtrækning af stikket eller afkørsel)"
+        }
+      },
+      "trips": {
+        "title": "Kørebog",
+        "description": "Sensoren “Er i bilen”: en tekstsensor, som en Genveje-automatisering sætter til bilens navn (f.eks. “Audi”), når telefonen forbinder til bilens Bluetooth, og rydder ved afbrydelse, identificerer bilen præcist. En kontakt som fokus Kørsel siger kun, at personen sidder i en eller anden bil. Med en servicepåmindelse (Konfigurer → Service) tilføjes “Syn forfalder” automatisk til kørebogen. Kørebog: ture hentes fra bilens kilometertæller og position, uden disse sensorer fra førerens telefon (kun ture over ca. 15 km/t). Som standard er der ingen notifikationer; hvem der kørte, og om turen var privat eller erhverv, angiver du i panelet. Hvis du vil, spørger en notifikation med knapper efter hver tur (Companion app og/eller Telegram). Med kun én fører springes spørgsmålet om fører over. Adressen på start og mål slås op via OpenStreetMap (Nominatim); positionen afrundet til ca. 10 m sendes.",
+        "data": {
+          "trips_on": "Registrér enkelte ture (kørebog)",
+          "trip_drivers": "Førere, f.eks. Alex=device_tracker.alex_phone, Sam (telefon valgfri)",
+          "trip_gap_min": "Minutter stilstand, før en tur regnes som afsluttet",
+          "trip_ask_driver": "Spørg efter hver tur, hvem der kørte (notifikation)",
+          "trip_ask_purpose": "Spørg efter hver tur, om den var privat eller erhverv (notifikation)",
+          "trip_default_purpose": "Formål, når der ikke spørges",
+          "trip_notify_companion": "Send spørgsmålene til Companion app",
+          "trip_notify_telegram": "Send spørgsmålene til Telegram",
+          "trip_test": "Send en testtur (spørgsmål som i drift; testturen slettes efter 30 minutter)",
+          "trip_alert_entities": "Bilsensorer, der skal rapporteres (advarsel, dæktryk, oliestand, syn, vinduer/døre …): tilføj en note til kørebogen; foreslået fra bilens enhed",
+          "trip_car_signals": "Sensoren “Er i bilen” pr. fører, f.eks. Alex=input_text.alex_in_car, Sam=binary_sensor.sam_driving_focus"
+        }
+      },
+      "service": {
+        "title": "Servicepåmindelse",
+        "description": "Sensoren “Næste service om” tæller afstanden ned til næste service og bliver negativ, når den er overskredet. Et interval på 0 slår påmindelsen fra. Efter en service markerer du “Service udført nu”: den aktuelle kilometerstand tæller så som servicestand.",
+        "data": {
+          "service_interval": "Afstand til næste service",
+          "service_odometer": "Kilometerstand ved sidste service (tom: aktuel stand)",
+          "service_now": "Service udført nu (aktuel kilometerstand)"
+        }
+      },
+      "import": {
+        "title": "Importér bilens sensorer",
+        "description": "Vælg bilens enhed fra dens integration (f.eks. Audi Connect, BMW, Tesla). Kilometertæller, position, brændstof- eller opladningsniveau, ladeeffekt og kørebogens advarselssensorer (dæktryk, advarsler, oliestand, syn, vinduer …) registreres automatisk. Du kan se, hvad der bliver anvendt, før det gemmes.",
+        "data": {
+          "device_id": "Bilens enhed",
+          "overwrite": "Erstat eksisterende indtastninger (ellers udfyldes kun tomme felter)"
+        }
+      },
+      "import_result": {
+        "title": "Importresultat",
+        "description": "Dette bliver anvendt (tryk på Send for at gemme):\n\n{result}"
+      }
+    }
+  },
+  "exceptions": {
+    "vehicle_not_found": {
+      "message": "Køretøjet blev ikke fundet"
+    },
+    "no_odometer_service": {
+      "message": "Kilometerstanden er ukendt: angiv feltet “kilometerstand”."
+    },
+    "bad_trip_range": {
+      "message": "Slutningen skal ligge efter starten, og distancen skal være større end 0."
+    },
+    "channel_failed": {
+      "message": "{channel}: {detail}"
+    }
+  },
+  "selector": {
+    "channels": {
+      "options": {
+        "companion": "Companion app (push, foto i Drive Energy Doc-panelet)",
+        "telegram": "Telegram",
+        "whatsapp": "WhatsApp"
+      }
+    },
+    "push_timing": {
+      "options": {
+        "auto": "Automatisk (brændstof: ved start, elektrisk: ved slut)",
+        "start": "Ved start af tankning / opladning",
+        "end": "Ved afslutning af tankning / opladning",
+        "none": "Ingen notifikation"
+      }
+    },
+    "provider": {
+      "options": {
+        "auto": "Automatisk efter land",
+        "none": "Ingen (kun kvittering)",
+        "tankerkoenig": "Tankerkoenig (DE, nøgle)",
+        "econtrol_at": "E-Control (AT, ingen nøgle)",
+        "prix_fr": "prix-carburants (FR, ingen nøgle)",
+        "minetur_es": "MINETUR (ES, ingen nøgle)",
+        "mimit_it": "MIMIT Osservaprezzi (IT, ingen nøgle)"
+      }
+    },
+    "energy": {
+      "options": {
+        "diesel": "Diesel",
+        "e5": "Benzin E5",
+        "e10": "Benzin E10",
+        "lpg": "LPG (autogas)",
+        "electric": "Elektrisk"
+      }
+    },
+    "test_channel": {
+      "options": {
+        "whatsapp": "WhatsApp",
+        "telegram": "Telegram",
+        "companion": "Companion app",
+        "all": "Alle konfigurerede kanaler"
+      }
+    },
+    "trip_purpose": {
+      "options": {
+        "none": "Ingen (indstilles i panelet)",
+        "private": "Privat",
+        "business": "Erhverv"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "idle": "Inaktiv",
+          "candidate": "Stigning registreret",
+          "refuelling": "Tankning"
+        }
+      },
+      "last_refuel": {
+        "name": "Seneste tankning"
+      },
+      "last_price": {
+        "name": "Seneste pris"
+      },
+      "consumption": {
+        "name": "Forbrug (gns. af de seneste 5)"
+      },
+      "consumption_electric": {
+        "name": "Elforbrug (gns. af de seneste 5)"
+      },
+      "cost_12m": {
+        "name": "Omkostninger 12 måneder"
+      },
+      "odometer": {
+        "name": "Kilometertæller"
+      },
+      "cost_100km_12m": {
+        "name": "Omkostninger pr. 100 afstandsenheder (12 måneder)"
+      },
+      "solar_12m": {
+        "name": "Solandel (12 måneder)"
+      },
+      "loss_12m": {
+        "name": "Ladetab (12 måneder)"
+      },
+      "co2_12m": {
+        "name": "CO₂ (12 måneder)"
+      },
+      "co2_km_12m": {
+        "name": "CO₂ pr. afstand (12 måneder)"
+      },
+      "next_service": {
+        "name": "Næste service om"
+      },
+      "live_kwh": {
+        "name": "Ladeenergi"
+      },
+      "live_power": {
+        "name": "Ladeeffekt"
+      }
+    },
+    "button": {
+      "simulate_refuel": {
+        "name": "Simulér tankning"
+      },
+      "simulate_charge": {
+        "name": "Simulér opladning"
+      },
+      "simulate_trip": {
+        "name": "Simulér tur"
+      }
+    },
+    "binary_sensor": {
+      "charging": {
+        "name": "Opladning"
+      }
+    }
+  }
+}

@@ -1,0 +1,521 @@
+{
+  "config": {
+    "error": {
+      "wa_invalid": "Den Zougang zu WhatsApp gouf vu Meta ofgeleent: {detail}",
+      "tg_invalid": "Telegram-Token ass ongülteg: {detail}"
+    },
+    "abort": {
+      "seed_done": "D’Gefierer ginn ageriicht.",
+      "already_configured": "Scho konfiguréiert."
+    },
+    "step": {
+      "welcome": {
+        "title": "Wëllkomm bei Drive Energy Doc",
+        "description": "De Assistent féiert dech a puer Schrëtt duerch d'Astellung a kontrolléiert um Enn, wat funktionéiert. Wéi sollen d'Daten an däi Logbuch kommen?",
+        "menu_options": {
+          "mode_sensors": "Vun de Sensore vu mengem Auto (automatesch, recommandéiert)",
+          "mode_photo": "Nëmme mat Foto a Quittung (keng Sensore néideg)"
+        }
+      },
+      "settings": {
+        "title": "Drive Energy Doc: Astellungen",
+        "description": "Schrëtt 1: Gëllt fir all Gefierer. De Companion-app-Kanal brauch kee Kont, Telegram brauch e Bot, WhatsApp e Meta-Business-Kont. Duerno geet et direkt mat dengem éischte Gefier weider.\n\n{ai_hint}",
+        "data": {
+          "channels": "Wéi soll Drive Energy Doc mat dir kommunizéieren?",
+          "price_provider": "Quell fir d'Brennstoffpräisser",
+          "electric_price": "Stroumpräis €/kWh (nëmmen EV, Zuel oder Entitéit)",
+          "ai_task_entity": "KI fir Quittunge liesen (eidel = automatesch Gemini)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Fir Präisser an Däitschland. Gratis Schlëssel op creativecommons.tankerkoenig.de, oder eidel loossen (d'Quittung geneegt).",
+        "data": {
+          "tankerkoenig_key": "Tankerkoenig-API-Schlëssel (gratis, perséinlech)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Zougangsdate vum Meta-Entwécklerportal, kuck README. Webhook-Adress: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Zougangs-Token (permanent)",
+          "wa_phone_id": "ID vun der Telefonsnummer",
+          "wa_verify": "Webhook-Verifikatiouns-Token (däi Choix)",
+          "wa_secret": "App-Geheimnis",
+          "wa_template": "Numm vum Modell (WhatsApp-Modell mat enger Variabel, fir Messagen no 24 h)",
+          "wa_lang": "Sproochcode vum Modell"
+        }
+      },
+      "device": {
+        "title": "E Gefier aus enger Integratioun iwwerhuelen",
+        "description": "Schrëtt 2: Wiel den Apparat vun dengem Auto (aus der Integratioun vum Hiersteller) an Drive Energy Doc proposéiert Antriebsart, Niveau, Kilometerzieler a Positiounssensoren. Du kontrolléiers alles am nächste Schrëtt. Gëtt näischt fonnt, gëss du d'Sensore do vun Hand an.",
+        "data": {
+          "device_id": "Apparat vum Auto (optional)"
+        }
+      },
+      "vehicle": {
+        "title": "Gefier derbäisetzen",
+        "description": "{plate_preview}\n\n{image_preview}\n\nNom „OK“ gesäis du d'gezeechent Nummerplack, ier eppes gespäichert gëtt.",
+        "sections": {
+          "vehicle": {
+            "name": "Gefier",
+            "data": {
+              "name": "Numm",
+              "energy": "Antrieb",
+              "phev": "Plug-in-Hybrid (d'Auto gëtt souwuel getankt wéi och gelueden)",
+              "capacity": "Tank / Batterie (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Sensoren (optional, fir automatesch Erkennung)",
+            "data": {
+              "level_entity": "Brennstoff- / Luedniveau (%)",
+              "odometer_entity": "Kilometerzieler",
+              "tracker_entity": "GPS-Positioun (device_tracker)",
+              "power_entity": "Luedleeschtung vum Auto (optional, fir AC/DC)",
+              "charge_type_entity": "Luedart vum Auto (optional, Sensor mat AC/DC)",
+              "max_ac_kw": "Maximal AC-Luedleeschtung vum Auto (kW, Standard 11)"
+            }
+          },
+          "look": {
+            "name": "Ausgesinn a Sprooch",
+            "data": {
+              "license_plate": "Nummerplack",
+              "plate_country": "Land vun der Nummerplack",
+              "vehicle_type": "Gefiertyp (z. B. BMW X1 20d)",
+              "language": "Sprooch vun den Äntwerte vum Bot (eidel = wéi HA)",
+              "image_entity": "Bild vum Gefier (Entitéit)",
+              "image_upload": "Bild vum Gefier eropluede (huet Virrang)",
+              "image_remove": "Eropgelueden Bild ewechhuelen"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Plug-in-Hybrid",
+        "description": "Nëmme fir Plug-in-Hybriden: Batterieniveau (%), fir dass d'Lueden erkannt gëtt, a Batteriegréisst a kWh. Béides ass optional; ouni Sensor protokolléiers du d'Lueden per Quittung, Foto oder vun Hand.",
+        "data": {
+          "level_entity_electric": "Batterieluednivau (%, optional)",
+          "capacity_electric": "Batteriekapazitéit (kWh)"
+        }
+      },
+      "plate_preview": {
+        "title": "Nummerplack kontrolléieren",
+        "description": "{plate_preview}\n\n{image_preview}\n\nSou gëtt d'Nummerplack mat dem gewielte Land gezeechent. Passt et?",
+        "data": {
+          "ok": "Passt, späicheren (Haken ewechhuelen fir zeréckzegoen an z'änneren)"
+        }
+      },
+      "messaging_result": {
+        "title": "Testresultat",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Späicheren",
+          "msg_again": "Nach eng Kéier schécken",
+          "msg_back": "Zréck zum Formulaire"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Push-Message op däin Handy, en Tipp mécht de Panel op.",
+        "data": {
+          "companion_on": "Kanal aktiv fir dëst Gefier",
+          "notify_service": "Notify-Service (notify.mobile_app_…)",
+          "push_detect": "Push, wann en Tanke erkannt gëtt a wann eng Quittung feelt",
+          "push_timing": "Zäitpunkt vun der Message",
+          "quick_link": "Push-Link: en Tipp mécht direkt d'Fotoopnam (Kamera) op",
+          "test": "Testmessage schécken"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Eegene Bot oder eegene Chat pro Gefier.",
+        "data": {
+          "telegram_on": "Kanal aktiv fir dëst Gefier",
+          "telegram_token": "Bot-Token",
+          "telegram_chat_id": "Deng Chat-ID (net déi vum Bot: schéck /start un de Bot, e seet se dir)",
+          "telegram_detect": "Message, wann en Tanke erkannt gëtt a wann eng Quittung feelt",
+          "telegram_timing": "Zäitpunkt vun der Message",
+          "test": "Testmessage schécken"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "D'Nummer vum Chauffer. D'Zougangsdate sinn an den Astellungen.",
+        "data": {
+          "whatsapp_on": "Kanal aktiv fir dëst Gefier",
+          "wa_phone": "Handysnummer vum Chauffer (mat Landesvirwahl, z. B. 491701234567)",
+          "whatsapp_detect": "Message, wann en Tanke erkannt gëtt a wann eng Quittung feelt",
+          "whatsapp_timing": "Zäitpunkt vun der Message",
+          "test": "Testmessage schécken"
+        }
+      },
+      "wallbox": {
+        "title": "Heem-Wallbox (optional)",
+        "description": "Nëmme fir Gefierer, déi doheem lueden. E Stecker-Sensor beendegt e Luedvirgang, wann de Stecker erausgezu gëtt an en net schonn an enger Paus ass (z. B. Wolleken beim Lueden mat Iwwerschoss).\n\n{home_charging}\n\nZieler a Leeschtung vun enger Wallbox ouni EV Home Charging gi méi spéit ënner Konfiguréieren → Heem-Wallbox ageschriwwen.",
+        "data": {
+          "plug_entity": "Stecker: Auto verbonnen (Sensor, optional)"
+        }
+      },
+      "summary": {
+        "title": "Kontrollbericht",
+        "description": "{report}\n\n✅ an der Rei · ⚠️ kontrolléieren · ℹ️ Notiz. Alles kann méi spéit ënner Konfiguréieren geännert ginn.",
+        "data": {
+          "ok": "Gefier elo uleeën (Haken ewechhuelen fir zréck zum Formulaire)"
+        }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "wa_invalid": "Den Zougang zu WhatsApp gouf vu Meta ofgeleent: {detail}",
+      "tg_invalid": "Telegram-Token ass ongülteg: {detail}",
+      "no_odometer": "De Kilometerstand ass net bekannt: gitt w.e.g. de Stand vum leschte Service an."
+    },
+    "abort": {
+      "no_channel": "Fir dëst Gefier ass nach kee Kanal ageriicht (Menü „Messaging“).",
+      "not_loaded": "D’Gefier ass momentan net gelueden.",
+      "not_ready": "D’Gefier ass nach net gelueden. Waart w.e.g. e Moment."
+    },
+    "step": {
+      "init": {
+        "menu_options": {
+          "general": "Kanäl, Präisquell, KI",
+          "price_key": "Tankerkoenig-Schlëssel",
+          "whatsapp": "WhatsApp-Zougang",
+          "basic": "Gefierdaten",
+          "messaging_companion": "Companion app (Push)",
+          "messaging_telegram": "Telegram",
+          "messaging_whatsapp": "WhatsApp",
+          "thresholds": "Tanke-Erkennung (Feinastellung)",
+          "wallbox": "Heem-Wallbox (optional, experimentell)",
+          "trips": "Logbuch (eenzel Fahrten)",
+          "service": "Service (Erënnerung)",
+          "import": "Sensore vum Auto importéieren"
+        }
+      },
+      "general": {
+        "title": "Allgemeng",
+        "description": "",
+        "data": {
+          "channels": "Wéi soll Drive Energy Doc mat dir kommunizéieren?",
+          "price_provider": "Quell fir d'Brennstoffpräisser",
+          "electric_price": "Stroumpräis €/kWh (nëmmen EV, Zuel oder Entitéit)",
+          "ai_task_entity": "KI fir Quittunge liesen (eidel = automatesch Gemini)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Fir Präisser an Däitschland. Gratis Schlëssel op creativecommons.tankerkoenig.de, oder eidel loossen (d'Quittung geneegt).",
+        "data": {
+          "tankerkoenig_key": "Tankerkoenig-API-Schlëssel (gratis, perséinlech)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Zougangsdate vum Meta-Entwécklerportal, kuck README. Webhook-Adress: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Zougangs-Token (permanent)",
+          "wa_phone_id": "ID vun der Telefonsnummer",
+          "wa_verify": "Webhook-Verifikatiouns-Token (däi Choix)",
+          "wa_secret": "App-Geheimnis",
+          "wa_template": "Numm vum Modell (WhatsApp-Modell mat enger Variabel, fir Messagen no 24 h)",
+          "wa_lang": "Sproochcode vum Modell"
+        }
+      },
+      "basic": {
+        "title": "Gefierdaten",
+        "description": "{plate_preview}\n\n{image_preview}\n\nNom „OK“ gesäis du d'gezeechent Nummerplack, ier eppes gespäichert gëtt.",
+        "sections": {
+          "vehicle": {
+            "name": "Gefier",
+            "data": {
+              "name": "Numm",
+              "energy": "Antrieb",
+              "phev": "Plug-in-Hybrid (d'Auto gëtt souwuel getankt wéi och gelueden)",
+              "capacity": "Tank / Batterie (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Sensoren (optional, fir automatesch Erkennung)",
+            "data": {
+              "level_entity": "Brennstoff- / Luedniveau (%)",
+              "odometer_entity": "Kilometerzieler",
+              "tracker_entity": "GPS-Positioun (device_tracker)",
+              "power_entity": "Luedleeschtung vum Auto (optional, fir AC/DC)",
+              "charge_type_entity": "Luedart vum Auto (optional, Sensor mat AC/DC)",
+              "max_ac_kw": "Maximal AC-Luedleeschtung vum Auto (kW, Standard 11)"
+            }
+          },
+          "look": {
+            "name": "Ausgesinn a Sprooch",
+            "data": {
+              "license_plate": "Nummerplack",
+              "plate_country": "Land vun der Nummerplack",
+              "vehicle_type": "Gefiertyp (z. B. BMW X1 20d)",
+              "language": "Sprooch vun den Äntwerte vum Bot (eidel = wéi HA)",
+              "image_entity": "Bild vum Gefier (Entitéit)",
+              "image_upload": "Bild vum Gefier eropluede (huet Virrang)",
+              "image_remove": "Eropgelueden Bild ewechhuelen"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Plug-in-Hybrid",
+        "description": "Nëmme fir Plug-in-Hybriden: Batterieniveau (%), fir dass d'Lueden erkannt gëtt, a Batteriegréisst a kWh. Béides ass optional; ouni Sensor protokolléiers du d'Lueden per Quittung, Foto oder vun Hand.",
+        "data": {
+          "level_entity_electric": "Batterieluednivau (%, optional)",
+          "capacity_electric": "Batteriekapazitéit (kWh)"
+        }
+      },
+      "thresholds": {
+        "title": "Tanke-Erkennung (Feinastellung)",
+        "description": "D'Standardwäerter passen normalerweis.\n\nD'Rouzäit beendegt en Tanken. E Luedvirgang (elektresch) gëtt domat nëmme beendegt, wann weder e Stecker-Sensor nach d'Positioun nach de Kilometerzieler bekannt ass. Soss bleift en duerch Pausen (z. B. Wolleken beim Lueden mat Iwwerschoss) op a gëtt beendegt, wann de Stecker erausgezu gëtt, wann d'Auto fortfiert oder no 48 Stonnen ouni Unstig. Fir en direkt ze beendegen, benotz de Knäppchen „Lueden elo beenden“ am Panel.",
+        "data": {
+          "min_increase": "Mindestunstig (%)",
+          "settle_seconds": "Rouzäit ouni Unstig (s), beendegt en Tanken; Lueden nëmme ouni Stecker-Sensor/Positioun",
+          "min_distance": "Mindestofstand vun der Tankplaz (m)",
+          "require_distance": "Ofstand vun der Tankplaz fir d'Beenden ufuerderen",
+          "grid_co2": "CO₂ pro kWh Stroum (g), fir d'CO₂-Sensoren"
+        }
+      },
+      "plate_preview": {
+        "title": "Nummerplack kontrolléieren",
+        "description": "{plate_preview}\n\n{image_preview}\n\nSou gëtt d'Nummerplack mat dem gewielte Land gezeechent. Passt et?",
+        "data": {
+          "ok": "Passt, späicheren (Haken ewechhuelen fir zeréckzegoen an z'änneren)"
+        }
+      },
+      "messaging_result": {
+        "title": "Testresultat",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Späicheren",
+          "msg_again": "Nach eng Kéier schécken",
+          "msg_back": "Zréck zum Formulaire"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Push-Message op däin Handy, en Tipp mécht de Panel op.",
+        "data": {
+          "companion_on": "Kanal aktiv fir dëst Gefier",
+          "notify_service": "Notify-Service (notify.mobile_app_…)",
+          "push_detect": "Push, wann en Tanke erkannt gëtt a wann eng Quittung feelt",
+          "push_timing": "Zäitpunkt vun der Message",
+          "quick_link": "Push-Link: en Tipp mécht direkt d'Fotoopnam (Kamera) op",
+          "test": "Testmessage schécken"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Eegene Bot oder eegene Chat pro Gefier.",
+        "data": {
+          "telegram_on": "Kanal aktiv fir dëst Gefier",
+          "telegram_token": "Bot-Token",
+          "telegram_chat_id": "Deng Chat-ID (net déi vum Bot: schéck /start un de Bot, e seet se dir)",
+          "telegram_detect": "Message, wann en Tanke erkannt gëtt a wann eng Quittung feelt",
+          "telegram_timing": "Zäitpunkt vun der Message",
+          "test": "Testmessage schécken"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "D'Nummer vum Chauffer. D'Zougangsdate sinn an den Astellungen.",
+        "data": {
+          "whatsapp_on": "Kanal aktiv fir dëst Gefier",
+          "wa_phone": "Handysnummer vum Chauffer (mat Landesvirwahl, z. B. 491701234567)",
+          "whatsapp_detect": "Message, wann en Tanke erkannt gëtt a wann eng Quittung feelt",
+          "whatsapp_timing": "Zäitpunkt vun der Message",
+          "test": "Testmessage schécken"
+        }
+      },
+      "wallbox": {
+        "title": "Heem-Wallbox (optional, experimentell)",
+        "description": "Nëmme fir Gefierer, déi doheem lueden. Mam Energiezieler vun der Wallbox hëlt Drive Energy Doc d'Energie, déi tatsächlech geliwwert gouf (inklusiv Luedverloschter), a léiert doraus d'Verloschter. Huet d'Auto soss anzwousch gelueden oder lueden zwou Autoe gläichzäiteg un der selwechter Wallbox, gëtt de Betrag net iwwerholl an d'Schätzung bleift.",
+        "data": {
+          "wb_energy_entity": "Energiezieler vun der Wallbox (kWh, klëmmt nëmmen beim Lueden) – eidel loossen, wann EV Home Charging d'Wallbox steiert",
+          "wb_power_entity": "Luedleeschtung vun der Wallbox (optional, méi genauen Ufank)",
+          "wb_price_entity": "Präis pro kWh vum Lueden (Sensor, z. B. Mëschpräis; eidel = Stroumpräis aus den Astellungen)",
+          "wb_solar_entity": "Sonnenundeel vum Lueden a % (Sensor, optional)",
+          "plug_entity": "Stecker: Auto verbonnen (Sensor, optional; de Luedvirgang endet dann nëmme beim Erauszéie vum Stecker oder beim Fortfueren)"
+        }
+      },
+      "trips": {
+        "title": "Logbuch",
+        "description": "De Sensor „Ass am Auto“: en Textsensor, deen eng Automatioun vu Kuerzbefeeler (Shortcuts) op den Numm vum Auto setzt (z. B. „Audi“), wann den Handy sech mam Bluetooth vum Auto verbënnt, a beim Trennen läscht, identifizéiert d'Auto genau. E Schalter wéi de Fokus Fueren seet just, dass d'Persoun an iergendengem Auto sëtzt. Mat enger Service-Erënnerung (Konfiguréieren → Service) gëtt „Inspektioun fälleg“ automatesch an d'Logbuch bäigesat. Logbuch: D'Fahrte kommen vum Kilometerzieler a vun der Positioun vum Auto, ouni dës Sensore vum Handy vum Chauffer (nëmmen Fahrte iwwer ongeféier 15 km/h). Standardméisseg gëtt et keng Notifikatiounen; wien gefuer ass a privat oder geschäftlech stells du am Panel an. Wann s du wëlls, freet no all Fahrt eng Notifikatioun mat Knäpp (Companion app an/oder Telegram). Mat nëmmen engem Chauffer gëtt d'Chaufferfro iwwersprong. D'Adress vu Start a Ziel gëtt iwwer OpenStreetMap (Nominatim) opgesicht; d'Positioun op ongeféier 10 m ofgerënnt gëtt geschéckt.",
+        "data": {
+          "trips_on": "Eenzel Fahrten opzeechnen (Logbuch)",
+          "trip_drivers": "Chaufferen, z. B. Alex=device_tracker.alex_phone, Sam (Handy optional)",
+          "trip_gap_min": "Minutte Stëllstand, bis eng Fahrt als beendegt zielt",
+          "trip_ask_driver": "No all Fahrt froen, wien gefuer ass (Notifikatioun)",
+          "trip_ask_purpose": "No all Fahrt froen, ob privat oder geschäftlech (Notifikatioun)",
+          "trip_default_purpose": "Zweck, wann net gefrot gëtt",
+          "trip_notify_companion": "D'Froen un d'Companion app schécken",
+          "trip_notify_telegram": "D'Froen un Telegram schécken",
+          "trip_test": "Testfahrt schécken (Froen wéi am Betrib; d'Testfahrt gëtt no 30 Minutte geläscht)",
+          "trip_alert_entities": "Sensore vum Auto fir ze mellen (Warnung, Reifendrock, Uelegstand, Inspektioun, Fënsteren/Dieren …): setzt eng Notiz an d'Logbuch; proposéiert vum Apparat vum Auto",
+          "trip_car_signals": "De Sensor „Ass am Auto“ pro Chauffer, z. B. Alex=input_text.alex_in_car, Sam=binary_sensor.sam_driving_focus"
+        }
+      },
+      "service": {
+        "title": "Service-Erënnerung",
+        "description": "De Sensor „Nächste Service an“ zielt d'Distanz bis zum nächste Service erof a gëtt negativ, wann en iwwerfälleg ass. En Intervall vun 0 schalt d'Erënnerung aus. No engem Service hak „Service elo gemaach“ un: de aktuelle Kilometerzielerstand gëlt dann als Servicestand.",
+        "data": {
+          "service_interval": "Distanz bis zum nächste Service",
+          "service_odometer": "Kilometerzieler beim leschte Service (eidel: aktuelle Stand)",
+          "service_now": "Service elo gemaach (aktuelle Kilometerzieler)"
+        }
+      },
+      "import": {
+        "title": "Sensore vum Auto importéieren",
+        "description": "Wiel den Apparat vum Auto aus senger Integratioun (z. B. Audi Connect, BMW, Tesla). Kilometerzieler, Positioun, Brennstoff- oder Luedniveau, Luedleeschtung an d'Warnsensore fir d'Logbuch (Reifendrock, Warnungen, Uelegstand, Inspektioun, Fënsteren …) ginn automatesch erkannt. Du gesäis, wat ugewannt gëtt, ier et gespäichert gëtt.",
+        "data": {
+          "device_id": "Apparat vum Auto",
+          "overwrite": "Bestehend Androchnunge ersetzen (soss ginn nëmmen eidel Felder ausgefëllt)"
+        }
+      },
+      "import_result": {
+        "title": "Importresultat",
+        "description": "Dëst gëtt ugewannt (dréck Schécken fir ze späicheren):\n\n{result}"
+      }
+    }
+  },
+  "exceptions": {
+    "vehicle_not_found": {
+      "message": "Gefier net fonnt"
+    },
+    "no_odometer_service": {
+      "message": "De Kilometerstand ass net bekannt: gitt w.e.g. d’Feld „Kilometerstand“ un."
+    },
+    "bad_trip_range": {
+      "message": "D’Enn muss no dem Ufank sinn an d’Distanz muss méi grouss wéi 0 sinn."
+    },
+    "channel_failed": {
+      "message": "{channel}: {detail}"
+    }
+  },
+  "selector": {
+    "channels": {
+      "options": {
+        "companion": "Companion app (Push, Foto am Drive-Energy-Doc-Panel)",
+        "telegram": "Telegram",
+        "whatsapp": "WhatsApp"
+      }
+    },
+    "push_timing": {
+      "options": {
+        "auto": "Automatesch (Brennstoff: um Ufank, elektresch: um Enn)",
+        "start": "Um Ufank vum Tanken / Lueden",
+        "end": "Um Enn vum Tanken / Lueden",
+        "none": "Keng Notifikatioun"
+      }
+    },
+    "provider": {
+      "options": {
+        "auto": "Automatesch no Land",
+        "none": "Keen (nëmmen Quittung)",
+        "tankerkoenig": "Tankerkoenig (DE, Schlëssel)",
+        "econtrol_at": "E-Control (AT, kee Schlëssel)",
+        "prix_fr": "prix-carburants (FR, kee Schlëssel)",
+        "minetur_es": "MINETUR (ES, kee Schlëssel)",
+        "mimit_it": "MIMIT Osservaprezzi (IT, kee Schlëssel)"
+      }
+    },
+    "energy": {
+      "options": {
+        "diesel": "Diesel",
+        "e5": "Benzin E5",
+        "e10": "Benzin E10",
+        "lpg": "LPG (Autogas)",
+        "electric": "Elektresch"
+      }
+    },
+    "test_channel": {
+      "options": {
+        "whatsapp": "WhatsApp",
+        "telegram": "Telegram",
+        "companion": "Companion app",
+        "all": "All konfiguréiert Kanäl"
+      }
+    },
+    "trip_purpose": {
+      "options": {
+        "none": "Keen (am Panel anzestellen)",
+        "private": "Privat",
+        "business": "Geschäftlech"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "idle": "Roueg",
+          "candidate": "Unstig erkannt",
+          "refuelling": "Tanken"
+        }
+      },
+      "last_refuel": {
+        "name": "Lescht Tanken"
+      },
+      "last_price": {
+        "name": "Leschte Präis"
+      },
+      "consumption": {
+        "name": "Verbrauch (Duerchschnëtt vun de leschte 5)"
+      },
+      "consumption_electric": {
+        "name": "Stroumverbrauch (Duerchschnëtt vun de leschte 5)"
+      },
+      "cost_12m": {
+        "name": "Käschten 12 Méint"
+      },
+      "odometer": {
+        "name": "Kilometerzieler"
+      },
+      "cost_100km_12m": {
+        "name": "Käschten pro 100 Distanzunitéiten (12 Méint)"
+      },
+      "solar_12m": {
+        "name": "Sonnenundeel (12 Méint)"
+      },
+      "loss_12m": {
+        "name": "Luedverloscht (12 Méint)"
+      },
+      "co2_12m": {
+        "name": "CO₂ (12 Méint)"
+      },
+      "co2_km_12m": {
+        "name": "CO₂ pro Distanz (12 Méint)"
+      },
+      "next_service": {
+        "name": "Nächste Service an"
+      },
+      "live_kwh": {
+        "name": "Luedenergie"
+      },
+      "live_power": {
+        "name": "Luedleeschtung"
+      }
+    },
+    "button": {
+      "simulate_refuel": {
+        "name": "Tanken simuléieren"
+      },
+      "simulate_charge": {
+        "name": "Lueden simuléieren"
+      },
+      "simulate_trip": {
+        "name": "Fahrt simuléieren"
+      }
+    },
+    "binary_sensor": {
+      "charging": {
+        "name": "Lueden"
+      }
+    }
+  }
+}

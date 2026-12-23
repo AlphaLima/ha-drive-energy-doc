@@ -56,6 +56,18 @@ def _merge(current: dict, user_input: dict, schema: vol.Schema) -> dict:
     return out
 
 
+def device_candidates(hass: HomeAssistant, device_id: str) -> list[dict]:
+    """Entitäten eines Geräts in der Form, die ``discover`` erwartet."""
+    from homeassistant.helpers import entity_registry as er
+
+    ereg = er.async_get(hass)
+    cands = []
+    for ent in er.async_entries_for_device(ereg, device_id, include_disabled_entities=True):
+        st = hass.states.get(ent.entity_id)
+        cands.append({"entity_id": ent.entity_id, "domain": ent.domain, "unit": (st.attributes.get("unit_of_measurement") if st else None) or ent.unit_of_measurement, "device_class": ent.device_class or ent.original_device_class, "state_class": st.attributes.get("state_class") if st else None, "translation_key": ent.translation_key, "original_name": ent.original_name, "name": ent.name, "enabled": ent.disabled_by is None})
+    return cands
+
+
 def notify_options(hass: HomeAssistant) -> list[str]:
     svcs = hass.services.async_services().get("notify", {})
     return [f"notify.{n}" for n in sorted(n for n in svcs if n.startswith("mobile_app_"))]
@@ -293,6 +305,24 @@ def s_thresholds(d: dict) -> vol.Schema:
     )
 
 
+def s_trips(d: dict) -> vol.Schema:
+    return vol.Schema(
+        {
+            vol.Optional(CONF_TRIPS_ON, default=d.get(CONF_TRIPS_ON, False)): bool,
+            vol.Optional(CONF_TRIP_DRIVERS, description={"suggested_value": d.get(CONF_TRIP_DRIVERS)}): str,
+            vol.Optional(CONF_TRIP_GAP, default=d.get(CONF_TRIP_GAP, 10)): _num("min", 2, 120, 1),
+            vol.Optional(CONF_TRIP_SIGNALS, description={"suggested_value": d.get(CONF_TRIP_SIGNALS)}): str,
+            vol.Optional(CONF_TRIP_ASK_DRIVER, default=d.get(CONF_TRIP_ASK_DRIVER, False)): bool,
+            vol.Optional(CONF_TRIP_ASK_PURPOSE, default=d.get(CONF_TRIP_ASK_PURPOSE, False)): bool,
+            vol.Optional(CONF_TRIP_DEFAULT_PURPOSE, default=d.get(CONF_TRIP_DEFAULT_PURPOSE) or "none"): sel.SelectSelector(sel.SelectSelectorConfig(options=["none", "private", "business"], translation_key="trip_purpose")),
+            vol.Optional(CONF_TRIP_NOTIFY["companion"], default=d.get(CONF_TRIP_NOTIFY["companion"], True)): bool,
+            vol.Optional(CONF_TRIP_NOTIFY["telegram"], default=d.get(CONF_TRIP_NOTIFY["telegram"], True)): bool,
+            vol.Optional(CONF_TRIP_ALERTS, description={"suggested_value": d.get(CONF_TRIP_ALERTS) or []}): sel.EntitySelector(sel.EntitySelectorConfig(domain=["binary_sensor", "sensor"], multiple=True)),
+            vol.Optional("trip_test", default=False): bool,   # nur ein Auslöser, wird nicht gespeichert
+        }
+    )
+
+
 async def check_telegram(hass: HomeAssistant, token: str | None) -> tuple[bool, str]:
     if not token:
         return True, ""
@@ -502,14 +532,10 @@ class DriveEnergyDocConfigFlow(_MessagingMixin, ConfigFlow, domain=DOMAIN):  # n
     def _suggest_from_device(self, device_id: str) -> dict:
         """Vorschläge fürs Fahrzeugformular aus den Entitäten des Geräts (nur Vorschläge, der Nutzer prüft sie)."""
         from homeassistant.helpers import device_registry as dr
-        from homeassistant.helpers import entity_registry as er
 
-        ereg = er.async_get(self.hass)
-        cands = []
-        for ent in er.async_entries_for_device(ereg, device_id, include_disabled_entities=True):
-            st = self.hass.states.get(ent.entity_id)
-            cands.append({"entity_id": ent.entity_id, "domain": ent.domain, "unit": (st.attributes.get("unit_of_measurement") if st else None) or ent.unit_of_measurement, "device_class": ent.device_class or ent.original_device_class, "state_class": st.attributes.get("state_class") if st else None, "translation_key": ent.translation_key, "original_name": ent.original_name, "name": ent.name, "enabled": ent.disabled_by is None})
+        cands = device_candidates(self.hass, device_id)
         found = discover.detect(cands)
+        self._alerts = discover.detect_alerts(cands)   # Meldesensoren für das Fahrtenbuch (werden beim Anlegen übernommen)
         dev = dr.async_get(self.hass).async_get(device_id)
         if dev and (dev.name_by_user or dev.name):
             found[CONF_NAME] = dev.name_by_user or dev.name
@@ -591,6 +617,8 @@ class DriveEnergyDocConfigFlow(_MessagingMixin, ConfigFlow, domain=DOMAIN):  # n
             pv = getattr(self, "_pv", None)
             ui, _ = await process_image(self.hass, ui, None, pv[1] if pv and pv[0] == ui.get("image_upload") else None)
             self._data = {CONF_KIND: KIND_VEHICLE, **_clean(_phev_fix(dict(ui), ui))}
+            if getattr(self, "_alerts", None):
+                self._data[CONF_TRIP_ALERTS] = list(self._alerts)
             return await self._after_vehicle()
         shown = await preview_image(self.hass, self, ui)
         return self.async_show_form(step_id="plate_preview", data_schema=vol.Schema({vol.Required("ok", default=True): bool}), description_placeholders={"plate_preview": plate_md(ui, self.hass.config.country), "image_preview": await image_md(self.hass, shown)})
@@ -665,7 +693,7 @@ class DriveEnergyDocOptionsFlow(_MessagingMixin, OptionsFlow):
         enabled = get_settings(self.hass).get(CONF_CHANNELS) or CHANNELS
         cur = self._cur()
         home = ["wallbox"] if (cur.get(CONF_ENERGY) == "electric" or cur.get(CONF_PHEV)) else []   # nur für Fahrzeuge, die laden
-        return self.async_show_menu(step_id="init", menu_options=["basic", *[f"messaging_{c}" for c in CHANNELS if c in enabled], "thresholds", *home])
+        return self.async_show_menu(step_id="init", menu_options=["basic", *[f"messaging_{c}" for c in CHANNELS if c in enabled], "thresholds", "trips", "service", "import", *home])
 
     async def _form(self, step: str, schema: vol.Schema, user_input, check=None) -> ConfigFlowResult:
         errors, detail = {}, ""
@@ -742,6 +770,102 @@ class DriveEnergyDocOptionsFlow(_MessagingMixin, OptionsFlow):
 
     async def async_step_wallbox(self, user_input=None) -> ConfigFlowResult:
         return await self._form("wallbox", s_wallbox(self._cur()), user_input)
+
+    async def async_step_service(self, user_input=None) -> ConfigFlowResult:
+        """Wartungs-Erinnerung: Intervall und Stand der letzten Wartung (die Werte liegen im Fahrzeug, nicht in den Optionen)."""
+        from . import _vehicles   # erst hier: __init__ importiert diese Datei
+
+        v = _vehicles(self.hass).get(self.config_entry.entry_id)
+        if v is None:
+            return self.async_abort(reason="not_ready")
+        mi = v.units["dist"] == "mi"
+        f = 1.609344 if mi else 1.0   # Anzeige in Meilen, wenn Home Assistant imperial rechnet
+        old = v.data.get("service") or {}
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            now_done = bool(user_input.get("service_now"))
+            iv = float(user_input.get("service_interval") or 0) * f
+            last = None if now_done else (float(user_input["service_odometer"]) * f if user_input.get("service_odometer") is not None else old.get("odometer"))
+            had = bool(old)
+            try:
+                v.log_service(last, iv)
+            except ValueError:
+                errors["base"] = "no_odometer"
+            else:
+                if not had and v.data.get("service"):
+                    self.hass.async_create_task(self.hass.config_entries.async_reload(self.config_entry.entry_id))   # der Sensor entsteht erst mit der ersten Erinnerung
+                return self.async_create_entry(data=dict(self.config_entry.options))
+        schema = vol.Schema({
+            vol.Optional("service_interval", default=round(float(old.get("interval") or 0) / f)): _num("mi" if mi else "km", 0, 200000, 1),
+            vol.Optional("service_odometer", description={"suggested_value": None if old.get("odometer") is None else round(float(old["odometer"]) / f)}): _num("mi" if mi else "km", 0, 2000000, 1),
+            vol.Optional("service_now", default=False): bool,
+        })
+        return self.async_show_form(step_id="service", data_schema=schema, errors=errors)
+
+    def _alert_suggestion(self) -> list[str]:
+        """Meldesensoren aus dem Gerät, zu dem die Sensoren dieses Fahrzeugs gehören (nur wenn noch keine gewählt sind)."""
+        dev = self._car_device()
+        return discover.detect_alerts(device_candidates(self.hass, dev)) if dev else []
+
+    def _car_device(self) -> str | None:
+        from homeassistant.helpers import entity_registry as er
+
+        cur, ereg = self._cur(), er.async_get(self.hass)
+        for key in (CONF_ODOMETER, CONF_LEVEL, CONF_TRACKER, CONF_LEVEL_EL):
+            ent = ereg.async_get(cur.get(key) or "")
+            if ent and ent.device_id:
+                return ent.device_id
+        return None
+
+    async def async_step_import(self, user_input=None) -> ConfigFlowResult:
+        """Sensoren des Autos aus dem Gerät der Fahrzeug-Integration übernehmen: leere Felder füllen (oder alle ersetzen) und die Meldesensoren fürs Fahrtenbuch."""
+        de = str(self.hass.config.language).startswith("de")
+        if user_input is not None and user_input.get("device_id"):
+            cands = device_candidates(self.hass, user_input["device_id"])
+            found, alerts = discover.detect(cands), discover.detect_alerts(cands)
+            cur, out, lines = self._cur(), dict(self.config_entry.options), []
+            over = bool(user_input.get("overwrite"))
+            names = {CONF_ODOMETER: "Kilometerstand" if de else "Odometer", CONF_TRACKER: "Position" if de else "Position", CONF_LEVEL: "Füllstand/Ladestand" if de else "Fuel/charge level", CONF_POWER: "Ladeleistung" if de else "Charging power", CONF_CHARGE_TYPE: "Ladeart" if de else "Charge type"}
+            if cur.get(CONF_PHEV):
+                names[CONF_LEVEL_EL] = "Akku-Ladestand" if de else "Battery level"
+            for key, label in names.items():
+                if found.get(key) and (over or not cur.get(key)) and found[key] != cur.get(key):
+                    out[key] = found[key]
+                    lines.append(f"- {label}: `{found[key]}`")
+            if alerts and (over or not cur.get(CONF_TRIP_ALERTS)):
+                out[CONF_TRIP_ALERTS] = alerts
+                lines.append(("- Meldesensoren fürs Fahrtenbuch: " if de else "- Logbook alert sensors: ") + ", ".join(f"`{a}`" for a in alerts))
+            self._import_out = out
+            result = "\n".join(lines) or ("Nichts Neues gefunden: alle Felder sind schon belegt (zum Ersetzen „Vorhandene ersetzen“ ankreuzen)." if de else "Nothing new found: all fields are already set (tick “Replace existing” to overwrite).")
+            return self.async_show_form(step_id="import_result", data_schema=vol.Schema({}), description_placeholders={"result": result})
+        dev = self._car_device()
+        schema = vol.Schema({vol.Required("device_id", description={"suggested_value": dev}): sel.DeviceSelector(sel.DeviceSelectorConfig(multiple=False)), vol.Optional("overwrite", default=False): bool})
+        return self.async_show_form(step_id="import", data_schema=schema)
+
+    async def async_step_import_result(self, user_input=None) -> ConfigFlowResult:
+        return self.async_create_entry(data=getattr(self, "_import_out", None) or dict(self.config_entry.options))
+
+    async def async_step_trips(self, user_input=None) -> ConfigFlowResult:
+        if user_input is None:
+            cur = self._cur()
+            if not cur.get(CONF_TRIP_ALERTS):
+                cur = {**cur, CONF_TRIP_ALERTS: self._alert_suggestion()}   # Vorschlag; der Nutzer prüft ihn im Formular
+            return await self._form("trips", s_trips(cur), None)
+        test = bool(user_input.pop("trip_test", False))
+        if test:   # Testfahrt mit den neuen Einstellungen: erst nach dem Neuladen des Eintrags
+            import asyncio
+
+            from . import _vehicles
+            eid = self.config_entry.entry_id
+            hass = self.hass
+
+            async def _run() -> None:
+                await asyncio.sleep(8)
+                if (v := _vehicles(hass).get(eid)) is not None:
+                    await v.simulate_trip()
+
+            hass.async_create_task(_run())
+        return await self._form("trips", s_trips(self._cur()), user_input)
 
     async def async_step_thresholds(self, user_input=None) -> ConfigFlowResult:
         return await self._form("thresholds", s_thresholds(self._cur()), user_input)

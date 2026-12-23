@@ -1,0 +1,521 @@
+{
+  "config": {
+    "error": {
+      "wa_invalid": "Meta odmítla přístup k WhatsAppu: {detail}",
+      "tg_invalid": "Token Telegramu je neplatný: {detail}"
+    },
+    "abort": {
+      "seed_done": "Vozidla se nastavují.",
+      "already_configured": "Již nakonfigurováno."
+    },
+    "step": {
+      "welcome": {
+        "title": "Vítejte v Drive Energy Doc",
+        "description": "Asistent vás provede nastavením v několika krocích a na konci zkontroluje, co funguje. Jak se mají data dostat do vašeho deníku?",
+        "menu_options": {
+          "mode_sensors": "Ze senzorů mého auta (automaticky, doporučeno)",
+          "mode_photo": "Pouze fotkou a účtenkou (senzory nejsou potřeba)"
+        }
+      },
+      "settings": {
+        "title": "Drive Energy Doc: nastavení",
+        "description": "Krok 1: Platí pro všechna vozidla. Kanál Companion app nevyžaduje účet, Telegram potřebuje bota, WhatsApp firemní účet Meta. Poté rovnou pokračujeme vaším prvním vozidlem.\n\n{ai_hint}",
+        "data": {
+          "channels": "Jak má s vámi Drive Energy Doc komunikovat?",
+          "price_provider": "Zdroj cen paliv",
+          "electric_price": "Cena elektřiny €/kWh (jen elektromobily, číslo nebo entita)",
+          "ai_task_entity": "AI pro čtení účtenek (prázdné = automaticky Gemini)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Pro ceny v Německu. Bezplatný klíč na creativecommons.tankerkoenig.de, nebo nechte prázdné (stačí účtenka).",
+        "data": {
+          "tankerkoenig_key": "Klíč API Tankerkoenig (bezplatný, osobní)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Přihlašovací údaje z vývojářského portálu Meta, viz README. Adresa webhooku: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Přístupový token (trvalý)",
+          "wa_phone_id": "ID telefonního čísla",
+          "wa_verify": "Ověřovací token webhooku (podle vašeho výběru)",
+          "wa_secret": "Tajný klíč aplikace",
+          "wa_template": "Název šablony (šablona WhatsApp s jednou proměnnou, pro zprávy po 24 h)",
+          "wa_lang": "Kód jazyka šablony"
+        }
+      },
+      "device": {
+        "title": "Převzít vozidlo z integrace",
+        "description": "Krok 2: Vyberte zařízení svého auta (z integrace výrobce) a Drive Energy Doc navrhne typ pohonu, hladinu, tachometr a senzory polohy. Vše zkontrolujete v dalším kroku. Pokud se nic nenajde, zadáte senzory tam ručně.",
+        "data": {
+          "device_id": "Zařízení auta (volitelné)"
+        }
+      },
+      "vehicle": {
+        "title": "Přidat vozidlo",
+        "description": "{plate_preview}\n\n{image_preview}\n\nPo stisknutí „OK“ uvidíte nakreslenou poznávací značku, než se cokoli uloží.",
+        "sections": {
+          "vehicle": {
+            "name": "Vozidlo",
+            "data": {
+              "name": "Název",
+              "energy": "Pohon",
+              "phev": "Plug-in hybrid (auto se tankuje i nabíjí)",
+              "capacity": "Nádrž / baterie (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Senzory (volitelné, pro automatické rozpoznání)",
+            "data": {
+              "level_entity": "Hladina paliva / nabití (%)",
+              "odometer_entity": "Tachometr",
+              "tracker_entity": "Poloha GPS (device_tracker)",
+              "power_entity": "Nabíjecí výkon auta (volitelné, pro AC/DC)",
+              "charge_type_entity": "Typ nabíjení auta (volitelné, senzor s AC/DC)",
+              "max_ac_kw": "Maximální výkon AC nabíjení auta (kW, výchozí 11)"
+            }
+          },
+          "look": {
+            "name": "Vzhled a jazyk",
+            "data": {
+              "license_plate": "Poznávací značka",
+              "plate_country": "Země značky",
+              "vehicle_type": "Typ vozidla (např. BMW X1 20d)",
+              "language": "Jazyk odpovědí bota (prázdné = jako v HA)",
+              "image_entity": "Obrázek vozidla (entita)",
+              "image_upload": "Nahrát obrázek vozidla (má přednost)",
+              "image_remove": "Odstranit nahraný obrázek"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Plug-in hybrid",
+        "description": "Jen plug-in hybridy: úroveň nabití baterie (%), aby se rozpoznalo nabíjení, a velikost baterie v kWh. Obojí je volitelné; bez senzoru zaznamenáváte nabíjení účtenkou, fotkou nebo ručně.",
+        "data": {
+          "level_entity_electric": "Úroveň nabití baterie (%, volitelné)",
+          "capacity_electric": "Kapacita baterie (kWh)"
+        }
+      },
+      "plate_preview": {
+        "title": "Zkontrolovat značku",
+        "description": "{plate_preview}\n\n{image_preview}\n\nTakto se značka vykreslí pro zvolenou zemi. Sedí?",
+        "data": {
+          "ok": "Sedí, uložit (zrušením zaškrtnutí se vrátíte a změníte to)"
+        }
+      },
+      "messaging_result": {
+        "title": "Výsledek testu",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Uložit",
+          "msg_again": "Odeslat znovu",
+          "msg_back": "Zpět na formulář"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Push zpráva do telefonu, klepnutím se otevře panel.",
+        "data": {
+          "companion_on": "Kanál aktivní pro toto vozidlo",
+          "notify_service": "Služba oznámení (notify.mobile_app_…)",
+          "push_detect": "Push při rozpoznání tankování a při chybějící účtence",
+          "push_timing": "Načasování zprávy",
+          "quick_link": "Odkaz v push zprávě: klepnutím se přímo otevře pořízení fotky (fotoaparát)",
+          "test": "Odeslat testovací zprávu"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Vlastní bot nebo vlastní chat pro každé vozidlo.",
+        "data": {
+          "telegram_on": "Kanál aktivní pro toto vozidlo",
+          "telegram_token": "Token bota",
+          "telegram_chat_id": "Vaše ID chatu (ne bota: pošlete botovi /start, sdělí vám je)",
+          "telegram_detect": "Zpráva při rozpoznání tankování a při chybějící účtence",
+          "telegram_timing": "Načasování zprávy",
+          "test": "Odeslat testovací zprávu"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "Číslo řidiče. Přístupové údaje jsou v nastavení.",
+        "data": {
+          "whatsapp_on": "Kanál aktivní pro toto vozidlo",
+          "wa_phone": "Mobilní číslo řidiče (s předvolbou země, např. 491701234567)",
+          "whatsapp_detect": "Zpráva při rozpoznání tankování a při chybějící účtence",
+          "whatsapp_timing": "Načasování zprávy",
+          "test": "Odeslat testovací zprávu"
+        }
+      },
+      "wallbox": {
+        "title": "Domácí wallbox (volitelné)",
+        "description": "Jen pro vozidla, která se nabíjejí doma. Senzor zástrčky ukončí nabíjení po odpojení, pokud zrovna neprobíhá pauza (např. mraky při nabíjení z přebytků).\n\n{home_charging}\n\nČítač a výkon wallboxu bez EV Home Charging se zadávají později v části Konfigurovat → Domácí wallbox.",
+        "data": {
+          "plug_entity": "Zástrčka: auto připojeno (senzor, volitelné)"
+        }
+      },
+      "summary": {
+        "title": "Kontrolní zpráva",
+        "description": "{report}\n\n✅ v pořádku · ⚠️ zkontrolovat · ℹ️ poznámka. Vše lze později změnit v části Konfigurovat.",
+        "data": {
+          "ok": "Vytvořit vozidlo nyní (zrušením zaškrtnutí se vrátíte k formuláři)"
+        }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "wa_invalid": "Meta odmítla přístup k WhatsAppu: {detail}",
+      "tg_invalid": "Token Telegramu je neplatný: {detail}",
+      "no_odometer": "Stav tachometru není znám: zadejte stav při poslední službě."
+    },
+    "abort": {
+      "no_channel": "Pro toto vozidlo zatím není nastaven žádný kanál (menu „Messaging“).",
+      "not_loaded": "Vozidlo momentálně není načteno.",
+      "not_ready": "Vozidlo ještě není načteno. Chvíli počkejte."
+    },
+    "step": {
+      "init": {
+        "menu_options": {
+          "general": "Kanály, zdroj cen, AI",
+          "price_key": "Klíč Tankerkoenig",
+          "whatsapp": "Přístup k WhatsApp",
+          "basic": "Údaje o vozidle",
+          "messaging_companion": "Companion app (push)",
+          "messaging_telegram": "Telegram",
+          "messaging_whatsapp": "WhatsApp",
+          "thresholds": "Rozpoznání tankování (jemné ladění)",
+          "wallbox": "Domácí wallbox (volitelné, experimentální)",
+          "trips": "Kniha jízd (jednotlivé jízdy)",
+          "service": "Servis (připomenutí)",
+          "import": "Importovat senzory auta"
+        }
+      },
+      "general": {
+        "title": "Obecné",
+        "description": "",
+        "data": {
+          "channels": "Jak má s vámi Drive Energy Doc komunikovat?",
+          "price_provider": "Zdroj cen paliv",
+          "electric_price": "Cena elektřiny €/kWh (jen elektromobily, číslo nebo entita)",
+          "ai_task_entity": "AI pro čtení účtenek (prázdné = automaticky Gemini)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Pro ceny v Německu. Bezplatný klíč na creativecommons.tankerkoenig.de, nebo nechte prázdné (stačí účtenka).",
+        "data": {
+          "tankerkoenig_key": "Klíč API Tankerkoenig (bezplatný, osobní)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Přihlašovací údaje z vývojářského portálu Meta, viz README. Adresa webhooku: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Přístupový token (trvalý)",
+          "wa_phone_id": "ID telefonního čísla",
+          "wa_verify": "Ověřovací token webhooku (podle vašeho výběru)",
+          "wa_secret": "Tajný klíč aplikace",
+          "wa_template": "Název šablony (šablona WhatsApp s jednou proměnnou, pro zprávy po 24 h)",
+          "wa_lang": "Kód jazyka šablony"
+        }
+      },
+      "basic": {
+        "title": "Údaje o vozidle",
+        "description": "{plate_preview}\n\n{image_preview}\n\nPo stisknutí „OK“ uvidíte nakreslenou poznávací značku, než se cokoli uloží.",
+        "sections": {
+          "vehicle": {
+            "name": "Vozidlo",
+            "data": {
+              "name": "Název",
+              "energy": "Pohon",
+              "phev": "Plug-in hybrid (auto se tankuje i nabíjí)",
+              "capacity": "Nádrž / baterie (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Senzory (volitelné, pro automatické rozpoznání)",
+            "data": {
+              "level_entity": "Hladina paliva / nabití (%)",
+              "odometer_entity": "Tachometr",
+              "tracker_entity": "Poloha GPS (device_tracker)",
+              "power_entity": "Nabíjecí výkon auta (volitelné, pro AC/DC)",
+              "charge_type_entity": "Typ nabíjení auta (volitelné, senzor s AC/DC)",
+              "max_ac_kw": "Maximální výkon AC nabíjení auta (kW, výchozí 11)"
+            }
+          },
+          "look": {
+            "name": "Vzhled a jazyk",
+            "data": {
+              "license_plate": "Poznávací značka",
+              "plate_country": "Země značky",
+              "vehicle_type": "Typ vozidla (např. BMW X1 20d)",
+              "language": "Jazyk odpovědí bota (prázdné = jako v HA)",
+              "image_entity": "Obrázek vozidla (entita)",
+              "image_upload": "Nahrát obrázek vozidla (má přednost)",
+              "image_remove": "Odstranit nahraný obrázek"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Plug-in hybrid",
+        "description": "Jen plug-in hybridy: úroveň nabití baterie (%), aby se rozpoznalo nabíjení, a velikost baterie v kWh. Obojí je volitelné; bez senzoru zaznamenáváte nabíjení účtenkou, fotkou nebo ručně.",
+        "data": {
+          "level_entity_electric": "Úroveň nabití baterie (%, volitelné)",
+          "capacity_electric": "Kapacita baterie (kWh)"
+        }
+      },
+      "thresholds": {
+        "title": "Rozpoznání tankování (jemné ladění)",
+        "description": "Výchozí hodnoty obvykle vyhovují.\n\nKlidová doba ukončí tankování. Nabíjení (elektro) jí končí jen tehdy, když není znám ani senzor zástrčky, ani poloha či tachometr. Jinak zůstává otevřené přes pauzy (např. mraky při nabíjení z přebytků) a končí odpojením, odjezdem auta nebo po 48 hodinách bez nárůstu. Pro okamžité ukončení použijte v panelu tlačítko \"Ukončit nabíjení nyní\".",
+        "data": {
+          "min_increase": "Minimální nárůst (%)",
+          "settle_seconds": "Klidová doba bez nárůstu (s), ukončí tankování; nabíjení jen bez senzoru zástrčky/polohy",
+          "min_distance": "Minimální vzdálenost od čerpací stanice (m)",
+          "require_distance": "Vyžadovat vzdálenost od čerpací stanice pro dokončení",
+          "grid_co2": "CO₂ na kWh elektřiny (g), pro senzory CO₂"
+        }
+      },
+      "plate_preview": {
+        "title": "Zkontrolovat značku",
+        "description": "{plate_preview}\n\n{image_preview}\n\nTakto se značka vykreslí pro zvolenou zemi. Sedí?",
+        "data": {
+          "ok": "Sedí, uložit (zrušením zaškrtnutí se vrátíte a změníte to)"
+        }
+      },
+      "messaging_result": {
+        "title": "Výsledek testu",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Uložit",
+          "msg_again": "Odeslat znovu",
+          "msg_back": "Zpět na formulář"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Push zpráva do telefonu, klepnutím se otevře panel.",
+        "data": {
+          "companion_on": "Kanál aktivní pro toto vozidlo",
+          "notify_service": "Služba oznámení (notify.mobile_app_…)",
+          "push_detect": "Push při rozpoznání tankování a při chybějící účtence",
+          "push_timing": "Načasování zprávy",
+          "quick_link": "Odkaz v push zprávě: klepnutím se přímo otevře pořízení fotky (fotoaparát)",
+          "test": "Odeslat testovací zprávu"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Vlastní bot nebo vlastní chat pro každé vozidlo.",
+        "data": {
+          "telegram_on": "Kanál aktivní pro toto vozidlo",
+          "telegram_token": "Token bota",
+          "telegram_chat_id": "Vaše ID chatu (ne bota: pošlete botovi /start, sdělí vám je)",
+          "telegram_detect": "Zpráva při rozpoznání tankování a při chybějící účtence",
+          "telegram_timing": "Načasování zprávy",
+          "test": "Odeslat testovací zprávu"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "Číslo řidiče. Přístupové údaje jsou v nastavení.",
+        "data": {
+          "whatsapp_on": "Kanál aktivní pro toto vozidlo",
+          "wa_phone": "Mobilní číslo řidiče (s předvolbou země, např. 491701234567)",
+          "whatsapp_detect": "Zpráva při rozpoznání tankování a při chybějící účtence",
+          "whatsapp_timing": "Načasování zprávy",
+          "test": "Odeslat testovací zprávu"
+        }
+      },
+      "wallbox": {
+        "title": "Domácí wallbox (volitelné, experimentální)",
+        "description": "Jen pro vozidla, která se nabíjejí doma. S čítačem energie wallboxu převezme Drive Energy Doc skutečně dodanou energii (včetně ztrát při nabíjení) a ze ztrát se učí. Pokud auto nabíjelo jinde nebo se na stejném wallboxu nabíjejí současně dvě auta, množství se nepřevezme a zůstane odhad.",
+        "data": {
+          "wb_energy_entity": "Čítač energie wallboxu (kWh, roste jen při nabíjení) – nechte prázdné, pokud wallbox řídí EV Home Charging",
+          "wb_power_entity": "Nabíjecí výkon wallboxu (volitelné, přesnější začátek)",
+          "wb_price_entity": "Cena za kWh nabíjení (senzor, např. smíšená cena; prázdné = cena elektřiny z nastavení)",
+          "wb_solar_entity": "Podíl solární energie při nabíjení v % (senzor, volitelné)",
+          "plug_entity": "Zástrčka: auto připojeno (senzor, volitelné; nabíjení pak končí jen odpojením nebo odjezdem)"
+        }
+      },
+      "trips": {
+        "title": "Kniha jízd",
+        "description": "Senzor „Je v autě“: textový senzor, který automatizace Zkratek nastaví na název auta (např. „Audi“), když se telefon připojí k Bluetooth auta, a při odpojení ho vymaže, identifikuje auto přesně. Přepínač, například fokus Řízení, říká jen, že osoba sedí v nějakém autě. S připomenutím servisu (Konfigurovat → Servis) se do knihy jízd automaticky přidá „Prohlídka je na řadě“. Kniha jízd: jízdy se berou z tachometru a polohy auta, bez těchto senzorů z telefonu řidiče (jen jízdy nad cca 15 km/h). Ve výchozím stavu nejsou žádná oznámení; kdo jel a zda soukromě, nebo služebně, nastavíte v panelu. Chcete-li, oznámení s tlačítky se zeptá po každé jízdě (Companion app a/nebo Telegram). Při jediném řidiči se otázka na řidiče přeskočí. Adresa startu a cíle se zjišťuje přes OpenStreetMap (Nominatim); odesílá se poloha zaokrouhlená na cca 10 m.",
+        "data": {
+          "trips_on": "Zaznamenávat jednotlivé jízdy (kniha jízd)",
+          "trip_drivers": "Řidiči, např. Alex=device_tracker.alex_phone, Sam (telefon volitelný)",
+          "trip_gap_min": "Minuty stání, po kterých se jízda považuje za ukončenou",
+          "trip_ask_driver": "Ptát se po každé jízdě, kdo jel (oznámení)",
+          "trip_ask_purpose": "Ptát se po každé jízdě, zda soukromě, nebo služebně (oznámení)",
+          "trip_default_purpose": "Účel, když se nedotazuje",
+          "trip_notify_companion": "Posílat otázky do Companion app",
+          "trip_notify_telegram": "Posílat otázky do Telegramu",
+          "trip_test": "Odeslat testovací jízdu (otázky jako v provozu; testovací jízda se po 30 minutách smaže)",
+          "trip_alert_entities": "Senzory auta k hlášení (varování, tlak v pneumatikách, hladina oleje, prohlídka, okna/dveře …): přidá poznámku do knihy jízd; navrženo ze zařízení auta",
+          "trip_car_signals": "Senzor „Je v autě“ pro každého řidiče, např. Alex=input_text.alex_in_car, Sam=binary_sensor.sam_driving_focus"
+        }
+      },
+      "service": {
+        "title": "Připomenutí servisu",
+        "description": "Senzor „Další servis za“ odpočítává vzdálenost do dalšího servisu a po termínu přejde do záporných hodnot. Interval 0 připomenutí vypne. Po servisu zaškrtněte „Servis hotov nyní“: aktuální stav tachometru se pak počítá jako stav při servisu.",
+        "data": {
+          "service_interval": "Vzdálenost do dalšího servisu",
+          "service_odometer": "Stav tachometru při posledním servisu (prázdné: aktuální stav)",
+          "service_now": "Servis hotov nyní (aktuální stav tachometru)"
+        }
+      },
+      "import": {
+        "title": "Importovat senzory auta",
+        "description": "Vyberte zařízení auta z jeho integrace (např. Audi Connect, BMW, Tesla). Tachometr, poloha, hladina paliva nebo nabití, nabíjecí výkon a senzory upozornění pro knihu jízd (tlak v pneumatikách, varování, hladina oleje, prohlídka, okna …) se rozpoznají automaticky. Před uložením uvidíte, co se použije.",
+        "data": {
+          "device_id": "Zařízení auta",
+          "overwrite": "Nahradit stávající položky (jinak se vyplní jen prázdná pole)"
+        }
+      },
+      "import_result": {
+        "title": "Výsledek importu",
+        "description": "Toto bude použito (uložíte stisknutím Odeslat):\n\n{result}"
+      }
+    }
+  },
+  "exceptions": {
+    "vehicle_not_found": {
+      "message": "Vozidlo nebylo nalezeno"
+    },
+    "no_odometer_service": {
+      "message": "Stav tachometru není znám: uveďte pole „tachometr“."
+    },
+    "bad_trip_range": {
+      "message": "Konec musí být po začátku a vzdálenost musí být větší než 0."
+    },
+    "channel_failed": {
+      "message": "{channel}: {detail}"
+    }
+  },
+  "selector": {
+    "channels": {
+      "options": {
+        "companion": "Companion app (push, fotka v panelu Drive Energy Doc)",
+        "telegram": "Telegram",
+        "whatsapp": "WhatsApp"
+      }
+    },
+    "push_timing": {
+      "options": {
+        "auto": "Automaticky (palivo: na začátku, elektro: na konci)",
+        "start": "Na začátku tankování / nabíjení",
+        "end": "Na konci tankování / nabíjení",
+        "none": "Bez oznámení"
+      }
+    },
+    "provider": {
+      "options": {
+        "auto": "Automaticky podle země",
+        "none": "Žádný (jen účtenka)",
+        "tankerkoenig": "Tankerkoenig (DE, klíč)",
+        "econtrol_at": "E-Control (AT, bez klíče)",
+        "prix_fr": "prix-carburants (FR, bez klíče)",
+        "minetur_es": "MINETUR (ES, bez klíče)",
+        "mimit_it": "MIMIT Osservaprezzi (IT, bez klíče)"
+      }
+    },
+    "energy": {
+      "options": {
+        "diesel": "Nafta",
+        "e5": "Benzin E5",
+        "e10": "Benzin E10",
+        "lpg": "LPG (autoplyn)",
+        "electric": "Elektro"
+      }
+    },
+    "test_channel": {
+      "options": {
+        "whatsapp": "WhatsApp",
+        "telegram": "Telegram",
+        "companion": "Companion app",
+        "all": "Všechny nakonfigurované kanály"
+      }
+    },
+    "trip_purpose": {
+      "options": {
+        "none": "Žádný (nastavit v panelu)",
+        "private": "Soukromě",
+        "business": "Služebně"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Stav",
+        "state": {
+          "idle": "Nečinný",
+          "candidate": "Zjištěn nárůst",
+          "refuelling": "Tankování"
+        }
+      },
+      "last_refuel": {
+        "name": "Poslední tankování"
+      },
+      "last_price": {
+        "name": "Poslední cena"
+      },
+      "consumption": {
+        "name": "Spotřeba (průměr posledních 5)"
+      },
+      "consumption_electric": {
+        "name": "Spotřeba elektřiny (průměr posledních 5)"
+      },
+      "cost_12m": {
+        "name": "Náklady za 12 měsíců"
+      },
+      "odometer": {
+        "name": "Tachometr"
+      },
+      "cost_100km_12m": {
+        "name": "Náklady na 100 jednotek vzdálenosti (12 měsíců)"
+      },
+      "solar_12m": {
+        "name": "Podíl solární energie (12 měsíců)"
+      },
+      "loss_12m": {
+        "name": "Ztráty při nabíjení (12 měsíců)"
+      },
+      "co2_12m": {
+        "name": "CO₂ (12 měsíců)"
+      },
+      "co2_km_12m": {
+        "name": "CO₂ na vzdálenost (12 měsíců)"
+      },
+      "next_service": {
+        "name": "Další servis za"
+      },
+      "live_kwh": {
+        "name": "Nabíjecí energie"
+      },
+      "live_power": {
+        "name": "Nabíjecí výkon"
+      }
+    },
+    "button": {
+      "simulate_refuel": {
+        "name": "Simulovat tankování"
+      },
+      "simulate_charge": {
+        "name": "Simulovat nabíjení"
+      },
+      "simulate_trip": {
+        "name": "Simulovat jízdu"
+      }
+    },
+    "binary_sensor": {
+      "charging": {
+        "name": "Nabíjení"
+      }
+    }
+  }
+}

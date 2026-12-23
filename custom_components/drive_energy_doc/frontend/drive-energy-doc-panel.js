@@ -5,7 +5,7 @@ const FUEL_GRADES = { diesel: "Diesel", diesel_premium: "Diesel Premium", e10: "
 const COLS = ["nr", "date", "start", "end", "lfrom", "lto", "km", "station", "qty", "ctype", "kcar", "kwb", "pavg", "ppk", "price", "total", "cons", "sol", "loss", "receipt", "note", "act"];
 const DEF_HIDE = ["start", "end", "lfrom", "lto", "ctype", "kcar", "kwb", "pavg", "ppk"];   // Laden von / bis: vorhanden, aber zunächst ausgeblendet
 
-const VERSION = "0.1.92b1";
+const VERSION = "0.2.0b1";
 
 class DriveEnergyDocPanel extends HTMLElement {
   set hass(h) {
@@ -198,7 +198,7 @@ class DriveEnergyDocPanel extends HTMLElement {
       this.attachShadow({ mode: "open" });
       // ShadowRoot kennt kein onclick: echten Listener setzen
       this.shadowRoot.addEventListener("click", ev => { if (ev.composedPath().includes(this._mb)) return; if (this._cur) this._click(ev, this._cur); });   // Menü-Button öffnet nur die Seitenleiste, nicht die Fahrzeugwahl
-      this.shadowRoot.addEventListener("change", ev => { if (ev.target && ev.target.id === "agg") { this._agg = ev.target.value; try { localStorage.setItem("deAgg", this._agg); } catch (e) { /* ignore */ } this._render(); return; } if (ev.target && ev.target.id === "aggc") { this._aggCol = ev.target.value === "-" ? "" : ev.target.value; try { localStorage.setItem("deAggChart", this._aggCol); } catch (e) { /* ignore */ } this._sig = null; this._render(); return; } if (ev.target && ev.target.id === "flt") { this._flt = ev.target.value; this._selId = null; this._render(); } });   // Filter der Liste
+      this.shadowRoot.addEventListener("change", ev => { if (ev.target && ev.target.id === "agg") { this._agg = ev.target.value; try { localStorage.setItem("deAgg", this._agg); } catch (e) { /* ignore */ } this._render(); return; } if (ev.target && ev.target.id === "aggc") { this._aggCol = ev.target.value === "-" ? "" : ev.target.value; try { localStorage.setItem("deAggChart", this._aggCol); } catch (e) { /* ignore */ } this._sig = null; this._render(); return; } if (ev.target && ev.target.dataset && ev.target.dataset.tf) { (this._tf = this._tf || { d: "", p: "", m: "" })[ev.target.dataset.tf] = ev.target.value; this._sig = null; this._render(); return; } if (ev.target && ev.target.dataset && ev.target.dataset.tpur) { const v = this._cur; if (v) this._hass.callWS({ type: "drive_energy_doc/set_trip_purpose", vehicle: v.id, trip: ev.target.dataset.tpur, purpose: ev.target.value }).then(() => { this._sig = null; this._load(); }); return; } if (ev.target && ev.target.dataset && ev.target.dataset.tdrv) { const v = this._cur; if (v) this._hass.callWS({ type: "drive_energy_doc/set_trip_driver", vehicle: v.id, trip: ev.target.dataset.tdrv, driver: ev.target.value }).then(() => { this._sig = null; this._load(); }); return; } if (ev.target && ev.target.id === "flt") { this._flt = ev.target.value; this._selId = null; this._render(); } });   // Filter der Liste
       document.addEventListener("keydown", ev => { if (this.isConnected) this._keys(ev); });
       this.shadowRoot.addEventListener("pointerdown", ev => this._rsStart(ev));
       // Beleg beim Darüberfahren vergrößern (Maus/Stift; am Handy gibt es den Foto-Viewer per Tipp)
@@ -348,7 +348,7 @@ class DriveEnergyDocPanel extends HTMLElement {
         this._retryT = setTimeout(() => this._load(), 2000);
       }
     } catch (e) {
-      this._err = String(e.message || e); this._render();
+      this._err = this.T(String(e.message || e)); this._render();
       clearTimeout(this._emptyT);
       this._emptyT = setTimeout(() => this._load(), 5000);   // z. B. Befehl nach dem Neustart noch nicht registriert: erneut versuchen
     }
@@ -783,7 +783,7 @@ class DriveEnergyDocPanel extends HTMLElement {
     // Land und Kennzeichen wählen: Länderliste mit echt gezeichneten Schildern, das große Schild oben zeichnet sich sofort neu
     if (!this._countries) {
       try { this._countries = await this._hass.callWS({ type: "drive_energy_doc/countries" }); }
-      catch (e) { alert(this.T("Länderliste nicht verfügbar: ") + (e.message || e)); return; }
+      catch (e) { alert(this.T("Länderliste nicht verfügbar: ") + this.T(String(e.message || e))); return; }
     }
     this._pvHide();
     const st = { cc: v.plate_country || "DE", plate: v.plate || "", q: "" };
@@ -820,7 +820,7 @@ class DriveEnergyDocPanel extends HTMLElement {
       if (b && b.dataset.d === "cancel" || ev.target === dlg) return close();
       if (b && b.dataset.d === "save") {
         try { await this._hass.callWS({ type: "drive_energy_doc/set_plate", vehicle: v.id, plate: st.plate, country: st.cc }); }
-        catch (e) { alert(this.T("Speichern fehlgeschlagen: ") + (e.message || e)); return; }
+        catch (e) { alert(this.T("Speichern fehlgeschlagen: ") + this.T(String(e.message || e))); return; }
         close();
       }
     };
@@ -995,6 +995,7 @@ class DriveEnergyDocPanel extends HTMLElement {
       h1{font-size:26px;line-height:1.15;margin:0;font-weight:500}
       .app{font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:var(--secondary-text-color)}
       .logo{height:40px;width:40px}
+      .probs{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 14px}.probs span.info{background:rgba(33,150,243,.14);font-weight:500}.probs span{background:rgba(255,160,0,.18);color:var(--primary-text-color);border-radius:12px;padding:2px 10px;font-size:13px;font-weight:600}
       .ttl{display:flex;align-items:center;gap:16px;flex-wrap:nowrap;min-width:0}
       @media(max-width:520px){.ttl{flex-wrap:wrap}}
       .plate{white-space:nowrap;flex:none}
@@ -1005,6 +1006,7 @@ class DriveEnergyDocPanel extends HTMLElement {
       .vopic{margin-left:auto;height:34px;max-width:30%;object-fit:contain;flex:none}
       .vo{display:flex;align-items:center;gap:14px;padding:10px 12px;border-radius:10px;cursor:pointer;border:2px solid transparent}.vo:hover{background:var(--secondary-background-color,#0001)}.vo.on{border-color:var(--primary-color)}.vo .nm{font-size:13px;color:var(--secondary-text-color)}.vo .tt{font-size:16px}
       .vsel{display:inline-flex;align-items:center;gap:10px;cursor:pointer;opacity:.55;transition:opacity .15s;padding:4px 6px;border-radius:10px}.vsel:hover{opacity:.85}.vsel.on{opacity:1}
+      table.trips{width:100%;border-collapse:collapse}table.trips th,table.trips td{padding:6px 8px;border-bottom:1px solid var(--divider-color);text-align:left;vertical-align:top}table.trips .n{text-align:right;white-space:nowrap}table.trips tfoot td{font-weight:600}table.trips tr.ev td{background:rgba(255,160,0,.12)}table.trips th[data-tsort]{cursor:pointer;user-select:none;white-space:nowrap}.tfil{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.tfil select{font:inherit;color:inherit;background:var(--card-background-color,transparent);border:1px solid var(--divider-color);border-radius:8px;padding:5px 8px}table.trips select{font:inherit;color:inherit;background:var(--card-background-color,transparent);border:1px solid var(--divider-color);border-radius:6px;padding:3px}
       .tabplate{height:34px;border-radius:7px}.vsel.on .tabplate{outline:3px solid var(--primary-color);outline-offset:2px}
       .vtype{font-size:15px}.vsel.on .vtype{font-weight:600}
       .plate{display:inline-flex;align-items:stretch;border:2px solid #111;border-radius:6px;background:#fff;color:#111;font:600 16px/1.5 Arial,sans-serif;letter-spacing:1px;overflow:hidden}
@@ -1136,7 +1138,7 @@ class DriveEnergyDocPanel extends HTMLElement {
       .wtri{display:inline-flex;vertical-align:middle;color:var(--warning-color,#e67e22);cursor:help}.wtri .ico{width:16px;height:16px;stroke-width:2.2}
       .bar{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center}
       .bar .flt{font-size:14px;padding:8px 10px;border:1px solid var(--divider-color,#ccc);border-radius:8px;background:var(--card-background-color,#fff);color:var(--primary-text-color);max-width:46vw}
-      .bar button[data-act=add]{background:var(--primary-color);color:var(--text-primary-color,#fff);border-color:var(--primary-color);padding:8px 14px}.bar button[data-act=stats][aria-pressed=true]{background:var(--primary-color);color:var(--text-primary-color,#fff);border-color:var(--primary-color)}.bar button[data-act=add] .ico{width:30px;height:30px;stroke-width:2.6}
+      .bar button[data-act=add]{background:var(--primary-color);color:var(--text-primary-color,#fff);border-color:var(--primary-color);padding:8px 14px}.bar button[data-act=stats][aria-pressed=true],.bar button[data-act=trips][aria-pressed=true]{background:var(--primary-color);color:var(--text-primary-color,#fff);border-color:var(--primary-color)}.bar button[data-act=add] .ico{width:30px;height:30px;stroke-width:2.6}
       td.nr{color:var(--secondary-text-color);font-size:12px}
       .tm{display:block;color:var(--secondary-text-color);font-size:12px}
       td[data-c=station] .src{display:inline}td[data-c=station] .src.gps{margin-left:8px}
@@ -1215,6 +1217,7 @@ class DriveEnergyDocPanel extends HTMLElement {
     const AGG = [["week", this.T("Woche")], ["month", this.T("Monat")], ["year", this.T("Jahr")], ...(v.energy === "electric" || v.phev ? [["power", this.T("Verlust nach Leistung")]] : [])];
     const agg = AGG.some(x => x[0] === this._agg) ? this._agg : "list";   // Statistik über den eigenen Button, die Auswahl nur für den Zeitraum
     const aggSel = agg === "list" ? "" : `<select id="agg" class="flt" title="${this.T("Summen")}" aria-label="${this.T("Summen")}">${AGG.map(([k, l]) => `<option value="${k}"${k === agg ? " selected" : ""}>${this._esc(l)}</option>`).join("")}</select>`;
+    const tripsHtml = this._trips && v.trips_on ? this._tripsHtml(v) : "";
     const aggHtml = agg === "list" ? "" : agg === "power" ? this._lossHtml(v, shown) : this._aggHtml(v, shown, agg);
     const fltSel = FLT.length < 2 ? "" : `<select id="flt" class="flt" title="${this.T("Filter")}" aria-label="${this.T("Filter")}">${FLT.map(([k, l]) => `<option value="${k}"${k === flt ? " selected" : ""}>${this._esc(l)}${k === "all" ? "" : " (" + (cnt[k] || 0) + ")"}</option>`).join("")}</select>`;
     this._shownIds = flt === "all" ? null : new Set(shown.map(e => e.id)); this._fltLabel = (FLT.find(x => x[0] === flt) || [])[1] || "";   // der Ausdruck übernimmt den Filter
@@ -1249,7 +1252,7 @@ class DriveEnergyDocPanel extends HTMLElement {
     const liveRow = lv ? this._liveRowHtml(lv, v, u, order) : "";
     this._liveCtx = { u, order, flt };
     this.shadowRoot.innerHTML = `<style>${css}</style>
-      <div class="head${d.length > 1 ? " pick" : ""}"${d.length > 1 ? ` role="button" tabindex="0"` : ""}><div class="ttl"><img class="logo" src="/drive_energy_doc_static/icon.png?v=${VERSION}" alt=""><div><div class="app">Drive Energy Doc</div><h1>${this._esc(this._title(v))}${d.length > 1 ? ` <span class="chev">▾</span>` : ""}</h1></div>${v.plate ? this._plate(v) : ""}</div>${pic ? `<img class="car" src="${this._esc(pic)}" alt="${this._esc(v.name)}">` : ""}</div>
+      <div class="head${d.length > 1 ? " pick" : ""}"${d.length > 1 ? ` role="button" tabindex="0"` : ""}><div class="ttl"><img class="logo" src="/drive_energy_doc_static/icon.png?v=${VERSION}" alt=""><div><div class="app">Drive Energy Doc</div><h1>${this._esc(this._title(v))}${d.length > 1 ? ` <span class="chev">▾</span>` : ""}</h1></div>${v.plate ? this._plate(v) : ""}</div>${pic ? `<img class="car" src="${this._esc(pic)}" alt="${this._esc(v.name)}">` : ""}</div>${(v.problems || []).length ? `<div class="probs" title="${this._esc(v.problems.map(p => p.t).join(" · "))}">${v.problems.map(p => `<span class="${p.k === "info" ? "info" : "warn"}">${p.k === "info" ? "ⓘ" : "⚠"} ${this._esc(p.t)}</span>`).join("")}</div>` : ""}
       <div class="sum">
         <div><b>${this._fmt(this._cn(v, s.avg_consumption, v.unit))}</b><span>${this._cl(v, v.unit)} (${this.T("Ø letzte 5")})</span></div>
         ${v.phev ? `<div><b>${this._fmt(this._cn(v, s.avg_consumption_electric, "kWh"))}</b><span>${this._cl(v, "kWh")} (${this.T("Ø letzte 5")})</span></div>` : ""}
@@ -1259,8 +1262,8 @@ class DriveEnergyDocPanel extends HTMLElement {
         <button class="shoot" data-act="shoot" title="${this.T("Beleg fotografieren oder hochladen")}" aria-label="${this.T("Beleg fotografieren")}">${this._ico("camera")}<span>${this.T("Beleg / km Stand fotografieren")}</span></button>
         <button class="shoot addb" data-act="add" title="${this.T("Eintrag von Hand hinzufügen")}" aria-label="${this.T("Eintrag von Hand")}">${this._ico("plus")}</button>
       </div>
-      <div class="bar"><button data-act="csv" title="${this.T("CSV-Export")}" aria-label="${this.T("CSV-Export")}">${this._ico("csv")}</button><button data-act="print" title="${this.T("Drucken / PDF")}" aria-label="${this.T("Drucken")}">${this._ico("print")}</button><button data-act="ori" title="${this._ori === "portrait" ? this.T("Hochformat") : this.T("Querformat")} (${this.T("zum Wechseln klicken")})" aria-label="${this.T("Seitenformat")}">${this._ico(this._ori)}</button><button data-act="rcp" title="${this._agg !== "list" ? this.T("Diagramm") : this.T("Belege im Druck")}: ${this._rcp ? this.T("mit") : this.T("ohne")} (${this.T("zum Wechseln klicken")})" aria-label="${this._agg !== "list" ? this.T("Diagramm") : this.T("Belege im Druck")}" aria-pressed="${this._rcp}">${this._ico(this._rcp ? "photo" : "photoOff")}</button><button data-act="clr" title="${this.T("Zeilenfarben")}: ${this._clr ? this.T("an") : this.T("aus")} (${this.T("zum Wechseln klicken")})" aria-label="${this.T("Zeilenfarben")}" aria-pressed="${this._clr}">${this._ico(this._clr ? "palette" : "paletteOff")}</button><button data-act="cols" title="${this.T("Spalten")}" aria-label="${this.T("Spalten")}">${this._ico("cols")}</button>${v.units && v.units.sys !== "metric" ? `<button data-act="si" class="unitbtn" title="${this.T("Einheiten: national oder SI (zum Wechseln klicken)")}" aria-label="${this.T("Einheiten: national oder SI (zum Wechseln klicken)")}" aria-pressed="${!!this._si}">${this._si ? "SI" : v.units.sys === "uk" ? "UK" : "US"}</button>` : ""}<button data-act="stats" title="${this.T("Statistik")}" aria-label="${this.T("Statistik")}" aria-pressed="${agg !== "list"}">${this._ico("chart")}</button>${aggSel}${fltSel}${(() => { const c = (s.correction || {}); return ["electric", "fuel"].filter(k => c[k] && c[k].all && c[k].all.factor).map(k => { const row = c[k], tip = ["all", "ac", "dc"].filter(g => row[g]).map(g => (g === "all" ? "" : g.toUpperCase() + " ") + (row[g].factor ? "×" + this._fmt(row[g].factor, 2) : "–") + " (" + row[g].n + " " + this.T("Einträge") + ")").join(" · "); return `<span class="stat" title="${this._esc(tip)}"><b>×${this._fmt(row.all.factor, 2)}</b><span>${this.T("Korrektur")} ${this.T(k === "electric" ? "Strom" : "Kraftstoff")}</span></span>`; }).join(""); })()}<span class="stat"><b>${s.count}</b><span>${this.T("Einträge")}</span></span><span class="stat"><b>${this.T(s.status === "refuelling" && (v.energy === "electric" || s.live) ? "Lädt gerade" : { idle: "Bereit", candidate: "Anstieg erkannt", refuelling: "Tankt" }[s.status])}</b><span>${this.T("Status")}</span></span><input type="file" id="cam" accept="image/*" capture="environment" hidden><input type="file" id="pic" accept="image/*" multiple hidden></div>
-      ${aggHtml || `<div class="wrap"><table class="${fixed ? "fx" : ""}" ${fixed ? `style="width:${sumW}px"` : ""}><colgroup>${order.map(c => `<col data-c="${c}" ${cw[c] || (fixed && DEFW[c]) ? `style="width:${cw[c] || DEFW[c]}px"` : ""}>`).join("")}</colgroup><thead><tr>${order.map(c => { const sym = (ic, txt, un) => `${this._ico(ic)}${un ? `<span class="hu">/${this._esc(un)}</span>` : ""}<span class="sr">${this._esc(txt)}</span>`; const H = { nr: ["#", "n"], date: [sym("cal", this.T("Datum")), ""], km: [this._esc(this._dl(v)), "n"], station: [v.phev ? `${this._ico("pump")}${this._ico("pumpEl")}<span class="sr">${this._esc(this.T("Tankstelle"))}</span>` : sym(v.energy === "electric" ? "pumpEl" : "pump", this.T("Tankstelle")), ""], qty: [this._esc(v.energy === "electric" ? "kWh" : `${this.T(u === "gal" ? "Gallonen" : "Liter")}/${this.T(u)}`), "n"], price: [`${this._sym}/${u}`, "n"], total: [`<span title="${this._esc(this.T("Betrag"))}">Σ</span>/${this._esc(this._sym)}`, "n"], cons: [this._esc(this._cl(v, v.unit)), "n"], sol: [sym("sun", this.T("Solaranteil"), "%"), "ctr"], start: [sym("clock", this.T("Laden von")), ""], end: [sym("clockEnd", this.T("Laden bis")), ""], lfrom: [sym("battLow", this.T("Ladestand von"), "%"), "n"], lto: [sym("battFull", this.T("Ladestand bis"), "%"), "n"], ctype: [sym("plug", this.T("Ladeart")), "ctr"], kcar: [sym("car", this.T("Akku") + " kWh", "kWh"), "n"], kwb: [sym("wbox", "Wallbox kWh", "kWh"), "n"], pavg: [sym("pwr", this.T("Ø Ladeleistung"), "kW"), "n"], ppk: [sym("pwrPk", this.T("Spitzenleistung"), "kW"), "n"], loss: [sym("loss", this.T("Ladeverlust"), "%"), "n"], receipt: [sym("bon", this.T("Beleg")), ""], note: [sym("note", this.T("Notiz")), ""], act: ["", ""] }[c]; return `<th data-c="${c}" class="${H[1]}${c === "act" ? "" : " sortable"}" ${sk && sk.c === c ? `aria-sort="${sk.dir > 0 ? "ascending" : "descending"}"` : ""} ${c === "act" ? "" : `draggable="true" title="${this._esc(this._colName(c, u))} · ${this.T("Auf eine andere Überschrift ziehen: Reihenfolge ändern")}"`}>${H[0]}${sk && sk.c === c ? `<span class="si">${sk.dir > 0 ? "▲" : "▼"}</span>` : ""}<span class="rs" data-c="${c}" title="${this.T("Ziehen: Spaltenbreite ändern · Doppelklick: Breiten und Reihenfolge zurücksetzen")}"></span></th>`; }).join("")}</tr></thead><tbody>${liveRow}${rows}</tbody></table></div>`}
+      <div class="bar">${v.trips_on ? `<button data-act="trips" title="${this.T("Fahrten")}" aria-label="${this.T("Fahrten")}" aria-pressed="${!!this._trips}">${this._ico("car")}</button>` : ""}<button data-act="csv" title="${this.T("CSV-Export")}" aria-label="${this.T("CSV-Export")}">${this._ico("csv")}</button><button data-act="print" title="${this.T("Drucken / PDF")}" aria-label="${this.T("Drucken")}">${this._ico("print")}</button><button data-act="ori" title="${this._ori === "portrait" ? this.T("Hochformat") : this.T("Querformat")} (${this.T("zum Wechseln klicken")})" aria-label="${this.T("Seitenformat")}">${this._ico(this._ori)}</button><button data-act="rcp" title="${this._agg !== "list" ? this.T("Diagramm") : this.T("Belege im Druck")}: ${this._rcp ? this.T("mit") : this.T("ohne")} (${this.T("zum Wechseln klicken")})" aria-label="${this._agg !== "list" ? this.T("Diagramm") : this.T("Belege im Druck")}" aria-pressed="${this._rcp}">${this._ico(this._rcp ? "photo" : "photoOff")}</button><button data-act="clr" title="${this.T("Zeilenfarben")}: ${this._clr ? this.T("an") : this.T("aus")} (${this.T("zum Wechseln klicken")})" aria-label="${this.T("Zeilenfarben")}" aria-pressed="${this._clr}">${this._ico(this._clr ? "palette" : "paletteOff")}</button><button data-act="cols" title="${this.T("Spalten")}" aria-label="${this.T("Spalten")}">${this._ico("cols")}</button>${v.units && v.units.sys !== "metric" ? `<button data-act="si" class="unitbtn" title="${this.T("Einheiten: national oder SI (zum Wechseln klicken)")}" aria-label="${this.T("Einheiten: national oder SI (zum Wechseln klicken)")}" aria-pressed="${!!this._si}">${this._si ? "SI" : v.units.sys === "uk" ? "UK" : "US"}</button>` : ""}<button data-act="stats" title="${this.T("Statistik")}" aria-label="${this.T("Statistik")}" aria-pressed="${agg !== "list"}">${this._ico("chart")}</button>${aggSel}${fltSel}${(() => { const c = (s.correction || {}); return ["electric", "fuel"].filter(k => c[k] && c[k].all && c[k].all.factor).map(k => { const row = c[k], tip = ["all", "ac", "dc"].filter(g => row[g]).map(g => (g === "all" ? "" : g.toUpperCase() + " ") + (row[g].factor ? "×" + this._fmt(row[g].factor, 2) : "–") + " (" + row[g].n + " " + this.T("Einträge") + ")").join(" · "); return `<span class="stat" title="${this._esc(tip)}"><b>×${this._fmt(row.all.factor, 2)}</b><span>${this.T("Korrektur")} ${this.T(k === "electric" ? "Strom" : "Kraftstoff")}</span></span>`; }).join(""); })()}<span class="stat"><b>${this._trips && v.trips_on ? this._tripsList(v).length : s.count}</b><span>${this.T(this._trips && v.trips_on ? "Fahrten" : "Einträge")}</span></span><span class="stat"><b>${this.T(s.status === "refuelling" && (v.energy === "electric" || s.live) ? "Lädt gerade" : { idle: "Bereit", candidate: "Anstieg erkannt", refuelling: "Tankt" }[s.status])}</b><span>${this.T("Status")}</span></span><input type="file" id="cam" accept="image/*" capture="environment" hidden><input type="file" id="pic" accept="image/*" multiple hidden></div>
+      ${tripsHtml || aggHtml || `<div class="wrap"><table class="${fixed ? "fx" : ""}" ${fixed ? `style="width:${sumW}px"` : ""}><colgroup>${order.map(c => `<col data-c="${c}" ${cw[c] || (fixed && DEFW[c]) ? `style="width:${cw[c] || DEFW[c]}px"` : ""}>`).join("")}</colgroup><thead><tr>${order.map(c => { const sym = (ic, txt, un) => `${this._ico(ic)}${un ? `<span class="hu">/${this._esc(un)}</span>` : ""}<span class="sr">${this._esc(txt)}</span>`; const H = { nr: ["#", "n"], date: [sym("cal", this.T("Datum")), ""], km: [this._esc(this._dl(v)), "n"], station: [v.phev ? `${this._ico("pump")}${this._ico("pumpEl")}<span class="sr">${this._esc(this.T("Tankstelle"))}</span>` : sym(v.energy === "electric" ? "pumpEl" : "pump", this.T("Tankstelle")), ""], qty: [this._esc(v.energy === "electric" ? "kWh" : `${this.T(u === "gal" ? "Gallonen" : "Liter")}/${this.T(u)}`), "n"], price: [`${this._sym}/${u}`, "n"], total: [`<span title="${this._esc(this.T("Betrag"))}">Σ</span>/${this._esc(this._sym)}`, "n"], cons: [this._esc(this._cl(v, v.unit)), "n"], sol: [sym("sun", this.T("Solaranteil"), "%"), "ctr"], start: [sym("clock", this.T("Laden von")), ""], end: [sym("clockEnd", this.T("Laden bis")), ""], lfrom: [sym("battLow", this.T("Ladestand von"), "%"), "n"], lto: [sym("battFull", this.T("Ladestand bis"), "%"), "n"], ctype: [sym("plug", this.T("Ladeart")), "ctr"], kcar: [sym("car", this.T("Akku") + " kWh", "kWh"), "n"], kwb: [sym("wbox", "Wallbox kWh", "kWh"), "n"], pavg: [sym("pwr", this.T("Ø Ladeleistung"), "kW"), "n"], ppk: [sym("pwrPk", this.T("Spitzenleistung"), "kW"), "n"], loss: [sym("loss", this.T("Ladeverlust"), "%"), "n"], receipt: [sym("bon", this.T("Beleg")), ""], note: [sym("note", this.T("Notiz")), ""], act: ["", ""] }[c]; return `<th data-c="${c}" class="${H[1]}${c === "act" ? "" : " sortable"}" ${sk && sk.c === c ? `aria-sort="${sk.dir > 0 ? "ascending" : "descending"}"` : ""} ${c === "act" ? "" : `draggable="true" title="${this._esc(this._colName(c, u))} · ${this.T("Auf eine andere Überschrift ziehen: Reihenfolge ändern")}"`}>${H[0]}${sk && sk.c === c ? `<span class="si">${sk.dir > 0 ? "▲" : "▼"}</span>` : ""}<span class="rs" data-c="${c}" title="${this.T("Ziehen: Spaltenbreite ändern · Doppelklick: Breiten und Reihenfolge zurücksetzen")}"></span></th>`; }).join("")}</tr></thead><tbody>${liveRow}${rows}</tbody></table></div>`}
       <div class="ver">Drive Energy Doc ${VERSION}</div>`;
     this._menu();
     this._cur = v;
@@ -1329,6 +1332,13 @@ class DriveEnergyDocPanel extends HTMLElement {
       };
       this.shadowRoot.appendChild(lb); return;
     }
+    const tth = ev.target.closest ? ev.target.closest("table.trips th[data-tsort]") : null;
+    if (tth) {   // Spaltenkopf der Fahrtenliste: sortieren, nochmal klicken kehrt um
+      const c = tth.dataset.tsort, cur = this._tsort || { c: "date", dir: -1 };
+      this._tsort = { c, dir: cur.c === c ? -cur.dir : (["date", "km", "odo"].includes(c) ? -1 : 1) };
+      this._sig = null;
+      return this._render();
+    }
     const ath = ev.target.closest ? ev.target.closest("table.agg th[data-ai]") : null;
     if (ath) {
       const i = +ath.dataset.ai, cur = this._aggSort || { i: 0, dir: -1 };
@@ -1339,9 +1349,15 @@ class DriveEnergyDocPanel extends HTMLElement {
     }
     const act = t.dataset.act;
     if (!act) return;
-    if (act === "csv") { window.open(v.csv_url, "_blank"); return; }
+    if (act === "trips") { this._trips = !this._trips; this._sig = null; return this._render(); }
+    if (act === "tdel") {
+      const x = (v.trips || []).find(z => z.id === t.dataset.trip);
+      if (x && confirm(this.T("Fahrt vom {0} endgültig löschen?", this._date(x.ts_start)))) { await this._hass.callWS({ type: "drive_energy_doc/delete_trip", vehicle: v.id, trip: x.id }); this._load(); }
+      return;
+    }
+    if (act === "csv") { window.open(this._trips && v.trips_on ? v.trips_csv_url : v.csv_url, "_blank"); return; }
     if (act === "add") return this._form(v, null);
-    if (act === "print") return this._print(v, this._ori);
+    if (act === "print") return this._trips && v.trips_on ? this._printTrips(v, this._ori) : this._print(v, this._ori);
     if (act === "plate") return this._openPlate(v);
     if (act === "si") {
       this._si = !this._si;
@@ -1640,7 +1656,7 @@ class DriveEnergyDocPanel extends HTMLElement {
       }
     } catch (e) {
       if (cancelled || (e && e.name === "AbortError")) this._upload(v, null, "", "finish").catch(() => {});
-      else alert(this.T("Upload fehlgeschlagen: ") + (e.message || e));
+      else alert(this.T("Upload fehlgeschlagen: ") + this.T(String(e.message || e)));
     }
     finally { busy.remove(); urls.forEach(u => URL.revokeObjectURL(u)); }
     this._load();
@@ -1664,6 +1680,61 @@ class DriveEnergyDocPanel extends HTMLElement {
       dlg.onkeydown = ev => { if (ev.key === "Escape" || ev.key === "Enter") done(); };
       dlg.querySelector("button").focus();
     });
+  }
+
+  _tripMonth(x) { const d = new Date(x.ts_start * 1000); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); }
+
+  _tripsList(v) {   // Fahrten nach Filter (Fahrer, Zweck, Monat) und Sortierung (Spaltenkopf anklicken)
+    const f = this._tf || (this._tf = { d: "", p: "", m: "" }), s = this._tsort || (this._tsort = { c: "date", dir: -1 });
+    const val = { date: x => x.ts_start, time: x => { const d = new Date(x.ts_start * 1000); return d.getHours() * 60 + d.getMinutes(); }, driver: x => (x.driver || "").toLowerCase(), purpose: x => x.purpose || "", start: x => (x.start_addr || "").toLowerCase(), end: x => (x.end_addr || "").toLowerCase(), odo: x => x.start_odo, km: x => x.km }[s.c] || (x => x.ts_start);
+    const out = (v.trips || []).filter(x => (!f.d || (!x.event && (f.d === "-" ? !x.driver : x.driver === f.d))) && (!f.p || (!x.event && (f.p === "-" ? !x.purpose : x.purpose === f.p))) && (!f.m || this._tripMonth(x) === f.m));
+    return out.sort((a, b) => { const p = val(a), q = val(b); if (p == null || p === "") return q == null || q === "" ? 0 : 1; if (q == null || q === "") return -1; return (p < q ? -1 : p > q ? 1 : a.ts_start - b.ts_start) * s.dir; });   // leere Werte immer unten
+  }
+
+  _tripsHtml(v) {   // Einzelfahrten (Fahrtenbuch): Tabelle mit Fahrer-Auswahl je Fahrt
+    const e = this._esc.bind(this), all = v.trips || [], tr = this._tripsList(v), drv = v.trip_drivers || [];
+    if (!all.length) return `<div class="wrap"><p style="padding:16px">${this.T("Noch keine Fahrten aufgezeichnet")}</p></div>`;
+    const f = this._tf, s = this._tsort;
+    const months = [...new Set(all.map(x => this._tripMonth(x)))].sort().reverse(), loc = this._locale || "de-DE";
+    const opt = (val, label, cur) => `<option value="${e(val)}"${cur === val ? " selected" : ""}>${e(label)}</option>`;
+    const names = [...new Set([...drv, ...all.map(x => x.driver).filter(Boolean)])];
+    const filt = `<div class="tfil"><select data-tf="d" aria-label="${this.T("Fahrer")}">${opt("", this.T("Fahrer") + ": " + this.T("Alle"), f.d)}${names.map(n => opt(n, n, f.d)).join("")}${opt("-", "–", f.d)}</select><select data-tf="p" aria-label="${this.T("Zweck")}">${opt("", this.T("Zweck") + ": " + this.T("Alle"), f.p)}${opt("private", this.T("Privat"), f.p)}${opt("business", this.T("Dienstlich"), f.p)}${opt("-", "–", f.p)}</select><select data-tf="m" aria-label="${this.T("Monat")}">${opt("", this.T("Monat") + ": " + this.T("Alle"), f.m)}${months.map(m => opt(m, new Date(m + "-15").toLocaleDateString(loc, { month: "long", year: "numeric" }), f.m)).join("")}</select></div>`;
+    if (!tr.length) return `${filt}<div class="wrap"><p style="padding:16px">–</p></div>`;
+    const km = x => this._fmt(this._dk(v, x), 1), tot = tr.reduce((a, x) => a + x.km, 0);
+    const per = {}; tr.filter(x => !x.event).forEach(x => { const k = x.driver || "–"; per[k] = (per[k] || 0) + x.km; });
+    const sel = x => `<select data-tdrv="${x.id}" aria-label="${this.T("Fahrer")}">${[""].concat(drv, x.driver && !drv.includes(x.driver) ? [x.driver] : []).map(n => `<option value="${e(n)}"${(x.driver || "") === n ? " selected" : ""}>${n ? e(n) : "–"}</option>`).join("")}</select>${x.driver_guess ? ` <span class="src" title="${e(this.T("Vorschlag: {0}", x.driver || ""))}">?</span>` : ""}`;
+    const pur = x => `<select data-tpur="${x.id}" aria-label="${this.T("Zweck")}">${[["", "–"], ["private", this.T("Privat")], ["business", this.T("Dienstlich")]].map(([k, n]) => `<option value="${k}"${(x.purpose || "") === k ? " selected" : ""}>${e(n)}</option>`).join("")}</select>`;
+    const pn = { private: this.T("Privat"), business: this.T("Dienstlich") }, perP = {}; tr.filter(x => !x.event).forEach(x => { if (x.purpose) perP[x.purpose] = (perP[x.purpose] || 0) + x.km; });
+    const th = (c, label, cls = "") => `<th data-tsort="${c}"${cls ? ` class="${cls}"` : ""} role="button" aria-sort="${s.c === c ? (s.dir > 0 ? "ascending" : "descending") : "none"}">${label}${s.c === c ? (s.dir > 0 ? " ▲" : " ▼") : ""}</th>`;
+    const rows = tr.map(x => x.event ? `<tr class="ev" data-trip="${x.id}"><td class="n">${this._d(x.ts_start)}</td><td class="n">${this._tm(x.ts_start)}</td><td colspan="4">⚠ ${e(x.event)}</td><td class="n">${x.end_odo != null ? this._fmt(this._dk(v, x.end_odo), 0) : ""}</td><td></td><td><button data-act="tdel" data-trip="${x.id}" title="${this.T("Löschen")}" aria-label="${this.T("Löschen")}">${this._ico("trash")}</button></td></tr>` : `<tr data-trip="${x.id}"><td class="n">${this._d(x.ts_start)}</td><td class="n">${this._tm(x.ts_start)}–${this._tm(x.ts_end)}</td><td>${sel(x)}</td><td>${pur(x)}</td><td>${e(x.start_addr || "")}</td><td><div>${e(x.end_addr || "")}</div>${x.end_lat != null ? `<div class="src gps">${this._gps({ lat: x.end_lat, lon: x.end_lon })}</div>` : ""}</td><td class="n">${x.start_odo != null ? this._fmt(this._dk(v, x.start_odo), 0) : ""}${x.end_odo != null ? " → " + this._fmt(this._dk(v, x.end_odo), 0) : ""}</td><td class="n">${x.approx ? this.T("ca.") + " " : ""}${km(x.km)}${this._u(this._dl(v))}</td><td><button data-act="tdel" data-trip="${x.id}" title="${this.T("Löschen")}" aria-label="${this.T("Löschen")}">${this._ico("trash")}</button></td></tr>`).join("");
+    const foot = [...(Object.keys(per).length > 1 ? Object.entries(per).map(([k, n]) => `${e(k)}: ${km(n)}`) : []), ...Object.entries(perP).map(([k, n]) => `${e(pn[k])}: ${km(n)}`)].join(" · ");
+    return `${filt}<div class="wrap"><table class="trips"><thead><tr>${th("date", this.T("Datum"))}${th("time", this.T("Zeit"))}${th("driver", this.T("Fahrer"))}${th("purpose", this.T("Zweck"))}${th("start", this.T("Start"))}${th("end", this.T("Ziel"))}${th("odo", this.T("Kilometerstand"))}${th("km", this.T("Strecke"), "n")}<th></th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="7">${this.T("Summe")}${tr.length < all.length ? ` (${tr.length}/${all.length})` : ""}${foot ? " · " + foot : ""}</td><td class="n">${km(tot)}${this._u(this._dl(v))}</td><td></td></tr></tfoot></table></div>`;
+  }
+
+  _printTrips(v, orient = this._ori) {
+    const e = this._esc.bind(this), tr = this._tripsList(v), km = x => this._fmt(this._dk(v, x), 1);
+    const g = (la, lo) => la != null && lo != null ? `<br><small>${Number(la).toFixed(5)}, ${Number(lo).toFixed(5)}</small>` : "";   // Position unter der Anschrift
+    const rows = tr.map(x => x.event ? `<tr><td class="d">${this._d(x.ts_start)}</td><td class="d">${this._tm(x.ts_start)}</td><td colspan="4">⚠ ${e(x.event)}</td><td class="n">${x.end_odo != null ? this._fmt(this._dk(v, x.end_odo), 0) : ""}</td><td></td><td></td></tr>` : `<tr><td class="d">${this._d(x.ts_start)}</td><td class="d">${this._tm(x.ts_start)}–${this._tm(x.ts_end)}</td><td>${e(x.driver || "")}</td><td>${x.purpose ? e(this.T(x.purpose === "private" ? "Privat" : "Dienstlich")) : ""}</td><td>${e(x.start_addr || "")}</td><td>${e(x.end_addr || "")}${g(x.end_lat, x.end_lon)}</td><td class="n">${x.start_odo != null ? this._fmt(this._dk(v, x.start_odo), 0) : ""}</td><td class="n">${x.end_odo != null ? this._fmt(this._dk(v, x.end_odo), 0) : ""}</td><td class="n">${x.approx ? this.T("ca.") + " " : ""}${km(x.km)}</td></tr>`).join("");
+    const html = `<!doctype html><meta charset="utf-8"><title>${e(this.T("Fahrten"))} ${e(v.name)}${v.plate ? " " + e(v.plate) : ""}</title><style>
+      @page{size:A4 ${orient};margin:${orient === "portrait" ? "10mm" : "12mm"}}body{font:${orient === "portrait" ? "9.5px" : "11px"}/1.35 Arial,sans-serif;color:#000}h1{font-size:16px;margin:0 0 4px}.sub{color:#555;margin-bottom:8px}
+      table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #bbb;padding:3px 5px;text-align:left;vertical-align:top}th{border-bottom:2px solid #000}.n,.d{white-space:nowrap}.n{text-align:right}tfoot td{font-weight:bold;border-top:2px solid #000}</style>
+      <h1>${e(this.T("Fahrten"))}</h1><div class="sub">${e(v.name)}${v.plate ? " · " + e(v.plate) : ""}</div>
+      <table><thead><tr><th>${this.T("Datum")}</th><th>${this.T("Zeit")}</th><th>${this.T("Fahrer")}</th><th>${this.T("Zweck")}</th><th>${this.T("Start")}</th><th>${this.T("Ziel")}</th><th class="n">${this.T("Kilometerstand")} ${this.T("Start")}</th><th class="n">${this.T("Kilometerstand")} ${this.T("Ziel")}</th><th class="n">${this.T("Strecke")} (${this._dl(v)})</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="8">${this.T("Summe")}</td><td class="n">${km(tr.reduce((a, x) => a + x.km, 0))}</td></tr></tfoot></table>`;
+    if (this._printOnlyHtml) return html;   // Testhilfe
+    return this._printHtml(html);
+  }
+
+  _printHtml(html) {
+    const f = document.createElement("iframe");
+    f.style.cssText = "position:fixed;width:0;height:0;border:0";
+    this.shadowRoot.appendChild(f);
+    f.srcdoc = html;
+    f.onload = () => {
+      const imgs = [...f.contentDocument.images];
+      Promise.all(imgs.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))).then(() => {
+        f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 60000);
+      });
+    };
   }
 
   _print(v, orient = this._ori) {

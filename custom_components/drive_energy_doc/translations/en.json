@@ -159,7 +159,7 @@
     },
     "abort": {
       "seed_done": "Vehicles are being set up.",
-      "already_configured": "Exists already."
+      "already_configured": "Already configured."
     },
     "error": {
       "wa_invalid": "WhatsApp access rejected by Meta: {detail}",
@@ -178,7 +178,10 @@
           "messaging_telegram": "Telegram",
           "messaging_whatsapp": "WhatsApp",
           "thresholds": "Refuel detection (fine tuning)",
-          "wallbox": "Home wallbox (optional, experimental)"
+          "wallbox": "Home wallbox (optional, experimental)",
+          "trips": "Logbook (individual trips)",
+          "service": "Service (reminder)",
+          "import": "Import car sensors"
         }
       },
       "general": {
@@ -328,15 +331,55 @@
           "wb_solar_entity": "Solar share of the charge in % (sensor, optional)",
           "plug_entity": "Plug: car connected (sensor, optional; the charge then only ends on unplugging or driving off)"
         }
+      },
+      "trips": {
+        "title": "Logbook",
+        "description": "“Is in the car” sensor: a text sensor that a Shortcuts automation sets to the car's name (e.g. “Audi”) when the phone connects to the car's Bluetooth, and clears on disconnect, identifies the car exactly. A switch such as the Driving focus only says that the person is in some car. With a service reminder (Configure → Service) “Inspection due” is added to the logbook automatically. Logbook: trips come from the car's odometer and position, without those sensors from the driver's phone (only trips above about 15 km/h). By default there are no notifications; you set who drove and private or business in the panel. If you want, a notification with buttons asks after each trip (Companion app and/or Telegram). With only one driver the driver question is skipped. The address of start and destination is looked up through OpenStreetMap (Nominatim); the position rounded to about 10 m is sent.",
+        "data": {
+          "trips_on": "Record individual trips (logbook)",
+          "trip_drivers": "Drivers, e.g. Alex=device_tracker.alex_phone, Sam (phone optional)",
+          "trip_gap_min": "Minutes standing still until a trip counts as ended",
+          "trip_ask_driver": "Ask who drove after each trip (notification)",
+          "trip_ask_purpose": "Ask private or business after each trip (notification)",
+          "trip_default_purpose": "Purpose when not asking",
+          "trip_notify_companion": "Send the questions to the Companion app",
+          "trip_notify_telegram": "Send the questions to Telegram",
+          "trip_test": "Send a test trip (questions as in operation; the test trip is deleted after 30 minutes)",
+          "trip_alert_entities": "Car sensors to report (warning, tyre pressure, oil level, inspection, windows/doors …): add a note to the logbook; suggested from the car's device",
+          "trip_car_signals": "“Is in the car” sensor per driver, e.g. Alex=input_text.alex_in_car, Sam=binary_sensor.sam_driving_focus"
+        }
+      },
+      "service": {
+        "title": "Service reminder",
+        "description": "The sensor “Next service in” counts down the distance to the next service and turns negative when it is overdue. An interval of 0 switches the reminder off. After a service, tick “Service done now”: the current odometer then counts as the service reading.",
+        "data": {
+          "service_interval": "Distance to the next service",
+          "service_odometer": "Odometer at the last service (empty: current reading)",
+          "service_now": "Service done now (current odometer)"
+        }
+      },
+      "import": {
+        "title": "Import the car's sensors",
+        "description": "Choose the car's device from its integration (e.g. Audi Connect, BMW, Tesla). Odometer, position, fuel or charge level, charging power and the logbook alert sensors (tyre pressure, warnings, oil level, inspection, windows …) are detected automatically. You see what will be applied before it is saved.",
+        "data": {
+          "device_id": "Car device",
+          "overwrite": "Replace existing entries (otherwise only empty fields are filled)"
+        }
+      },
+      "import_result": {
+        "title": "Import result",
+        "description": "This will be applied (press Submit to save):\n\n{result}"
       }
     },
     "error": {
       "wa_invalid": "WhatsApp access rejected by Meta: {detail}",
-      "tg_invalid": "Telegram token invalid: {detail}"
+      "tg_invalid": "Telegram token invalid: {detail}",
+      "no_odometer": "No odometer reading known: please enter the reading of the last service."
     },
     "abort": {
       "no_channel": "No channel is set up for this vehicle yet (menu “Messaging”).",
-      "not_loaded": "The vehicle is not loaded right now."
+      "not_loaded": "The vehicle is not loaded right now.",
+      "not_ready": "The vehicle is not loaded yet. Please wait a moment."
     }
   },
   "selector": {
@@ -381,6 +424,13 @@
         "telegram": "Telegram",
         "companion": "Companion app",
         "all": "All configured channels"
+      }
+    },
+    "trip_purpose": {
+      "options": {
+        "none": "None (set in the panel)",
+        "private": "Private",
+        "business": "Business"
       }
     }
   },
@@ -443,12 +493,29 @@
       },
       "simulate_charge": {
         "name": "Simulate charging"
+      },
+      "simulate_trip": {
+        "name": "Simulate trip"
       }
     },
     "binary_sensor": {
       "charging": {
         "name": "Charging"
       }
+    }
+  },
+  "exceptions": {
+    "vehicle_not_found": {
+      "message": "Vehicle not found"
+    },
+    "no_odometer_service": {
+      "message": "No odometer reading known: please specify the “odometer” field."
+    },
+    "bad_trip_range": {
+      "message": "The end must be after the start, and the distance must be greater than 0."
+    },
+    "channel_failed": {
+      "message": "{channel}: {detail}"
     }
   }
 }

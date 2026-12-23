@@ -21,8 +21,9 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.loader import async_get_integration
+from homeassistant.util import dt as dt_util
 
-from .const import CONF_KIND, CONF_PLATE, CONF_PLATE_COUNTRY, DOMAIN, KIND_SETTINGS, PANEL_PATH, PANEL_URL, PLATE_CODES, PLATE_NAMES
+from .const import CONF_KIND, CONF_PLATE, CONF_TRIPS_ON, CONF_PLATE_COUNTRY, DOMAIN, KIND_SETTINGS, PANEL_PATH, PANEL_URL, PLATE_CODES, PLATE_NAMES
 from . import homecharge, messages, plate
 from .vehicle import PANEL_SIGNAL, Vehicle
 
@@ -37,7 +38,7 @@ def _vehicles(hass: HomeAssistant) -> dict[str, Vehicle]:
 def _vehicle(hass: HomeAssistant, entry_id: str) -> Vehicle:
     v = _vehicles(hass).get(entry_id)
     if v is None:
-        raise HomeAssistantError("Fahrzeug nicht gefunden")
+        raise HomeAssistantError(translation_domain=DOMAIN, translation_key="vehicle_not_found")
     return v
 
 
@@ -98,6 +99,16 @@ async def _register_once(hass: HomeAssistant) -> None:
         _LOGGER.info("Heimladung %s (%.1f kWh) bei %s: %s", ev.get("id"), float(ev["energy_kwh"]), cands[key], how)
 
     root["unsub_home"] = hass.bus.async_listen(homecharge.EVENT, _home_session)
+
+    async def _notify_action(event) -> None:
+        """Tippen auf eine Taste der Mitteilung („Wer ist gefahren?“): dem Fahrzeug übergeben, zu dem die Fahrt gehört."""
+        action = str(event.data.get("action") or "")
+        if action.startswith(("ded_drv|", "ded_pur|")):
+            for v in list(_vehicles(hass).values()):
+                if await v.trip_action(action) is not None:
+                    return
+
+    root["unsub_action"] = hass.bus.async_listen("mobile_app_notification_action", _notify_action)
     frontend_dir = Path(__file__).parent / "frontend"
     await hass.http.async_register_static_paths([StaticPathConfig("/drive_energy_doc_static", str(frontend_dir), False)])
     version = (await async_get_integration(hass, DOMAIN)).version
@@ -116,13 +127,14 @@ async def _register_once(hass: HomeAssistant) -> None:
         pass
     hass.http.register_view(PhotoView)
     hass.http.register_view(CsvView)
+    hass.http.register_view(TripsCsvView)
     hass.http.register_view(PlateView)
     hass.http.register_view(VehicleImageView)
     hass.http.register_view(UploadView)
     from .whatsapp import WhatsAppView
 
     hass.http.register_view(WhatsAppView)
-    for cmd in (ws_subscribe, ws_set_currency, ws_ack, ws_list, ws_update, ws_delete, ws_curve, ws_finish_charge, ws_merge, ws_import, ws_add, ws_delete_photo, ws_discard_photo, ws_countries, ws_set_plate):
+    for cmd in (ws_subscribe, ws_set_currency, ws_ack, ws_list, ws_update, ws_delete, ws_curve, ws_finish_charge, ws_merge, ws_import, ws_add, ws_delete_photo, ws_discard_photo, ws_countries, ws_set_plate, ws_set_trip_driver, ws_set_trip_purpose, ws_delete_trip):
         websocket_api.async_register_command(hass, cmd)
 
     async def export_csv(call: ServiceCall) -> None:
@@ -138,9 +150,21 @@ async def _register_once(hass: HomeAssistant) -> None:
         try:
             v.log_service(None if call.data.get("odometer") is None else call.data["odometer"] * f, None if call.data.get("interval") is None else call.data["interval"] * f)
         except ValueError:
-            raise HomeAssistantError("Kein Kilometerstand bekannt: bitte „odometer“ angeben.") from None
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="no_odometer_service") from None
         if not had and v.data.get("service"):
             await hass.config_entries.async_reload(v.entry.entry_id)   # der Sensor „Nächste Wartung“ entsteht erst mit der ersten Erinnerung
+
+    async def add_trip(call: ServiceCall) -> None:
+        """Fahrt von Hand eintragen (Nachtrag einer vergessenen Fahrt oder Testdaten)."""
+        v = _vehicle(hass, call.data["config_entry"])
+        f = 1.609344 if v.units["dist"] == "mi" else 1.0
+        d = call.data
+        pos = (d["end_latitude"], d["end_longitude"]) if d.get("end_latitude") is not None and d.get("end_longitude") is not None else None
+        try:
+            v.add_trip(d["start"].timestamp(), d["end"].timestamp(), d["distance"] * f, start_odo=None if d.get("start_odometer") is None else d["start_odometer"] * f,
+                       start_addr=d.get("start_address"), end_addr=d.get("end_address"), end_pos=pos, driver=d.get("driver"), purpose=d.get("purpose"))
+        except ValueError:
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="bad_trip_range") from None
 
     async def submit_text(call: ServiceCall) -> None:
         v = _vehicle(hass, call.data["config_entry"])
@@ -151,7 +175,7 @@ async def _register_once(hass: HomeAssistant) -> None:
         for ch in [call.data["channel"]] if call.data.get("channel") else v.channels():
             ok, detail = await v.test_channel(ch)
             if not ok:
-                raise HomeAssistantError(f"{ch}: {detail}")
+                raise HomeAssistantError(translation_domain=DOMAIN, translation_key="channel_failed", translation_placeholders={"channel": ch, "detail": str(detail)})
 
     hass.services.async_register(DOMAIN, "test_message", test_message, vol.Schema({vol.Required("config_entry"): str, vol.Optional("channel"): vol.In(["whatsapp", "telegram", "companion"])}))
     async def simulate_refuel(call: ServiceCall) -> None:
@@ -159,8 +183,17 @@ async def _register_once(hass: HomeAssistant) -> None:
         await v.simulate_refuel(call.data.get("phase", "both"), int(call.data.get("delay", 30)), call.data.get("energy"))
 
     hass.services.async_register(DOMAIN, "simulate_refuel", simulate_refuel, vol.Schema({vol.Required("config_entry"): str, vol.Optional("phase", default="both"): vol.In(["start", "end", "both"]), vol.Optional("delay", default=30): vol.All(int, vol.Range(min=0, max=600)), vol.Optional("energy"): vol.In(["fuel", "electric"])}))
+    async def simulate_trip(call: ServiceCall) -> None:
+        await _vehicle(hass, call.data["config_entry"]).simulate_trip()
+
+    hass.services.async_register(DOMAIN, "simulate_trip", simulate_trip, vol.Schema({vol.Required("config_entry"): str}))
     hass.services.async_register(DOMAIN, "export_csv", export_csv, vol.Schema({vol.Required("config_entry"): str}))
     hass.services.async_register(DOMAIN, "log_service", log_service, vol.Schema({vol.Required("config_entry"): str, vol.Optional("interval"): vol.All(vol.Coerce(float), vol.Range(min=0)), vol.Optional("odometer"): vol.All(vol.Coerce(float), vol.Range(min=0))}))
+    hass.services.async_register(DOMAIN, "add_trip", add_trip, vol.Schema({
+        vol.Required("config_entry"): str, vol.Required("start"): vol.All(cv.datetime, dt_util.as_utc), vol.Required("end"): vol.All(cv.datetime, dt_util.as_utc), vol.Required("distance"): vol.All(vol.Coerce(float), vol.Range(min=0.1, max=5000)),
+        vol.Optional("start_odometer"): vol.All(vol.Coerce(float), vol.Range(min=0)), vol.Optional("start_address"): str, vol.Optional("end_address"): str,
+        vol.Optional("end_latitude"): vol.All(vol.Coerce(float), vol.Range(min=-90, max=90)), vol.Optional("end_longitude"): vol.All(vol.Coerce(float), vol.Range(min=-180, max=180)),
+        vol.Optional("driver"): str, vol.Optional("purpose"): vol.In(["private", "business"])}))
     hass.services.async_register(DOMAIN, "submit_text", submit_text, vol.Schema({vol.Required("config_entry"): str, vol.Required("text"): str}))
 
 
@@ -225,6 +258,19 @@ class UploadView(HomeAssistantView):
         replies = await asyncio.shield(task)
         answers = v.pending_answers()
         return self.json({"replies": replies, "awaiting": bool(answers), "answers": answers, "entry": getattr(v, "last_entry_id", None) if not batch else None})
+
+
+class TripsCsvView(HomeAssistantView):
+    url = "/api/drive_energy_doc/trips/{entry_id}"
+    name = "api:drive_energy_doc:trips"
+    requires_auth = True
+
+    async def get(self, request: web.Request, entry_id: str) -> web.StreamResponse:
+        v = _vehicles(request.app["hass"]).get(entry_id)
+        if v is None:
+            return web.Response(status=404)
+        body = "﻿" + v.trips_csv()
+        return web.Response(body=body.encode("utf-8"), content_type="text/csv", charset="utf-8", headers={"Content-Disposition": f'attachment; filename="drive_energy_doc_fahrten_{v.name}.csv"'})
 
 
 class VehicleImageView(HomeAssistantView):
@@ -294,7 +340,7 @@ async def ws_list(hass, connection, msg) -> None:
         entries = v.entries_with_stats()
         for e in entries:
             e["photo_urls"] = [_signed(hass, f"/api/drive_energy_doc/photo/{eid}/{n}") for n in e.get("photos", [])]
-        out.append({"id": eid, "name": v.name, "image": v.image_entity(), "image_url": _signed(hass, f"/api/drive_energy_doc/vehicle_image/{v.image_file}") if v.image_file else None, "plate": v.plate, "type": v.vehicle_type(), "plate_country": v.plate_country(), "plate_code": PLATE_CODES.get(v.plate_country(), "D"), "unit": v.unit, "units": v.units, "phev": v.phev, "energy": v.energy, "summary": {**v.summary(), "last": None}, "entries": list(reversed(entries)), "csv_url": _signed(hass, f"/api/drive_energy_doc/export/{eid}", 10)})
+        out.append({"id": eid, "name": v.name, "image": v.image_entity(), "image_url": _signed(hass, f"/api/drive_energy_doc/vehicle_image/{v.image_file}") if v.image_file else None, "plate": v.plate, "type": v.vehicle_type(), "plate_country": v.plate_country(), "plate_code": PLATE_CODES.get(v.plate_country(), "D"), "unit": v.unit, "units": v.units, "phev": v.phev, "energy": v.energy, "summary": {**v.summary(), "last": None}, "entries": list(reversed(entries)), "csv_url": _signed(hass, f"/api/drive_energy_doc/export/{eid}", 10), "trips_on": bool(v.o.get(CONF_TRIPS_ON)), "problems": v.problems(), "trip_drivers": [d["name"] for d in v._drivers], "trips": v.trip_list() if v.o.get(CONF_TRIPS_ON) else [], "trips_csv_url": _signed(hass, f"/api/drive_energy_doc/trips/{eid}", 10)})
     connection.send_result(msg["id"], out)
 
 
@@ -314,6 +360,28 @@ async def ws_set_currency(hass, connection, msg) -> None:
 @websocket_api.async_response
 async def ws_ack(hass, connection, msg) -> None:
     connection.send_result(msg["id"], _vehicle(hass, msg["vehicle"]).ack_warning(msg["entry"], msg["column"]))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "drive_energy_doc/set_trip_driver", vol.Required("vehicle"): str, vol.Required("trip"): str, vol.Required("driver"): str})
+@websocket_api.async_response
+async def ws_set_trip_driver(hass, connection, msg) -> None:
+    v = _vehicle(hass, msg["vehicle"])
+    if msg["driver"] and msg["driver"] not in [d["name"] for d in v._drivers]:
+        connection.send_error(msg["id"], "unknown_driver", "Fahrer nicht in der Liste")
+        return
+    connection.send_result(msg["id"], v.set_trip_driver(msg["trip"], msg["driver"]) is not None)
+
+
+@websocket_api.websocket_command({vol.Required("type"): "drive_energy_doc/set_trip_purpose", vol.Required("vehicle"): str, vol.Required("trip"): str, vol.Required("purpose"): vol.In(["", "private", "business"])})
+@websocket_api.async_response
+async def ws_set_trip_purpose(hass, connection, msg) -> None:
+    connection.send_result(msg["id"], _vehicle(hass, msg["vehicle"]).set_trip_purpose(msg["trip"], msg["purpose"]) is not None)
+
+
+@websocket_api.websocket_command({vol.Required("type"): "drive_energy_doc/delete_trip", vol.Required("vehicle"): str, vol.Required("trip"): str})
+@websocket_api.async_response
+async def ws_delete_trip(hass, connection, msg) -> None:
+    connection.send_result(msg["id"], _vehicle(hass, msg["vehicle"]).delete_trip(msg["trip"]))
 
 
 @websocket_api.websocket_command({vol.Required("type"): "drive_energy_doc/delete", vol.Required("vehicle"): str, vol.Required("entry"): str})

@@ -1,0 +1,521 @@
+{
+  "config": {
+    "error": {
+      "wa_invalid": "WhatsApp erişimi Meta tarafından reddedildi: {detail}",
+      "tg_invalid": "Telegram belirteci geçersiz: {detail}"
+    },
+    "abort": {
+      "seed_done": "Araçlar ayarlanıyor.",
+      "already_configured": "Zaten yapılandırılmış."
+    },
+    "step": {
+      "welcome": {
+        "title": "Drive Energy Doc'a hoş geldiniz",
+        "description": "Sihirbaz sizi kurulumda birkaç adımda yönlendirir ve sonunda nelerin çalıştığını kontrol eder. Veriler kayıt defterinize nasıl aktarılsın?",
+        "menu_options": {
+          "mode_sensors": "Aracımın sensörlerinden (otomatik, önerilir)",
+          "mode_photo": "Yalnızca fotoğraf ve fiş ile (sensör gerekmez)"
+        }
+      },
+      "settings": {
+        "title": "Drive Energy Doc: ayarlar",
+        "description": "Adım 1: Tüm araçlar için geçerlidir. Companion app kanalı için hesap gerekmez, Telegram için bir bot, WhatsApp için bir Meta işletme hesabı gerekir. Ardından doğrudan ilk aracınızla devam ederiz.\n\n{ai_hint}",
+        "data": {
+          "channels": "Drive Energy Doc sizinle nasıl iletişim kursun?",
+          "price_provider": "Yakıt fiyatı kaynağı",
+          "electric_price": "Elektrik fiyatı €/kWh (yalnızca elektrikli araç, sayı veya varlık)",
+          "ai_task_entity": "Fişleri okumak için yapay zekâ (boş = otomatik Gemini)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Almanya'daki fiyatlar için. creativecommons.tankerkoenig.de adresinden ücretsiz anahtar alın ya da boş bırakın (fiş yeterlidir).",
+        "data": {
+          "tankerkoenig_key": "Tankerkoenig API anahtarı (ücretsiz, kişisel)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Meta geliştirici portalındaki kimlik bilgileri, bkz. README. Webhook adresi: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Erişim belirteci (kalıcı)",
+          "wa_phone_id": "Telefon numarası kimliği",
+          "wa_verify": "Webhook doğrulama belirteci (size kalmış)",
+          "wa_secret": "Uygulama gizli anahtarı",
+          "wa_template": "Şablon adı (tek değişkenli WhatsApp şablonu, 24 saat sonraki mesajlar için)",
+          "wa_lang": "Şablon dil kodu"
+        }
+      },
+      "device": {
+        "title": "Bir entegrasyondan araç al",
+        "description": "Adım 2: Aracınızın cihazını seçin (üreticinizin entegrasyonundan); Drive Energy Doc tahrik türünü, seviye, kilometre sayacı ve konum sensörlerini önerir. Her şeyi bir sonraki adımda kontrol edersiniz. Hiçbir şey bulunamazsa sensörleri orada elle girersiniz.",
+        "data": {
+          "device_id": "Aracın cihazı (isteğe bağlı)"
+        }
+      },
+      "vehicle": {
+        "title": "Araç ekle",
+        "description": "{plate_preview}\n\n{image_preview}\n\n“Tamam”dan sonra, herhangi bir şey kaydedilmeden önce çizilen plakayı görürsünüz.",
+        "sections": {
+          "vehicle": {
+            "name": "Araç",
+            "data": {
+              "name": "Ad",
+              "energy": "Tahrik",
+              "phev": "Plug-in hibrit (araç hem yakıt alır hem şarj edilir)",
+              "capacity": "Depo / batarya (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Sensörler (isteğe bağlı, otomatik algılama için)",
+            "data": {
+              "level_entity": "Yakıt / şarj seviyesi (%)",
+              "odometer_entity": "Kilometre sayacı",
+              "tracker_entity": "GPS konumu (device_tracker)",
+              "power_entity": "Aracın şarj gücü (isteğe bağlı, AC/DC için)",
+              "charge_type_entity": "Aracın şarj türü (isteğe bağlı, AC/DC bilgisi veren sensör)",
+              "max_ac_kw": "Aracın maksimum AC şarj gücü (kW, varsayılan 11)"
+            }
+          },
+          "look": {
+            "name": "Görünüm ve dil",
+            "data": {
+              "license_plate": "Plaka",
+              "plate_country": "Plaka ülkesi",
+              "vehicle_type": "Araç tipi (ör. BMW X1 20d)",
+              "language": "Bot yanıt dili (boş = HA ile aynı)",
+              "image_entity": "Araç resmi (varlık)",
+              "image_upload": "Araç resmi yükle (öncelikli)",
+              "image_remove": "Yüklenen resmi kaldır"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Plug-in hibrit",
+        "description": "Yalnızca plug-in hibritler için: şarjın algılanması için batarya seviyesi (%) ve kWh cinsinden batarya boyutu. İkisi de isteğe bağlıdır; sensör yoksa şarjı fiş, fotoğraf veya elle kaydedersiniz.",
+        "data": {
+          "level_entity_electric": "Batarya şarj seviyesi (%, isteğe bağlı)",
+          "capacity_electric": "Batarya kapasitesi (kWh)"
+        }
+      },
+      "plate_preview": {
+        "title": "Plakayı kontrol edin",
+        "description": "{plate_preview}\n\n{image_preview}\n\nPlaka seçilen ülkeyle bu şekilde çizilir. Uygun mu?",
+        "data": {
+          "ok": "Uygun, kaydet (geri dönüp değiştirmek için işareti kaldırın)"
+        }
+      },
+      "messaging_result": {
+        "title": "Test sonucu",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Kaydet",
+          "msg_again": "Tekrar gönder",
+          "msg_back": "Forma geri dön"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Telefonunuza anlık bildirim; dokunmak paneli açar.",
+        "data": {
+          "companion_on": "Kanal bu araç için etkin",
+          "notify_service": "Bildirim servisi (notify.mobile_app_…)",
+          "push_detect": "Yakıt alımı algılandığında ve fiş eksik olduğunda bildirim gönder",
+          "push_timing": "Mesajın zamanlaması",
+          "quick_link": "Bildirim bağlantısı: dokunmak fotoğraf çekimini (kamera) doğrudan açar",
+          "test": "Test mesajı gönder"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Araç başına kendi botunuz veya kendi sohbetiniz.",
+        "data": {
+          "telegram_on": "Kanal bu araç için etkin",
+          "telegram_token": "Bot belirteci",
+          "telegram_chat_id": "Sohbet kimliğiniz (botun değil: bota /start gönderin, size söyler)",
+          "telegram_detect": "Yakıt alımı algılandığında ve fiş eksik olduğunda mesaj gönder",
+          "telegram_timing": "Mesajın zamanlaması",
+          "test": "Test mesajı gönder"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "Sürücünün numarası. Erişim bilgileri ayarlardadır.",
+        "data": {
+          "whatsapp_on": "Kanal bu araç için etkin",
+          "wa_phone": "Sürücünün cep telefonu numarası (ülke koduyla, ör. 491701234567)",
+          "whatsapp_detect": "Yakıt alımı algılandığında ve fiş eksik olduğunda mesaj gönder",
+          "whatsapp_timing": "Mesajın zamanlaması",
+          "test": "Test mesajı gönder"
+        }
+      },
+      "wallbox": {
+        "title": "Ev wallbox'ı (isteğe bağlı)",
+        "description": "Yalnızca evde şarj edilen araçlar için. Bir priz sensörü, araç prizden çıkarıldığında ve zaten bir duraklamada değilse (ör. fazla güneş enerjisiyle şarjda bulutlanma) şarjı sonlandırır.\n\n{home_charging}\n\nEV Home Charging olmayan bir wallbox'ın sayacı ve gücü daha sonra Yapılandır → Ev wallbox'ı altında girilir.",
+        "data": {
+          "plug_entity": "Priz: araç bağlı (sensör, isteğe bağlı)"
+        }
+      },
+      "summary": {
+        "title": "Kontrol raporu",
+        "description": "{report}\n\n✅ tamam · ⚠️ kontrol edin · ℹ️ not. Her şey daha sonra Yapılandır altından değiştirilebilir.",
+        "data": {
+          "ok": "Aracı şimdi oluştur (forma dönmek için işareti kaldırın)"
+        }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "wa_invalid": "WhatsApp erişimi Meta tarafından reddedildi: {detail}",
+      "tg_invalid": "Telegram belirteci geçersiz: {detail}",
+      "no_odometer": "Kilometre bilgisi bilinmiyor: lütfen son servisteki kilometre değerini girin."
+    },
+    "abort": {
+      "no_channel": "Bu araç için henüz bir kanal ayarlanmadı (“Mesajlar” menüsü).",
+      "not_loaded": "Araç şu anda yüklü değil.",
+      "not_ready": "Araç henüz yüklenmedi. Lütfen biraz bekleyin."
+    },
+    "step": {
+      "init": {
+        "menu_options": {
+          "general": "Kanallar, fiyat kaynağı, yapay zekâ",
+          "price_key": "Tankerkoenig anahtarı",
+          "whatsapp": "WhatsApp erişimi",
+          "basic": "Araç verileri",
+          "messaging_companion": "Companion app (anlık bildirim)",
+          "messaging_telegram": "Telegram",
+          "messaging_whatsapp": "WhatsApp",
+          "thresholds": "Yakıt alımı algılama (ince ayar)",
+          "wallbox": "Ev wallbox'ı (isteğe bağlı, deneysel)",
+          "trips": "Sürüş günlüğü (tekil yolculuklar)",
+          "service": "Servis (hatırlatıcı)",
+          "import": "Araç sensörlerini içe aktar"
+        }
+      },
+      "general": {
+        "title": "Genel",
+        "description": "",
+        "data": {
+          "channels": "Drive Energy Doc sizinle nasıl iletişim kursun?",
+          "price_provider": "Yakıt fiyatı kaynağı",
+          "electric_price": "Elektrik fiyatı €/kWh (yalnızca elektrikli araç, sayı veya varlık)",
+          "ai_task_entity": "Fişleri okumak için yapay zekâ (boş = otomatik Gemini)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Almanya'daki fiyatlar için. creativecommons.tankerkoenig.de adresinden ücretsiz anahtar alın ya da boş bırakın (fiş yeterlidir).",
+        "data": {
+          "tankerkoenig_key": "Tankerkoenig API anahtarı (ücretsiz, kişisel)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Meta geliştirici portalındaki kimlik bilgileri, bkz. README. Webhook adresi: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Erişim belirteci (kalıcı)",
+          "wa_phone_id": "Telefon numarası kimliği",
+          "wa_verify": "Webhook doğrulama belirteci (size kalmış)",
+          "wa_secret": "Uygulama gizli anahtarı",
+          "wa_template": "Şablon adı (tek değişkenli WhatsApp şablonu, 24 saat sonraki mesajlar için)",
+          "wa_lang": "Şablon dil kodu"
+        }
+      },
+      "basic": {
+        "title": "Araç verileri",
+        "description": "{plate_preview}\n\n{image_preview}\n\n“Tamam”dan sonra, herhangi bir şey kaydedilmeden önce çizilen plakayı görürsünüz.",
+        "sections": {
+          "vehicle": {
+            "name": "Araç",
+            "data": {
+              "name": "Ad",
+              "energy": "Tahrik",
+              "phev": "Plug-in hibrit (araç hem yakıt alır hem şarj edilir)",
+              "capacity": "Depo / batarya (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Sensörler (isteğe bağlı, otomatik algılama için)",
+            "data": {
+              "level_entity": "Yakıt / şarj seviyesi (%)",
+              "odometer_entity": "Kilometre sayacı",
+              "tracker_entity": "GPS konumu (device_tracker)",
+              "power_entity": "Aracın şarj gücü (isteğe bağlı, AC/DC için)",
+              "charge_type_entity": "Aracın şarj türü (isteğe bağlı, AC/DC bilgisi veren sensör)",
+              "max_ac_kw": "Aracın maksimum AC şarj gücü (kW, varsayılan 11)"
+            }
+          },
+          "look": {
+            "name": "Görünüm ve dil",
+            "data": {
+              "license_plate": "Plaka",
+              "plate_country": "Plaka ülkesi",
+              "vehicle_type": "Araç tipi (ör. BMW X1 20d)",
+              "language": "Bot yanıt dili (boş = HA ile aynı)",
+              "image_entity": "Araç resmi (varlık)",
+              "image_upload": "Araç resmi yükle (öncelikli)",
+              "image_remove": "Yüklenen resmi kaldır"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Plug-in hibrit",
+        "description": "Yalnızca plug-in hibritler için: şarjın algılanması için batarya seviyesi (%) ve kWh cinsinden batarya boyutu. İkisi de isteğe bağlıdır; sensör yoksa şarjı fiş, fotoğraf veya elle kaydedersiniz.",
+        "data": {
+          "level_entity_electric": "Batarya şarj seviyesi (%, isteğe bağlı)",
+          "capacity_electric": "Batarya kapasitesi (kWh)"
+        }
+      },
+      "thresholds": {
+        "title": "Yakıt alımı algılama (ince ayar)",
+        "description": "Varsayılanlar genellikle uygundur.\n\nBekleme süresi bir yakıt alımını sonlandırır. Bir şarj (elektrik), ancak ne priz sensörü ne de konum veya kilometre sayacı biliniyorsa onunla sonlanır. Aksi halde duraklamalar boyunca (ör. fazla güneş enerjisiyle şarjda bulutlanma) açık kalır ve prizden çıkarıldığında, araç hareket ettiğinde ya da 48 saat boyunca artış olmadığında sonlanır. Hemen sonlandırmak için panelde “Şarjı şimdi bitir” düğmesini kullanın.",
+        "data": {
+          "min_increase": "Minimum artış (%)",
+          "settle_seconds": "Artış olmadan bekleme süresi (sn), yakıt alımını sonlandırır; şarj yalnızca priz sensörü/konum yokken",
+          "min_distance": "Yakıt istasyonundan minimum uzaklık (m)",
+          "require_distance": "Bitirmek için yakıt istasyonundan uzaklaşmayı şart koş",
+          "grid_co2": "Elektriğin kWh başına CO₂ değeri (g), CO₂ sensörleri için"
+        }
+      },
+      "plate_preview": {
+        "title": "Plakayı kontrol edin",
+        "description": "{plate_preview}\n\n{image_preview}\n\nPlaka seçilen ülkeyle bu şekilde çizilir. Uygun mu?",
+        "data": {
+          "ok": "Uygun, kaydet (geri dönüp değiştirmek için işareti kaldırın)"
+        }
+      },
+      "messaging_result": {
+        "title": "Test sonucu",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Kaydet",
+          "msg_again": "Tekrar gönder",
+          "msg_back": "Forma geri dön"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Telefonunuza anlık bildirim; dokunmak paneli açar.",
+        "data": {
+          "companion_on": "Kanal bu araç için etkin",
+          "notify_service": "Bildirim servisi (notify.mobile_app_…)",
+          "push_detect": "Yakıt alımı algılandığında ve fiş eksik olduğunda bildirim gönder",
+          "push_timing": "Mesajın zamanlaması",
+          "quick_link": "Bildirim bağlantısı: dokunmak fotoğraf çekimini (kamera) doğrudan açar",
+          "test": "Test mesajı gönder"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Araç başına kendi botunuz veya kendi sohbetiniz.",
+        "data": {
+          "telegram_on": "Kanal bu araç için etkin",
+          "telegram_token": "Bot belirteci",
+          "telegram_chat_id": "Sohbet kimliğiniz (botun değil: bota /start gönderin, size söyler)",
+          "telegram_detect": "Yakıt alımı algılandığında ve fiş eksik olduğunda mesaj gönder",
+          "telegram_timing": "Mesajın zamanlaması",
+          "test": "Test mesajı gönder"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "Sürücünün numarası. Erişim bilgileri ayarlardadır.",
+        "data": {
+          "whatsapp_on": "Kanal bu araç için etkin",
+          "wa_phone": "Sürücünün cep telefonu numarası (ülke koduyla, ör. 491701234567)",
+          "whatsapp_detect": "Yakıt alımı algılandığında ve fiş eksik olduğunda mesaj gönder",
+          "whatsapp_timing": "Mesajın zamanlaması",
+          "test": "Test mesajı gönder"
+        }
+      },
+      "wallbox": {
+        "title": "Ev wallbox'ı (isteğe bağlı, deneysel)",
+        "description": "Yalnızca evde şarj edilen araçlar için. Wallbox enerji sayacıyla Drive Energy Doc fiilen verilen enerjiyi (şarj kayıpları dahil) alır ve kayıpları bundan öğrenir. Araç başka yerde şarj olduysa veya iki araç aynı wallbox'ta aynı anda şarj oluyorsa miktar alınmaz ve tahmin korunur.",
+        "data": {
+          "wb_energy_entity": "Wallbox enerji sayacı (kWh, yalnızca şarj sırasında artar) – wallbox'ı EV Home Charging yönetiyorsa boş bırakın",
+          "wb_power_entity": "Wallbox şarj gücü (isteğe bağlı, daha hassas başlangıç)",
+          "wb_price_entity": "Şarjın kWh başına fiyatı (sensör, ör. karma fiyat; boş = ayarlardaki elektrik fiyatı)",
+          "wb_solar_entity": "Şarjın güneş payı % (sensör, isteğe bağlı)",
+          "plug_entity": "Priz: araç bağlı (sensör, isteğe bağlı; şarj bu durumda yalnızca prizden çıkarıldığında veya araç hareket ettiğinde sonlanır)"
+        }
+      },
+      "trips": {
+        "title": "Sürüş günlüğü",
+        "description": "“Araçta” sensörü: telefon aracın Bluetooth'una bağlandığında bir Kestirmeler otomasyonunun aracın adına (ör. “Audi”) ayarladığı ve bağlantı kesilince temizlediği bir metin sensörü, aracı tam olarak belirler. Sürüş odağı gibi bir anahtar yalnızca kişinin herhangi bir araçta olduğunu söyler. Bir servis hatırlatıcısı (Yapılandır → Servis) varsa “Muayene vadesi geldi” sürüş günlüğüne otomatik eklenir. Sürüş günlüğü: yolculuklar aracın kilometre sayacından ve konumundan alınır; bu sensörler yoksa sürücünün telefonundan (yalnızca yaklaşık 15 km/s üzerindeki yolculuklar). Varsayılan olarak bildirim yoktur; kimin sürdüğünü ve özel mi iş mi olduğunu panelde belirlersiniz. İsterseniz her yolculuktan sonra düğmeli bir bildirim sorar (Companion app ve/veya Telegram). Tek sürücü varsa sürücü sorusu atlanır. Başlangıç ve varış adresi OpenStreetMap (Nominatim) üzerinden aranır; yaklaşık 10 m'ye yuvarlanmış konum gönderilir.",
+        "data": {
+          "trips_on": "Tekil yolculukları kaydet (sürüş günlüğü)",
+          "trip_drivers": "Sürücüler, ör. Alex=device_tracker.alex_phone, Sam (telefon isteğe bağlı)",
+          "trip_gap_min": "Bir yolculuğun bitmiş sayılması için hareketsiz kalınacak dakika",
+          "trip_ask_driver": "Her yolculuktan sonra kimin sürdüğünü sor (bildirim)",
+          "trip_ask_purpose": "Her yolculuktan sonra özel mi iş mi diye sor (bildirim)",
+          "trip_default_purpose": "Sorulmadığında amaç",
+          "trip_notify_companion": "Soruları Companion app'e gönder",
+          "trip_notify_telegram": "Soruları Telegram'a gönder",
+          "trip_test": "Test yolculuğu gönder (sorular gerçek kullanımdaki gibi; test yolculuğu 30 dakika sonra silinir)",
+          "trip_alert_entities": "Bildirilecek araç sensörleri (uyarı, lastik basıncı, yağ seviyesi, muayene, pencereler/kapılar …): sürüş günlüğüne not ekler; aracın cihazından önerilir",
+          "trip_car_signals": "Sürücü başına “Araçta” sensörü, ör. Alex=input_text.alex_in_car, Sam=binary_sensor.sam_driving_focus"
+        }
+      },
+      "service": {
+        "title": "Servis hatırlatıcısı",
+        "description": "“Sonraki servise kalan” sensörü bir sonraki servise kalan mesafeyi geriye sayar ve gecikince negatif olur. 0 aralığı hatırlatıcıyı kapatır. Bir servisten sonra “Servis şimdi yapıldı” seçeneğini işaretleyin: mevcut kilometre sayacı servis değeri olarak sayılır.",
+        "data": {
+          "service_interval": "Sonraki servise kalan mesafe",
+          "service_odometer": "Son servisteki kilometre sayacı (boş: mevcut değer)",
+          "service_now": "Servis şimdi yapıldı (mevcut kilometre sayacı)"
+        }
+      },
+      "import": {
+        "title": "Aracın sensörlerini içe aktar",
+        "description": "Aracın cihazını entegrasyonundan seçin (ör. Audi Connect, BMW, Tesla). Kilometre sayacı, konum, yakıt veya şarj seviyesi, şarj gücü ve sürüş günlüğü uyarı sensörleri (lastik basıncı, uyarılar, yağ seviyesi, muayene, pencereler …) otomatik algılanır. Kaydetmeden önce nelerin uygulanacağını görürsünüz.",
+        "data": {
+          "device_id": "Araç cihazı",
+          "overwrite": "Mevcut girdilerin üzerine yaz (aksi halde yalnızca boş alanlar doldurulur)"
+        }
+      },
+      "import_result": {
+        "title": "İçe aktarma sonucu",
+        "description": "Bunlar uygulanacak (kaydetmek için Gönder'e basın):\n\n{result}"
+      }
+    }
+  },
+  "exceptions": {
+    "vehicle_not_found": {
+      "message": "Araç bulunamadı"
+    },
+    "no_odometer_service": {
+      "message": "Kilometre bilgisi bilinmiyor: lütfen “kilometre” alanını belirtin."
+    },
+    "bad_trip_range": {
+      "message": "Bitiş, başlangıçtan sonra olmalı ve mesafe 0’dan büyük olmalıdır."
+    },
+    "channel_failed": {
+      "message": "{channel}: {detail}"
+    }
+  },
+  "selector": {
+    "channels": {
+      "options": {
+        "companion": "Companion app (anlık bildirim, Drive Energy Doc panelinde fotoğraf)",
+        "telegram": "Telegram",
+        "whatsapp": "WhatsApp"
+      }
+    },
+    "push_timing": {
+      "options": {
+        "auto": "Otomatik (yakıt: başlangıçta, elektrik: bitişte)",
+        "start": "Yakıt alımı / şarjın başlangıcında",
+        "end": "Yakıt alımı / şarjın bitişinde",
+        "none": "Bildirim yok"
+      }
+    },
+    "provider": {
+      "options": {
+        "auto": "Ülkeye göre otomatik",
+        "none": "Yok (yalnızca fiş)",
+        "tankerkoenig": "Tankerkoenig (DE, anahtar)",
+        "econtrol_at": "E-Control (AT, anahtarsız)",
+        "prix_fr": "prix-carburants (FR, anahtarsız)",
+        "minetur_es": "MINETUR (ES, anahtarsız)",
+        "mimit_it": "MIMIT Osservaprezzi (IT, anahtarsız)"
+      }
+    },
+    "energy": {
+      "options": {
+        "diesel": "Dizel",
+        "e5": "Benzin E5",
+        "e10": "Benzin E10",
+        "lpg": "LPG (otogaz)",
+        "electric": "Elektrik"
+      }
+    },
+    "test_channel": {
+      "options": {
+        "whatsapp": "WhatsApp",
+        "telegram": "Telegram",
+        "companion": "Companion app",
+        "all": "Yapılandırılmış tüm kanallar"
+      }
+    },
+    "trip_purpose": {
+      "options": {
+        "none": "Yok (panelde ayarlanır)",
+        "private": "Özel",
+        "business": "İş"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Durum",
+        "state": {
+          "idle": "Boşta",
+          "candidate": "Artış algılandı",
+          "refuelling": "Yakıt alımı"
+        }
+      },
+      "last_refuel": {
+        "name": "Son yakıt alımı"
+      },
+      "last_price": {
+        "name": "Son fiyat"
+      },
+      "consumption": {
+        "name": "Tüketim (son 5 ortalaması)"
+      },
+      "consumption_electric": {
+        "name": "Elektrik tüketimi (son 5 ortalaması)"
+      },
+      "cost_12m": {
+        "name": "Maliyet 12 ay"
+      },
+      "odometer": {
+        "name": "Kilometre sayacı"
+      },
+      "cost_100km_12m": {
+        "name": "100 mesafe birimi başına maliyet (12 ay)"
+      },
+      "solar_12m": {
+        "name": "Güneş payı (12 ay)"
+      },
+      "loss_12m": {
+        "name": "Şarj kaybı (12 ay)"
+      },
+      "co2_12m": {
+        "name": "CO₂ (12 ay)"
+      },
+      "co2_km_12m": {
+        "name": "Mesafe birimi başına CO₂ (12 ay)"
+      },
+      "next_service": {
+        "name": "Sonraki servise kalan"
+      },
+      "live_kwh": {
+        "name": "Şarj enerjisi"
+      },
+      "live_power": {
+        "name": "Şarj gücü"
+      }
+    },
+    "button": {
+      "simulate_refuel": {
+        "name": "Yakıt alımını simüle et"
+      },
+      "simulate_charge": {
+        "name": "Şarjı simüle et"
+      },
+      "simulate_trip": {
+        "name": "Yolculuğu simüle et"
+      }
+    },
+    "binary_sensor": {
+      "charging": {
+        "name": "Şarj oluyor"
+      }
+    }
+  }
+}

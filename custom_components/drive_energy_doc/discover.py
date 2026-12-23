@@ -85,3 +85,28 @@ def detect(cands: list[dict[str, Any]]) -> dict[str, Any]:
     elif fuel:
         out.update(level_entity=fuel, energy="diesel")
     return out
+
+
+_ALERT_WORDS = ("tire", "tyre", "reifen", "pressure_warn", "druck", "window", "fenster", "warning", "warnung", "warn", "alert", "problem", "fault", "error", "störung", "oil", "öl", "inspection", "inspektion", "service", "wartung", "adblue", "brake", "bremse", "coolant", "kühl", "check_engine", "engine_light", "motorkontroll", "lamp", "bulb", "leuchte", "door", "tür", "trunk", "kofferraum", "hood", "motorhaube")
+_ALERT_CLASSES = ("problem", "safety", "tamper", "window", "door", "opening")
+_ALERT_NOT = ("lock", "verriegel", "charging", "laden", "plug", "stecker", "connected", "light_on", "licht_an", "ignition", "zündung", "parking_brake", "handbrake", "handbremse", "parking_light", "parklicht", "standlicht", "headlight", "scheinwerfer")
+
+
+def detect_alerts(cands: list[dict[str, Any]]) -> list[str]:
+    """Meldesensoren des Autos (Warnungen, Reifendruck, Fenster/Türen, Ölstand, Inspektion …) für das Fahrtenbuch vorschlagen.
+
+    Nur Binärsensoren und Sensoren ohne Einheit (Textzustände) kommen infrage; Zahlenwerte kann das Fahrtenbuch nicht als „abweichend“ beurteilen.
+    """
+    out: list[str] = []
+    for c in cands:
+        dom = c.get("domain")
+        if dom not in ("binary_sensor", "sensor") or not c.get("enabled", True):
+            continue
+        if dom == "sensor" and (_unit(c) or c.get("state_class")):
+            continue
+        t = _text(c)
+        if _has(t, _ALERT_NOT):
+            continue
+        if _has(t, _ALERT_WORDS) or (dom == "binary_sensor" and c.get("device_class") in _ALERT_CLASSES):
+            out.append(c["entity_id"])
+    return out[:20]

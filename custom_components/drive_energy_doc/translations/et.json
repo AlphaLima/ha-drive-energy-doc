@@ -1,0 +1,521 @@
+{
+  "config": {
+    "error": {
+      "wa_invalid": "Meta lükkas WhatsAppi juurdepääsu tagasi: {detail}",
+      "tg_invalid": "Telegrami tunnus on kehtetu: {detail}"
+    },
+    "abort": {
+      "seed_done": "Sõidukeid seadistatakse.",
+      "already_configured": "On juba seadistatud."
+    },
+    "step": {
+      "welcome": {
+        "title": "Tere tulemast rakendusse Drive Energy Doc",
+        "description": "Assistent juhatab sind seadistuse läbi mõne sammuga ja kontrollib lõpus, mis töötab. Kuidas peaksid andmed sinu päevikusse jõudma?",
+        "menu_options": {
+          "mode_sensors": "Minu auto anduritest (automaatne, soovitatav)",
+          "mode_photo": "Ainult foto ja tšeki abil (andureid pole vaja)"
+        }
+      },
+      "settings": {
+        "title": "Drive Energy Doc: seaded",
+        "description": "1. samm: kehtib kõigile sõidukitele. Companion app kanal ei vaja kontot, Telegram vajab robotit ja WhatsApp Meta ärikontot. Seejärel jätkame otse sinu esimese sõidukiga.\n\n{ai_hint}",
+        "data": {
+          "channels": "Kuidas peaks Drive Energy Doc sinuga suhtlema?",
+          "price_provider": "Kütusehinna allikas",
+          "electric_price": "Elektri hind €/kWh (ainult elektriauto, arv või olem)",
+          "ai_task_entity": "Tehisintellekt tšekkide lugemiseks (tühi = automaatselt Gemini)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Hindadele Saksamaal. Tasuta võti aadressil creativecommons.tankerkoenig.de või jäta tühjaks (tšekist piisab).",
+        "data": {
+          "tankerkoenig_key": "Tankerkoenig API võti (tasuta, isiklik)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Andmed Meta arendajaportaalist, vt README. Webhooki aadress: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Juurdepääsutõend (püsiv)",
+          "wa_phone_id": "Telefoninumbri ID",
+          "wa_verify": "Webhooki kontrolltõend (vabalt valitud)",
+          "wa_secret": "Rakenduse saladus",
+          "wa_template": "Malli nimi (WhatsAppi mall ühe muutujaga, sõnumitele pärast 24 tundi)",
+          "wa_lang": "Malli keelekood"
+        }
+      },
+      "device": {
+        "title": "Võta sõiduk integratsioonist",
+        "description": "2. samm: vali oma auto seade (tootja integratsioonist) ja Drive Energy Doc pakub välja jõuallika, taseme, odomeetri ja asukoha andurid. Kõike kontrollid järgmises sammus. Kui midagi ei leita, sisestad andurid seal käsitsi.",
+        "data": {
+          "device_id": "Auto seade (valikuline)"
+        }
+      },
+      "vehicle": {
+        "title": "Lisa sõiduk",
+        "description": "{plate_preview}\n\n{image_preview}\n\nPärast „OK“ vajutamist näed joonistatud numbrimärki, enne kui midagi salvestatakse.",
+        "sections": {
+          "vehicle": {
+            "name": "Sõiduk",
+            "data": {
+              "name": "Nimi",
+              "energy": "Jõuallikas",
+              "phev": "Pistikhübriid (auto nii tankitakse kui ka ühendatakse laadijaga)",
+              "capacity": "Paak / aku (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Andurid (valikuline, automaatseks tuvastamiseks)",
+            "data": {
+              "level_entity": "Kütuse- / laetuse tase (%)",
+              "odometer_entity": "Odomeeter",
+              "tracker_entity": "GPS-asukoht (device_tracker)",
+              "power_entity": "Auto laadimisvõimsus (valikuline, AC/DC jaoks)",
+              "charge_type_entity": "Auto laadimistüüp (valikuline, andur AC/DC-ga)",
+              "max_ac_kw": "Auto maksimaalne AC-laadimisvõimsus (kW, vaikimisi 11)"
+            }
+          },
+          "look": {
+            "name": "Välimus ja keel",
+            "data": {
+              "license_plate": "Numbrimärk",
+              "plate_country": "Numbrimärgi riik",
+              "vehicle_type": "Sõiduki tüüp (nt BMW X1 20d)",
+              "language": "Roboti vastamiskeel (tühi = nagu HA)",
+              "image_entity": "Sõiduki pilt (olem)",
+              "image_upload": "Laadi üles sõiduki pilt (on prioriteetne)",
+              "image_remove": "Eemalda üleslaaditud pilt"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Pistikhübriid",
+        "description": "Ainult pistikhübriididele: aku laetuse tase (%), et laadimist tuvastada, ja aku suurus kWh-des. Mõlemad on valikulised; ilma andurita logid laadimised tšeki, foto või käsitsi.",
+        "data": {
+          "level_entity_electric": "Aku laetuse tase (%, valikuline)",
+          "capacity_electric": "Aku mahutavus (kWh)"
+        }
+      },
+      "plate_preview": {
+        "title": "Kontrolli numbrimärki",
+        "description": "{plate_preview}\n\n{image_preview}\n\nNii joonistatakse numbrimärk valitud riigiga. Kas see sobib?",
+        "data": {
+          "ok": "Sobib, salvesta (tühista valik, et tagasi minna ja muuta)"
+        }
+      },
+      "messaging_result": {
+        "title": "Testi tulemus",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Salvesta",
+          "msg_again": "Saada uuesti",
+          "msg_back": "Tagasi vormi juurde"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Tõukesõnum sinu telefoni, puudutus avab paneeli.",
+        "data": {
+          "companion_on": "Kanal on selle sõiduki jaoks aktiivne",
+          "notify_service": "Teavitusteenus (notify.mobile_app_…)",
+          "push_detect": "Tõuge, kui tankimine tuvastatakse ja kui tšekk puudub",
+          "push_timing": "Sõnumi ajastus",
+          "quick_link": "Tõukelink: puudutus avab otse fotopildistamise (kaamera)",
+          "test": "Saada testsõnum"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Oma robot või oma vestlus sõiduki kohta.",
+        "data": {
+          "telegram_on": "Kanal on selle sõiduki jaoks aktiivne",
+          "telegram_token": "Roboti tõend",
+          "telegram_chat_id": "Sinu vestluse ID (mitte roboti oma: saada robotile /start, ta ütleb selle)",
+          "telegram_detect": "Sõnum, kui tankimine tuvastatakse ja kui tšekk puudub",
+          "telegram_timing": "Sõnumi ajastus",
+          "test": "Saada testsõnum"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "Juhi number. Juurdepääsuandmed on seadetes.",
+        "data": {
+          "whatsapp_on": "Kanal on selle sõiduki jaoks aktiivne",
+          "wa_phone": "Juhi mobiilinumber (riigikoodiga, nt 491701234567)",
+          "whatsapp_detect": "Sõnum, kui tankimine tuvastatakse ja kui tšekk puudub",
+          "whatsapp_timing": "Sõnumi ajastus",
+          "test": "Saada testsõnum"
+        }
+      },
+      "wallbox": {
+        "title": "Kodune laadimispunkt (valikuline)",
+        "description": "Ainult kodus laadivatele sõidukitele. Pistikuandur lõpetab laadimise lahtiühendamisel, mitte pelgalt pausi ajal (nt pilved ülejäägiga laadimisel).\n\n{home_charging}\n\nLaadimispunkti, millel pole EV Home Charging, loendur ja võimsus sisestatakse hiljem jaotises Seadista → Kodune laadimispunkt.",
+        "data": {
+          "plug_entity": "Pistik: auto ühendatud (andur, valikuline)"
+        }
+      },
+      "summary": {
+        "title": "Kontrolliaruanne",
+        "description": "{report}\n\n✅ korras · ⚠️ kontrolli · ℹ️ märkus. Kõiki seadeid saab hiljem muuta jaotises Seadista.",
+        "data": {
+          "ok": "Loo sõiduk nüüd (tühista valik, et vormi juurde tagasi minna)"
+        }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "wa_invalid": "Meta lükkas WhatsAppi juurdepääsu tagasi: {detail}",
+      "tg_invalid": "Telegrami tunnus on kehtetu: {detail}",
+      "no_odometer": "Odomeetri näit pole teada: sisesta viimase hoolduse näit."
+    },
+    "abort": {
+      "no_channel": "Selle sõiduki jaoks pole veel kanalit seadistatud (menüü „Messaging“).",
+      "not_loaded": "Sõidukit ei ole praegu laaditud.",
+      "not_ready": "Sõidukit pole veel laaditud. Palun oota hetk."
+    },
+    "step": {
+      "init": {
+        "menu_options": {
+          "general": "Kanalid, hinnaallikas, tehisintellekt",
+          "price_key": "Tankerkoenig võti",
+          "whatsapp": "WhatsAppi juurdepääs",
+          "basic": "Sõiduki andmed",
+          "messaging_companion": "Companion app (tõuge)",
+          "messaging_telegram": "Telegram",
+          "messaging_whatsapp": "WhatsApp",
+          "thresholds": "Tankimise tuvastus (peenhäälestus)",
+          "wallbox": "Kodune laadimispunkt (valikuline, eksperimentaalne)",
+          "trips": "Sõidupäevik (üksikud sõidud)",
+          "service": "Hooldus (meeldetuletus)",
+          "import": "Impordi auto andurid"
+        }
+      },
+      "general": {
+        "title": "Üldine",
+        "description": "",
+        "data": {
+          "channels": "Kuidas peaks Drive Energy Doc sinuga suhtlema?",
+          "price_provider": "Kütusehinna allikas",
+          "electric_price": "Elektri hind €/kWh (ainult elektriauto, arv või olem)",
+          "ai_task_entity": "Tehisintellekt tšekkide lugemiseks (tühi = automaatselt Gemini)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Hindadele Saksamaal. Tasuta võti aadressil creativecommons.tankerkoenig.de või jäta tühjaks (tšekist piisab).",
+        "data": {
+          "tankerkoenig_key": "Tankerkoenig API võti (tasuta, isiklik)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Andmed Meta arendajaportaalist, vt README. Webhooki aadress: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Juurdepääsutõend (püsiv)",
+          "wa_phone_id": "Telefoninumbri ID",
+          "wa_verify": "Webhooki kontrolltõend (vabalt valitud)",
+          "wa_secret": "Rakenduse saladus",
+          "wa_template": "Malli nimi (WhatsAppi mall ühe muutujaga, sõnumitele pärast 24 tundi)",
+          "wa_lang": "Malli keelekood"
+        }
+      },
+      "basic": {
+        "title": "Sõiduki andmed",
+        "description": "{plate_preview}\n\n{image_preview}\n\nPärast „OK“ vajutamist näed joonistatud numbrimärki, enne kui midagi salvestatakse.",
+        "sections": {
+          "vehicle": {
+            "name": "Sõiduk",
+            "data": {
+              "name": "Nimi",
+              "energy": "Jõuallikas",
+              "phev": "Pistikhübriid (auto nii tankitakse kui ka ühendatakse laadijaga)",
+              "capacity": "Paak / aku (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Andurid (valikuline, automaatseks tuvastamiseks)",
+            "data": {
+              "level_entity": "Kütuse- / laetuse tase (%)",
+              "odometer_entity": "Odomeeter",
+              "tracker_entity": "GPS-asukoht (device_tracker)",
+              "power_entity": "Auto laadimisvõimsus (valikuline, AC/DC jaoks)",
+              "charge_type_entity": "Auto laadimistüüp (valikuline, andur AC/DC-ga)",
+              "max_ac_kw": "Auto maksimaalne AC-laadimisvõimsus (kW, vaikimisi 11)"
+            }
+          },
+          "look": {
+            "name": "Välimus ja keel",
+            "data": {
+              "license_plate": "Numbrimärk",
+              "plate_country": "Numbrimärgi riik",
+              "vehicle_type": "Sõiduki tüüp (nt BMW X1 20d)",
+              "language": "Roboti vastamiskeel (tühi = nagu HA)",
+              "image_entity": "Sõiduki pilt (olem)",
+              "image_upload": "Laadi üles sõiduki pilt (on prioriteetne)",
+              "image_remove": "Eemalda üleslaaditud pilt"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Pistikhübriid",
+        "description": "Ainult pistikhübriididele: aku laetuse tase (%), et laadimist tuvastada, ja aku suurus kWh-des. Mõlemad on valikulised; ilma andurita logid laadimised tšeki, foto või käsitsi.",
+        "data": {
+          "level_entity_electric": "Aku laetuse tase (%, valikuline)",
+          "capacity_electric": "Aku mahutavus (kWh)"
+        }
+      },
+      "thresholds": {
+        "title": "Tankimise tuvastus (peenhäälestus)",
+        "description": "Vaikeväärtused sobivad tavaliselt.\n\nRahuaeg lõpetab tankimise. Laadimine (elekter) lõpeb sellega ainult siis, kui pole teada ei pistikuandurit ega asukohta või odomeetrit. Muidu jääb see pauside ajal (nt pilved ülejäägiga laadimisel) avatuks ning lõpeb lahtiühendamisel, auto minnes või 48 tunni möödudes ilma tõusuta. Selle kohe lõpetamiseks kasuta paneelis nuppu „Lõpeta laadimine nüüd“.",
+        "data": {
+          "min_increase": "Minimaalne tõus (%)",
+          "settle_seconds": "Rahuaeg ilma tõusuta (s), lõpetab tankimise; laadimine ainult ilma pistikuanduri/asukohata",
+          "min_distance": "Minimaalne kaugus tanklast (m)",
+          "require_distance": "Nõua lõpetamiseks kaugust tanklast",
+          "grid_co2": "CO₂ elektri kWh kohta (g), CO₂ andurite jaoks"
+        }
+      },
+      "plate_preview": {
+        "title": "Kontrolli numbrimärki",
+        "description": "{plate_preview}\n\n{image_preview}\n\nNii joonistatakse numbrimärk valitud riigiga. Kas see sobib?",
+        "data": {
+          "ok": "Sobib, salvesta (tühista valik, et tagasi minna ja muuta)"
+        }
+      },
+      "messaging_result": {
+        "title": "Testi tulemus",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Salvesta",
+          "msg_again": "Saada uuesti",
+          "msg_back": "Tagasi vormi juurde"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Tõukesõnum sinu telefoni, puudutus avab paneeli.",
+        "data": {
+          "companion_on": "Kanal on selle sõiduki jaoks aktiivne",
+          "notify_service": "Teavitusteenus (notify.mobile_app_…)",
+          "push_detect": "Tõuge, kui tankimine tuvastatakse ja kui tšekk puudub",
+          "push_timing": "Sõnumi ajastus",
+          "quick_link": "Tõukelink: puudutus avab otse fotopildistamise (kaamera)",
+          "test": "Saada testsõnum"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Oma robot või oma vestlus sõiduki kohta.",
+        "data": {
+          "telegram_on": "Kanal on selle sõiduki jaoks aktiivne",
+          "telegram_token": "Roboti tõend",
+          "telegram_chat_id": "Sinu vestluse ID (mitte roboti oma: saada robotile /start, ta ütleb selle)",
+          "telegram_detect": "Sõnum, kui tankimine tuvastatakse ja kui tšekk puudub",
+          "telegram_timing": "Sõnumi ajastus",
+          "test": "Saada testsõnum"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "Juhi number. Juurdepääsuandmed on seadetes.",
+        "data": {
+          "whatsapp_on": "Kanal on selle sõiduki jaoks aktiivne",
+          "wa_phone": "Juhi mobiilinumber (riigikoodiga, nt 491701234567)",
+          "whatsapp_detect": "Sõnum, kui tankimine tuvastatakse ja kui tšekk puudub",
+          "whatsapp_timing": "Sõnumi ajastus",
+          "test": "Saada testsõnum"
+        }
+      },
+      "wallbox": {
+        "title": "Kodune laadimispunkt (valikuline, eksperimentaalne)",
+        "description": "Ainult kodus laadivatele sõidukitele. Laadimispunkti energialoenduriga võtab Drive Energy Doc tegelikult antud energia (sh laadimiskaod) ja õpib sellest kaod. Kui auto laadis mujal või kaks autot laadivad samal laadimispunktil korraga, kogust ei võeta ja hinnang jääb.",
+        "data": {
+          "wb_energy_entity": "Laadimispunkti energialoendur (kWh, kasvab ainult laadimise ajal) – jäta tühjaks, kui laadimispunkti juhib EV Home Charging",
+          "wb_power_entity": "Laadimispunkti laadimisvõimsus (valikuline, täpsem algus)",
+          "wb_price_entity": "Laadimise hind kWh kohta (andur, nt segahind; tühi = seadete elektrihind)",
+          "wb_solar_entity": "Laadimise päikeseenergia osakaal %-des (andur, valikuline)",
+          "plug_entity": "Pistik: auto ühendatud (andur, valikuline; laadimine lõpeb siis ainult lahtiühendamisel või auto minnes)"
+        }
+      },
+      "trips": {
+        "title": "Sõidupäevik",
+        "description": "Andur „On autos“: tekstiandur, mille Otseteede automatiseering seab auto nimeks (nt „Audi“), kui telefon ühendub auto Bluetoothiga, ja tühjendab lahtiühendamisel; see tuvastab auto täpselt. Lüliti, näiteks Sõitmise fookus, ütleb vaid, et inimene on mõnes autos. Hoolduse meeldetuletusega (Seadista → Hooldus) lisatakse sõidupäevikusse automaatselt „Ülevaatus tähtaja lähedal“. Sõidupäevik: sõidud tulevad auto odomeetrist ja asukohast, nende andurite puudumisel juhi telefonist (ainult sõidud üle ca 15 km/h). Vaikimisi teavitusi pole; paneelis määrad, kes sõitis ning kas sõit oli eraviisiline või ärilise otstarbega. Soovi korral küsib nuppudega teavitus pärast iga sõitu (Companion app ja/või Telegram). Ühe juhi korral jäetakse juhi küsimus vahele. Alguse ja sihtkoha aadress otsitakse OpenStreetMapi (Nominatim) kaudu; saadetakse umbes 10 m täpsusega ümardatud asukoht.",
+        "data": {
+          "trips_on": "Salvesta üksikud sõidud (sõidupäevik)",
+          "trip_drivers": "Juhid, nt Alex=device_tracker.alex_phone, Sam (telefon valikuline)",
+          "trip_gap_min": "Minutit paigal, kuni sõit loetakse lõppenuks",
+          "trip_ask_driver": "Küsi pärast iga sõitu, kes sõitis (teavitus)",
+          "trip_ask_purpose": "Küsi pärast iga sõitu, kas eraviisiline või äriline (teavitus)",
+          "trip_default_purpose": "Otstarve, kui ei küsita",
+          "trip_notify_companion": "Saada küsimused Companion appi",
+          "trip_notify_telegram": "Saada küsimused Telegrami",
+          "trip_test": "Saada testsõit (küsimused nagu päriselt; testsõit kustutatakse 30 minuti pärast)",
+          "trip_alert_entities": "Auto andurid, millest teatada (hoiatus, rehvirõhk, õlitase, ülevaatus, aknad/uksed …): lisab sõidupäevikusse märkuse; pakutakse auto seadme põhjal",
+          "trip_car_signals": "Andur „On autos“ juhi kohta, nt Alex=input_text.alex_in_car, Sam=binary_sensor.sam_driving_focus"
+        }
+      },
+      "service": {
+        "title": "Hoolduse meeldetuletus",
+        "description": "Andur „Järgmine hooldus“ loendab kaugust järgmise hoolduseni ja muutub negatiivseks, kui hooldus on hiljaks jäänud. Intervall 0 lülitab meeldetuletuse välja. Pärast hooldust märgi „Hooldus tehtud nüüd“: praegune odomeetri näit loetakse siis hoolduse näiduks.",
+        "data": {
+          "service_interval": "Kaugus järgmise hoolduseni",
+          "service_odometer": "Odomeeter viimasel hooldusel (tühi: praegune näit)",
+          "service_now": "Hooldus tehtud nüüd (praegune odomeeter)"
+        }
+      },
+      "import": {
+        "title": "Impordi auto andurid",
+        "description": "Vali auto seade selle integratsioonist (nt Audi Connect, BMW, Tesla). Odomeeter, asukoht, kütuse- või laetuse tase, laadimisvõimsus ja sõidupäeviku hoiatusandurid (rehvirõhk, hoiatused, õlitase, ülevaatus, aknad …) tuvastatakse automaatselt. Näed enne salvestamist, mida rakendatakse.",
+        "data": {
+          "device_id": "Auto seade",
+          "overwrite": "Asenda olemasolevad kirjed (muidu täidetakse ainult tühjad väljad)"
+        }
+      },
+      "import_result": {
+        "title": "Impordi tulemus",
+        "description": "Seda rakendatakse (salvestamiseks vajuta Saada):\n\n{result}"
+      }
+    }
+  },
+  "exceptions": {
+    "vehicle_not_found": {
+      "message": "Sõidukit ei leitud"
+    },
+    "no_odometer_service": {
+      "message": "Odomeetri näit pole teada: palun täida väli „odomeeter“."
+    },
+    "bad_trip_range": {
+      "message": "Lõpp peab olema pärast algust ja vahemaa peab olema suurem kui 0."
+    },
+    "channel_failed": {
+      "message": "{channel}: {detail}"
+    }
+  },
+  "selector": {
+    "channels": {
+      "options": {
+        "companion": "Companion app (tõuge, foto Drive Energy Doc paneelis)",
+        "telegram": "Telegram",
+        "whatsapp": "WhatsApp"
+      }
+    },
+    "push_timing": {
+      "options": {
+        "auto": "Automaatne (kütus: alguses, elekter: lõpus)",
+        "start": "Tankimise / laadimise alguses",
+        "end": "Tankimise / laadimise lõpus",
+        "none": "Teavitust pole"
+      }
+    },
+    "provider": {
+      "options": {
+        "auto": "Automaatne riigi järgi",
+        "none": "Puudub (ainult tšekk)",
+        "tankerkoenig": "Tankerkoenig (DE, võti)",
+        "econtrol_at": "E-Control (AT, võtmeta)",
+        "prix_fr": "prix-carburants (FR, võtmeta)",
+        "minetur_es": "MINETUR (ES, võtmeta)",
+        "mimit_it": "MIMIT Osservaprezzi (IT, võtmeta)"
+      }
+    },
+    "energy": {
+      "options": {
+        "diesel": "Diisel",
+        "e5": "Bensiin E5",
+        "e10": "Bensiin E10",
+        "lpg": "LPG (autogaas)",
+        "electric": "Elektriline"
+      }
+    },
+    "test_channel": {
+      "options": {
+        "whatsapp": "WhatsApp",
+        "telegram": "Telegram",
+        "companion": "Companion app",
+        "all": "Kõik seadistatud kanalid"
+      }
+    },
+    "trip_purpose": {
+      "options": {
+        "none": "Puudub (määra paneelis)",
+        "private": "Eraviisiline",
+        "business": "Äriline"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Olek",
+        "state": {
+          "idle": "Ootel",
+          "candidate": "Tõus tuvastatud",
+          "refuelling": "Tankimine"
+        }
+      },
+      "last_refuel": {
+        "name": "Viimane tankimine"
+      },
+      "last_price": {
+        "name": "Viimane hind"
+      },
+      "consumption": {
+        "name": "Kulu (viimase 5 keskmine)"
+      },
+      "consumption_electric": {
+        "name": "Elektrikulu (viimase 5 keskmine)"
+      },
+      "cost_12m": {
+        "name": "Kulu 12 kuud"
+      },
+      "odometer": {
+        "name": "Odomeeter"
+      },
+      "cost_100km_12m": {
+        "name": "Kulu 100 km/mi kohta (12 kuud)"
+      },
+      "solar_12m": {
+        "name": "Päikeseenergia osakaal (12 kuud)"
+      },
+      "loss_12m": {
+        "name": "Laadimiskadu (12 kuud)"
+      },
+      "co2_12m": {
+        "name": "CO₂ (12 kuud)"
+      },
+      "co2_km_12m": {
+        "name": "CO₂ vahemaa kohta (12 kuud)"
+      },
+      "next_service": {
+        "name": "Järgmine hooldus"
+      },
+      "live_kwh": {
+        "name": "Laadimisenergia"
+      },
+      "live_power": {
+        "name": "Laadimisvõimsus"
+      }
+    },
+    "button": {
+      "simulate_refuel": {
+        "name": "Simuleeri tankimist"
+      },
+      "simulate_charge": {
+        "name": "Simuleeri laadimist"
+      },
+      "simulate_trip": {
+        "name": "Simuleeri sõitu"
+      }
+    },
+    "binary_sensor": {
+      "charging": {
+        "name": "Laeb"
+      }
+    }
+  }
+}

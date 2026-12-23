@@ -1,0 +1,521 @@
+{
+  "config": {
+    "error": {
+      "wa_invalid": "A Meta elutasította a WhatsApp-hozzáférést: {detail}",
+      "tg_invalid": "A Telegram-token érvénytelen: {detail}"
+    },
+    "abort": {
+      "seed_done": "A járművek beállítása folyamatban van.",
+      "already_configured": "Már konfigurálva van."
+    },
+    "step": {
+      "welcome": {
+        "title": "Üdvözöljük a Drive Energy Doc-ban",
+        "description": "A varázsló néhány lépésben végigvezet a beállításon, a végén pedig ellenőrzi, mi működik. Hogyan kerüljenek az adatok a naplóba?",
+        "menu_options": {
+          "mode_sensors": "Az autóm szenzoraiból (automatikus, ajánlott)",
+          "mode_photo": "Csak fotóval és nyugtával (szenzorok nélkül)"
+        }
+      },
+      "settings": {
+        "title": "Drive Energy Doc: beállítások",
+        "description": "1. lépés: Minden járműre vonatkozik. A Companion app csatornához nem kell fiók, a Telegramhoz bot, a WhatsAppHoz Meta üzleti fiók kell. Utána rögtön folytatjuk az első járművel.\n\n{ai_hint}",
+        "data": {
+          "channels": "Hogyan kommunikáljon veled a Drive Energy Doc?",
+          "price_provider": "Üzemanyagár-forrás",
+          "electric_price": "Áramár €/kWh (csak EV, szám vagy entitás)",
+          "ai_task_entity": "MI a nyugták olvasásához (üres = automatikusan Gemini)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Németországi árakhoz. Ingyenes kulcs: creativecommons.tankerkoenig.de, vagy hagyd üresen (a nyugta elég).",
+        "data": {
+          "tankerkoenig_key": "Tankerkoenig API-kulcs (ingyenes, személyes)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Hozzáférési adatok a Meta fejlesztői portálról, lásd README. Webhook-cím: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Hozzáférési token (állandó)",
+          "wa_phone_id": "Telefonszám azonosítója",
+          "wa_verify": "Webhook-ellenőrző token (tetszőleges)",
+          "wa_secret": "Alkalmazás titkos kulcsa",
+          "wa_template": "Sablon neve (egy változós WhatsApp-sablon, 24 óra utáni üzenetekhez)",
+          "wa_lang": "Sablon nyelvkódja"
+        }
+      },
+      "device": {
+        "title": "Jármű átvétele egy integrációból",
+        "description": "2. lépés: Válaszd ki az autód eszközét (a gyártó integrációjából), és a Drive Energy Doc javaslatot tesz a hajtás típusára, a szintre, a kilométeróra- és a helyszenzorokra. Mindent a következő lépésben ellenőrzöl. Ha semmit nem talál, a szenzorokat ott kézzel adhatod meg.",
+        "data": {
+          "device_id": "Autó eszköze (nem kötelező)"
+        }
+      },
+      "vehicle": {
+        "title": "Jármű hozzáadása",
+        "description": "{plate_preview}\n\n{image_preview}\n\nAz „OK” után látod a megrajzolt rendszámtáblát, mielőtt bármi mentésre kerülne.",
+        "sections": {
+          "vehicle": {
+            "name": "Jármű",
+            "data": {
+              "name": "Név",
+              "energy": "Hajtás",
+              "phev": "Plug-in hibrid (az autót tankolni is, tölteni is kell)",
+              "capacity": "Tank / akkumulátor (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Szenzorok (nem kötelező, az automatikus felismeréshez)",
+            "data": {
+              "level_entity": "Üzemanyag- / töltöttségi szint (%)",
+              "odometer_entity": "Kilométeróra",
+              "tracker_entity": "GPS-pozíció (device_tracker)",
+              "power_entity": "Az autó töltési teljesítménye (nem kötelező, AC/DC-hez)",
+              "charge_type_entity": "Az autó töltési típusa (nem kötelező, AC/DC szenzor)",
+              "max_ac_kw": "Az autó maximális AC töltési teljesítménye (kW, alapérték 11)"
+            }
+          },
+          "look": {
+            "name": "Megjelenés és nyelv",
+            "data": {
+              "license_plate": "Rendszám",
+              "plate_country": "Rendszám országa",
+              "vehicle_type": "Járműtípus (pl. BMW X1 20d)",
+              "language": "A bot válaszainak nyelve (üres = mint a HA)",
+              "image_entity": "Jármű képe (entitás)",
+              "image_upload": "Jármű képének feltöltése (elsőbbséget élvez)",
+              "image_remove": "Feltöltött kép eltávolítása"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Plug-in hibrid",
+        "description": "Csak plug-in hibridekhez: az akkumulátor szintje (%) a töltés felismeréséhez és az akkumulátor mérete kWh-ban. Mindkettő nem kötelező; szenzor nélkül a töltést nyugtával, fotóval vagy kézzel naplózod.",
+        "data": {
+          "level_entity_electric": "Akkumulátor töltöttségi szintje (%, nem kötelező)",
+          "capacity_electric": "Akkumulátor kapacitása (kWh)"
+        }
+      },
+      "plate_preview": {
+        "title": "Rendszám ellenőrzése",
+        "description": "{plate_preview}\n\n{image_preview}\n\nÍgy néz ki a rendszám a választott országgal. Megfelel?",
+        "data": {
+          "ok": "Megfelel, mentés (jelölés törlése: vissza és módosítás)"
+        }
+      },
+      "messaging_result": {
+        "title": "Teszt eredménye",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Mentés",
+          "msg_again": "Küldés újra",
+          "msg_back": "Vissza az űrlaphoz"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Push-üzenet a telefonra, koppintásra megnyílik a panel.",
+        "data": {
+          "companion_on": "Csatorna aktív ennél a járműnél",
+          "notify_service": "Notify szolgáltatás (notify.mobile_app_…)",
+          "push_detect": "Push, ha tankolást ismer fel és ha hiányzik a nyugta",
+          "push_timing": "Az üzenet időzítése",
+          "quick_link": "Push-link: koppintásra közvetlenül megnyílik a fotókészítés (kamera)",
+          "test": "Tesztüzenet küldése"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Saját bot vagy saját chat járművenként.",
+        "data": {
+          "telegram_on": "Csatorna aktív ennél a járműnél",
+          "telegram_token": "Bot tokenje",
+          "telegram_chat_id": "A te chat-azonosítód (nem a boté: küldj /start parancsot a botnak, megmondja)",
+          "telegram_detect": "Üzenet, ha tankolást ismer fel és ha hiányzik a nyugta",
+          "telegram_timing": "Az üzenet időzítése",
+          "test": "Tesztüzenet küldése"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "A sofőr száma. A hozzáférési adatok a beállításokban vannak.",
+        "data": {
+          "whatsapp_on": "Csatorna aktív ennél a járműnél",
+          "wa_phone": "A sofőr mobilszáma (országhívóval, pl. 491701234567)",
+          "whatsapp_detect": "Üzenet, ha tankolást ismer fel és ha hiányzik a nyugta",
+          "whatsapp_timing": "Az üzenet időzítése",
+          "test": "Tesztüzenet küldése"
+        }
+      },
+      "wallbox": {
+        "title": "Otthoni wallbox (nem kötelező)",
+        "description": "Csak otthon töltő járművekhez. A dugaszszenzor a töltést a kihúzáskor zárja le, ha nincs szünetben (pl. felhők többletenergiás töltésnél).\n\n{home_charging}\n\nAz EV Home Charging nélküli wallbox számlálóját és teljesítményét később a Konfigurálás → Otthoni wallbox alatt kell megadni.",
+        "data": {
+          "plug_entity": "Dugasz: autó csatlakoztatva (szenzor, nem kötelező)"
+        }
+      },
+      "summary": {
+        "title": "Ellenőrzési jelentés",
+        "description": "{report}\n\n✅ rendben · ⚠️ ellenőrizendő · ℹ️ megjegyzés. Minden később módosítható a Konfigurálás alatt.",
+        "data": {
+          "ok": "Jármű létrehozása most (jelölés törlése: vissza az űrlaphoz)"
+        }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "wa_invalid": "A Meta elutasította a WhatsApp-hozzáférést: {detail}",
+      "tg_invalid": "A Telegram-token érvénytelen: {detail}",
+      "no_odometer": "A kilométeróra-állás ismeretlen: kérjük, adja meg az utolsó szervizkor leolvasott értéket."
+    },
+    "abort": {
+      "no_channel": "Ehhez a járműhöz még nincs csatorna beállítva („Messaging” menü).",
+      "not_loaded": "A jármű jelenleg nincs betöltve.",
+      "not_ready": "A jármű még nincs betöltve. Kérjük, várjon egy pillanatot."
+    },
+    "step": {
+      "init": {
+        "menu_options": {
+          "general": "Csatornák, árforrás, MI",
+          "price_key": "Tankerkoenig-kulcs",
+          "whatsapp": "WhatsApp-hozzáférés",
+          "basic": "Járműadatok",
+          "messaging_companion": "Companion app (push)",
+          "messaging_telegram": "Telegram",
+          "messaging_whatsapp": "WhatsApp",
+          "thresholds": "Tankolás-felismerés (finomhangolás)",
+          "wallbox": "Otthoni wallbox (nem kötelező, kísérleti)",
+          "trips": "Menetnapló (egyes utak)",
+          "service": "Szerviz (emlékeztető)",
+          "import": "Autószenzorok importálása"
+        }
+      },
+      "general": {
+        "title": "Általános",
+        "description": "",
+        "data": {
+          "channels": "Hogyan kommunikáljon veled a Drive Energy Doc?",
+          "price_provider": "Üzemanyagár-forrás",
+          "electric_price": "Áramár €/kWh (csak EV, szám vagy entitás)",
+          "ai_task_entity": "MI a nyugták olvasásához (üres = automatikusan Gemini)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Németországi árakhoz. Ingyenes kulcs: creativecommons.tankerkoenig.de, vagy hagyd üresen (a nyugta elég).",
+        "data": {
+          "tankerkoenig_key": "Tankerkoenig API-kulcs (ingyenes, személyes)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Hozzáférési adatok a Meta fejlesztői portálról, lásd README. Webhook-cím: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Hozzáférési token (állandó)",
+          "wa_phone_id": "Telefonszám azonosítója",
+          "wa_verify": "Webhook-ellenőrző token (tetszőleges)",
+          "wa_secret": "Alkalmazás titkos kulcsa",
+          "wa_template": "Sablon neve (egy változós WhatsApp-sablon, 24 óra utáni üzenetekhez)",
+          "wa_lang": "Sablon nyelvkódja"
+        }
+      },
+      "basic": {
+        "title": "Járműadatok",
+        "description": "{plate_preview}\n\n{image_preview}\n\nAz „OK” után látod a megrajzolt rendszámtáblát, mielőtt bármi mentésre kerülne.",
+        "sections": {
+          "vehicle": {
+            "name": "Jármű",
+            "data": {
+              "name": "Név",
+              "energy": "Hajtás",
+              "phev": "Plug-in hibrid (az autót tankolni is, tölteni is kell)",
+              "capacity": "Tank / akkumulátor (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Szenzorok (nem kötelező, az automatikus felismeréshez)",
+            "data": {
+              "level_entity": "Üzemanyag- / töltöttségi szint (%)",
+              "odometer_entity": "Kilométeróra",
+              "tracker_entity": "GPS-pozíció (device_tracker)",
+              "power_entity": "Az autó töltési teljesítménye (nem kötelező, AC/DC-hez)",
+              "charge_type_entity": "Az autó töltési típusa (nem kötelező, AC/DC szenzor)",
+              "max_ac_kw": "Az autó maximális AC töltési teljesítménye (kW, alapérték 11)"
+            }
+          },
+          "look": {
+            "name": "Megjelenés és nyelv",
+            "data": {
+              "license_plate": "Rendszám",
+              "plate_country": "Rendszám országa",
+              "vehicle_type": "Járműtípus (pl. BMW X1 20d)",
+              "language": "A bot válaszainak nyelve (üres = mint a HA)",
+              "image_entity": "Jármű képe (entitás)",
+              "image_upload": "Jármű képének feltöltése (elsőbbséget élvez)",
+              "image_remove": "Feltöltött kép eltávolítása"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Plug-in hibrid",
+        "description": "Csak plug-in hibridekhez: az akkumulátor szintje (%) a töltés felismeréséhez és az akkumulátor mérete kWh-ban. Mindkettő nem kötelező; szenzor nélkül a töltést nyugtával, fotóval vagy kézzel naplózod.",
+        "data": {
+          "level_entity_electric": "Akkumulátor töltöttségi szintje (%, nem kötelező)",
+          "capacity_electric": "Akkumulátor kapacitása (kWh)"
+        }
+      },
+      "thresholds": {
+        "title": "Tankolás-felismerés (finomhangolás)",
+        "description": "Az alapértékek általában megfelelnek.\n\nA nyugalmi idő zárja le a tankolást. A töltést (elektromos) csak akkor zárja le, ha sem dugaszszenzor, sem pozíció, sem kilométeróra nem ismert. Egyébként a szüneteken át (pl. felhők többletenergiás töltésnél) nyitva marad, és a kihúzáskor, az autó elindulásakor vagy 48 óra emelkedés nélkül zárul le. Azonnali lezáráshoz használd a panelen a „Töltés lezárása most” gombot.",
+        "data": {
+          "min_increase": "Minimális növekedés (%)",
+          "settle_seconds": "Nyugalmi idő növekedés nélkül (mp), lezárja a tankolást; töltésnél csak dugaszszenzor/pozíció nélkül",
+          "min_distance": "Minimális távolság a tankolóhelytől (m)",
+          "require_distance": "A befejezéshez távolság szükséges a tankolóhelytől",
+          "grid_co2": "CO₂ az áram kWh-jára (g), a CO₂-szenzorokhoz"
+        }
+      },
+      "plate_preview": {
+        "title": "Rendszám ellenőrzése",
+        "description": "{plate_preview}\n\n{image_preview}\n\nÍgy néz ki a rendszám a választott országgal. Megfelel?",
+        "data": {
+          "ok": "Megfelel, mentés (jelölés törlése: vissza és módosítás)"
+        }
+      },
+      "messaging_result": {
+        "title": "Teszt eredménye",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Mentés",
+          "msg_again": "Küldés újra",
+          "msg_back": "Vissza az űrlaphoz"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Push-üzenet a telefonra, koppintásra megnyílik a panel.",
+        "data": {
+          "companion_on": "Csatorna aktív ennél a járműnél",
+          "notify_service": "Notify szolgáltatás (notify.mobile_app_…)",
+          "push_detect": "Push, ha tankolást ismer fel és ha hiányzik a nyugta",
+          "push_timing": "Az üzenet időzítése",
+          "quick_link": "Push-link: koppintásra közvetlenül megnyílik a fotókészítés (kamera)",
+          "test": "Tesztüzenet küldése"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Saját bot vagy saját chat járművenként.",
+        "data": {
+          "telegram_on": "Csatorna aktív ennél a járműnél",
+          "telegram_token": "Bot tokenje",
+          "telegram_chat_id": "A te chat-azonosítód (nem a boté: küldj /start parancsot a botnak, megmondja)",
+          "telegram_detect": "Üzenet, ha tankolást ismer fel és ha hiányzik a nyugta",
+          "telegram_timing": "Az üzenet időzítése",
+          "test": "Tesztüzenet küldése"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "A sofőr száma. A hozzáférési adatok a beállításokban vannak.",
+        "data": {
+          "whatsapp_on": "Csatorna aktív ennél a járműnél",
+          "wa_phone": "A sofőr mobilszáma (országhívóval, pl. 491701234567)",
+          "whatsapp_detect": "Üzenet, ha tankolást ismer fel és ha hiányzik a nyugta",
+          "whatsapp_timing": "Az üzenet időzítése",
+          "test": "Tesztüzenet küldése"
+        }
+      },
+      "wallbox": {
+        "title": "Otthoni wallbox (nem kötelező, kísérleti)",
+        "description": "Csak otthon töltő járművekhez. A wallbox energiaszámlálójával a Drive Energy Doc a ténylegesen leadott energiát veszi át (a töltési veszteségekkel együtt), és ebből tanulja meg a veszteségeket. Ha az autó máshol töltött, vagy két autó tölt egyszerre ugyanazon a wallboxon, a mennyiséget nem veszi át, és a becslés marad.",
+        "data": {
+          "wb_energy_entity": "Wallbox energiaszámlálója (kWh, csak töltés közben nő) – hagyd üresen, ha az EV Home Charging vezérli a wallboxot",
+          "wb_power_entity": "Wallbox töltési teljesítménye (nem kötelező, pontosabb kezdés)",
+          "wb_price_entity": "A töltés kWh-ankénti ára (szenzor, pl. vegyes ár; üres = az áramár a beállításokból)",
+          "wb_solar_entity": "A töltés napenergia-aránya %-ban (szenzor, nem kötelező)",
+          "plug_entity": "Dugasz: autó csatlakoztatva (szenzor, nem kötelező; a töltés ekkor csak kihúzáskor vagy elindulásakor zárul le)"
+        }
+      },
+      "trips": {
+        "title": "Menetnapló",
+        "description": "„Az autóban van” szenzor: egy szöveges szenzor, amelyet a Parancsok (Shortcuts) automatizálás az autó nevére állít (pl. „Audi”), ha a telefon csatlakozik az autó Bluetoothához, és bontáskor töröl; pontosan azonosítja az autót. Egy kapcsoló, például a Vezetés fókusz, csak azt mondja meg, hogy a személy valamilyen autóban ül. Szervizemlékeztetővel (Konfigurálás → Szerviz) a „Felülvizsgálat esedékes” automatikusan bekerül a menetnaplóba. Menetnapló: az utak az autó kilométeróráját és pozíciót használják, ezek nélkül a sofőr telefonját (csak kb. 15 km/h feletti utak). Alapértelmezés szerint nincsenek értesítések; a panelen állítod be, ki vezetett, és magán- vagy üzleti út volt-e. Ha szeretnéd, minden út után gombos értesítés kérdez (Companion app és/vagy Telegram). Ha csak egy sofőr van, a sofőrkérdés kimarad. Az indulás és a cél címét az OpenStreetMap (Nominatim) keresi ki; a kb. 10 m-re kerekített pozíció kerül elküldésre.",
+        "data": {
+          "trips_on": "Egyes utak rögzítése (menetnapló)",
+          "trip_drivers": "Sofőrök, pl. Alex=device_tracker.alex_phone, Sam (telefon nem kötelező)",
+          "trip_gap_min": "Álldogálás percekben, amíg egy út befejezettnek számít",
+          "trip_ask_driver": "Minden út után megkérdezi, ki vezetett (értesítés)",
+          "trip_ask_purpose": "Minden út után megkérdezi, magán- vagy üzleti út volt-e (értesítés)",
+          "trip_default_purpose": "Cél, ha nem kérdez",
+          "trip_notify_companion": "A kérdések küldése a Companion appba",
+          "trip_notify_telegram": "A kérdések küldése Telegramra",
+          "trip_test": "Tesztút küldése (kérdések, mint éles üzemben; a tesztút 30 perc után törlődik)",
+          "trip_alert_entities": "Jelentendő autószenzorok (figyelmeztetés, gumiabroncsnyomás, olajszint, felülvizsgálat, ablakok/ajtók …): megjegyzést ad a menetnaplóhoz; az autó eszközéből javasolva",
+          "trip_car_signals": "„Az autóban van” szenzor sofőrönként, pl. Alex=input_text.alex_in_car, Sam=binary_sensor.sam_driving_focus"
+        }
+      },
+      "service": {
+        "title": "Szervizemlékeztető",
+        "description": "A „Következő szerviz” szenzor visszaszámolja a következő szervizig hátralévő távolságot, és negatívra vált, ha lejárt. A 0 intervallum kikapcsolja az emlékeztetőt. Szerviz után jelöld be a „Szerviz most megtörtént” lehetőséget: a jelenlegi kilométeróra-állás lesz a szervizállás.",
+        "data": {
+          "service_interval": "Távolság a következő szervizig",
+          "service_odometer": "Kilométeróra-állás az utolsó szervizkor (üres: jelenlegi állás)",
+          "service_now": "Szerviz most megtörtént (jelenlegi kilométeróra)"
+        }
+      },
+      "import": {
+        "title": "Az autó szenzorainak importálása",
+        "description": "Válaszd ki az autó eszközét az integrációjából (pl. Audi Connect, BMW, Tesla). A kilométeróra, a pozíció, az üzemanyag- vagy töltöttségi szint, a töltési teljesítmény és a menetnapló figyelmeztető szenzorai (gumiabroncsnyomás, figyelmeztetések, olajszint, felülvizsgálat, ablakok …) automatikusan felismerésre kerülnek. Mentés előtt látod, mi kerül alkalmazásra.",
+        "data": {
+          "device_id": "Autó eszköze",
+          "overwrite": "Meglévő bejegyzések cseréje (különben csak az üres mezők töltődnek ki)"
+        }
+      },
+      "import_result": {
+        "title": "Importálás eredménye",
+        "description": "Ez kerül alkalmazásra (mentéshez nyomd meg a Küldés gombot):\n\n{result}"
+      }
+    }
+  },
+  "exceptions": {
+    "vehicle_not_found": {
+      "message": "A jármű nem található"
+    },
+    "no_odometer_service": {
+      "message": "A kilométeróra-állás ismeretlen: kérjük, adja meg a „kilométeróra” mezőt."
+    },
+    "bad_trip_range": {
+      "message": "A végének a kezdet után kell lennie, a távolságnak pedig 0-nál nagyobbnak."
+    },
+    "channel_failed": {
+      "message": "{channel}: {detail}"
+    }
+  },
+  "selector": {
+    "channels": {
+      "options": {
+        "companion": "Companion app (push, fotó a Drive Energy Doc panelben)",
+        "telegram": "Telegram",
+        "whatsapp": "WhatsApp"
+      }
+    },
+    "push_timing": {
+      "options": {
+        "auto": "Automatikus (üzemanyag: az elején, elektromos: a végén)",
+        "start": "A tankolás / töltés elején",
+        "end": "A tankolás / töltés végén",
+        "none": "Nincs értesítés"
+      }
+    },
+    "provider": {
+      "options": {
+        "auto": "Automatikus ország szerint",
+        "none": "Nincs (csak nyugta)",
+        "tankerkoenig": "Tankerkoenig (DE, kulccsal)",
+        "econtrol_at": "E-Control (AT, kulcs nélkül)",
+        "prix_fr": "prix-carburants (FR, kulcs nélkül)",
+        "minetur_es": "MINETUR (ES, kulcs nélkül)",
+        "mimit_it": "MIMIT Osservaprezzi (IT, kulcs nélkül)"
+      }
+    },
+    "energy": {
+      "options": {
+        "diesel": "Dízel",
+        "e5": "Benzin E5",
+        "e10": "Benzin E10",
+        "lpg": "LPG (autógáz)",
+        "electric": "Elektromos"
+      }
+    },
+    "test_channel": {
+      "options": {
+        "whatsapp": "WhatsApp",
+        "telegram": "Telegram",
+        "companion": "Companion app",
+        "all": "Minden beállított csatorna"
+      }
+    },
+    "trip_purpose": {
+      "options": {
+        "none": "Nincs (a panelen állítható)",
+        "private": "Magán",
+        "business": "Üzleti"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Állapot",
+        "state": {
+          "idle": "Üresjárat",
+          "candidate": "Növekedés észlelve",
+          "refuelling": "Tankolás"
+        }
+      },
+      "last_refuel": {
+        "name": "Utolsó tankolás"
+      },
+      "last_price": {
+        "name": "Utolsó ár"
+      },
+      "consumption": {
+        "name": "Fogyasztás (utolsó 5 átlaga)"
+      },
+      "consumption_electric": {
+        "name": "Áramfogyasztás (utolsó 5 átlaga)"
+      },
+      "cost_12m": {
+        "name": "Költség 12 hónap"
+      },
+      "odometer": {
+        "name": "Kilométeróra"
+      },
+      "cost_100km_12m": {
+        "name": "Költség 100 távolságegységre (12 hónap)"
+      },
+      "solar_12m": {
+        "name": "Napenergia-arány (12 hónap)"
+      },
+      "loss_12m": {
+        "name": "Töltési veszteség (12 hónap)"
+      },
+      "co2_12m": {
+        "name": "CO₂ (12 hónap)"
+      },
+      "co2_km_12m": {
+        "name": "CO₂ távolságra vetítve (12 hónap)"
+      },
+      "next_service": {
+        "name": "Következő szerviz"
+      },
+      "live_kwh": {
+        "name": "Töltési energia"
+      },
+      "live_power": {
+        "name": "Töltési teljesítmény"
+      }
+    },
+    "button": {
+      "simulate_refuel": {
+        "name": "Tankolás szimulálása"
+      },
+      "simulate_charge": {
+        "name": "Töltés szimulálása"
+      },
+      "simulate_trip": {
+        "name": "Út szimulálása"
+      }
+    },
+    "binary_sensor": {
+      "charging": {
+        "name": "Töltés"
+      }
+    }
+  }
+}

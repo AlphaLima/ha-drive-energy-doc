@@ -1,0 +1,521 @@
+{
+  "config": {
+    "error": {
+      "wa_invalid": "Meta hylkäsi WhatsApp-käyttöoikeuden: {detail}",
+      "tg_invalid": "Telegram-tunnus on virheellinen: {detail}"
+    },
+    "abort": {
+      "seed_done": "Ajoneuvoja määritetään.",
+      "already_configured": "On jo määritetty."
+    },
+    "step": {
+      "welcome": {
+        "title": "Tervetuloa Drive Energy Doc -sovellukseen",
+        "description": "Ohjattu toiminto vie sinut asetusten läpi muutamassa vaiheessa ja tarkistaa lopuksi, mikä toimii. Miten tietojen pitäisi päätyä lokiisi?",
+        "menu_options": {
+          "mode_sensors": "Autoni antureista (automaattinen, suositeltu)",
+          "mode_photo": "Vain kuvalla ja kuitilla (antureita ei tarvita)"
+        }
+      },
+      "settings": {
+        "title": "Drive Energy Doc: asetukset",
+        "description": "Vaihe 1: Koskee kaikkia ajoneuvoja. Companion app -kanava ei tarvitse tiliä, Telegram tarvitsee botin ja WhatsApp Metan yritystilin. Sen jälkeen jatkamme suoraan ensimmäiseen ajoneuvoosi.\n\n{ai_hint}",
+        "data": {
+          "channels": "Miten Drive Energy Docin pitäisi viestiä kanssasi?",
+          "price_provider": "Polttoaineen hintalähde",
+          "electric_price": "Sähkön hinta €/kWh (vain sähköauto, luku tai entiteetti)",
+          "ai_task_entity": "Tekoäly kuittien lukemiseen (tyhjä = automaattisesti Gemini)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Hinnoille Saksassa. Ilmainen avain osoitteessa creativecommons.tankerkoenig.de, tai jätä tyhjäksi (kuitti riittää).",
+        "data": {
+          "tankerkoenig_key": "Tankerkoenig API-avain (ilmainen, henkilökohtainen)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Tunnukset Metan kehittäjäportaalista, katso README. Webhook-osoite: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Käyttöoikeustunnus (pysyvä)",
+          "wa_phone_id": "Puhelinnumeron tunnus",
+          "wa_verify": "Webhookin vahvistustunnus (vapaasti valittavissa)",
+          "wa_secret": "Sovelluksen salaisuus",
+          "wa_template": "Mallin nimi (WhatsApp-malli, jossa yksi muuttuja, yli 24 tunnin jälkeen lähetettäville viesteille)",
+          "wa_lang": "Mallin kielikoodi"
+        }
+      },
+      "device": {
+        "title": "Ota ajoneuvo integraatiosta",
+        "description": "Vaihe 2: Valitse autosi laite (valmistajan integraatiosta), niin Drive Energy Doc ehdottaa voimansiirron, tason, matkamittarin ja sijainnin antureita. Tarkistat kaiken seuraavassa vaiheessa. Jos mitään ei löydy, syötät anturit siellä käsin.",
+        "data": {
+          "device_id": "Auton laite (valinnainen)"
+        }
+      },
+      "vehicle": {
+        "title": "Lisää ajoneuvo",
+        "description": "{plate_preview}\n\n{image_preview}\n\nPainettuasi ”OK” näet piirretyn rekisterikilven ennen kuin mitään tallennetaan.",
+        "sections": {
+          "vehicle": {
+            "name": "Ajoneuvo",
+            "data": {
+              "name": "Nimi",
+              "energy": "Voimansiirto",
+              "phev": "Ladattava hybridi (auto sekä tankataan että ladataan)",
+              "capacity": "Säiliö / akku (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Anturit (valinnainen, automaattista tunnistusta varten)",
+            "data": {
+              "level_entity": "Polttoaineen / latauksen taso (%)",
+              "odometer_entity": "Matkamittari",
+              "tracker_entity": "GPS-sijainti (device_tracker)",
+              "power_entity": "Auton latausteho (valinnainen, AC/DC-tunnistukseen)",
+              "charge_type_entity": "Auton lataustyyppi (valinnainen, anturi, jossa AC/DC)",
+              "max_ac_kw": "Auton suurin AC-latausteho (kW, oletus 11)"
+            }
+          },
+          "look": {
+            "name": "Ulkoasu ja kieli",
+            "data": {
+              "license_plate": "Rekisterikilpi",
+              "plate_country": "Kilven maa",
+              "vehicle_type": "Ajoneuvotyyppi (esim. BMW X1 20d)",
+              "language": "Botin vastauskieli (tyhjä = kuten HA)",
+              "image_entity": "Ajoneuvon kuva (entiteetti)",
+              "image_upload": "Lataa ajoneuvon kuva (etusijalla)",
+              "image_remove": "Poista ladattu kuva"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Ladattava hybridi",
+        "description": "Vain ladattaville hybrideille: akun varaustaso (%) latauksen tunnistamiseksi sekä akun koko kWh:na. Molemmat ovat valinnaisia; ilman anturia kirjaat lataukset kuitilla, kuvalla tai käsin.",
+        "data": {
+          "level_entity_electric": "Akun varaustaso (%, valinnainen)",
+          "capacity_electric": "Akun kapasiteetti (kWh)"
+        }
+      },
+      "plate_preview": {
+        "title": "Tarkista rekisterikilpi",
+        "description": "{plate_preview}\n\n{image_preview}\n\nNäin kilpi piirretään valitulla maalla. Sopiiko se?",
+        "data": {
+          "ok": "Sopii, tallenna (poista valinta palataksesi ja muuttaaksesi)"
+        }
+      },
+      "messaging_result": {
+        "title": "Testin tulos",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Tallenna",
+          "msg_again": "Lähetä uudelleen",
+          "msg_back": "Takaisin lomakkeeseen"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Push-viesti puhelimeesi, napautus avaa paneelin.",
+        "data": {
+          "companion_on": "Kanava käytössä tälle ajoneuvolle",
+          "notify_service": "Ilmoituspalvelu (notify.mobile_app_…)",
+          "push_detect": "Push, kun tankkaus havaitaan ja kun kuitti puuttuu",
+          "push_timing": "Viestin ajoitus",
+          "quick_link": "Push-linkki: napautus avaa kuvan oton (kameran) suoraan",
+          "test": "Lähetä testiviesti"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Oma botti tai oma keskustelu ajoneuvoa kohden.",
+        "data": {
+          "telegram_on": "Kanava käytössä tälle ajoneuvolle",
+          "telegram_token": "Botin tunnus",
+          "telegram_chat_id": "Oma chat-tunnuksesi (ei botin: lähetä botille /start, se kertoo sen)",
+          "telegram_detect": "Viesti, kun tankkaus havaitaan ja kun kuitti puuttuu",
+          "telegram_timing": "Viestin ajoitus",
+          "test": "Lähetä testiviesti"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "Kuljettajan numero. Käyttötiedot ovat asetuksissa.",
+        "data": {
+          "whatsapp_on": "Kanava käytössä tälle ajoneuvolle",
+          "wa_phone": "Kuljettajan matkapuhelinnumero (maatunnuksella, esim. 491701234567)",
+          "whatsapp_detect": "Viesti, kun tankkaus havaitaan ja kun kuitti puuttuu",
+          "whatsapp_timing": "Viestin ajoitus",
+          "test": "Lähetä testiviesti"
+        }
+      },
+      "wallbox": {
+        "title": "Kotilatausasema (valinnainen)",
+        "description": "Vain kotona lataaville ajoneuvoille. Pistokeanturi päättää latauksen irrotettaessa, ei pelkän tauon aikana (esim. pilvet ylijäämälatauksessa).\n\n{home_charging}\n\nIlman EV Home Charging -integraatiota olevan latausaseman mittari ja teho syötetään myöhemmin kohdassa Määritä → Kotilatausasema.",
+        "data": {
+          "plug_entity": "Pistoke: auto kytketty (anturi, valinnainen)"
+        }
+      },
+      "summary": {
+        "title": "Tarkistusraportti",
+        "description": "{report}\n\n✅ kunnossa · ⚠️ tarkista · ℹ️ huomautus. Kaiken voi muuttaa myöhemmin kohdassa Määritä.",
+        "data": {
+          "ok": "Luo ajoneuvo nyt (poista valinta palataksesi lomakkeeseen)"
+        }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "wa_invalid": "Meta hylkäsi WhatsApp-käyttöoikeuden: {detail}",
+      "tg_invalid": "Telegram-tunnus on virheellinen: {detail}",
+      "no_odometer": "Matkamittarin lukemaa ei tunneta: anna lukema viimeisimmästä huollosta."
+    },
+    "abort": {
+      "no_channel": "Tälle ajoneuvolle ei ole vielä määritetty kanavaa (valikko “Messaging”).",
+      "not_loaded": "Ajoneuvoa ei ole tällä hetkellä ladattu.",
+      "not_ready": "Ajoneuvoa ei ole vielä ladattu. Odota hetki."
+    },
+    "step": {
+      "init": {
+        "menu_options": {
+          "general": "Kanavat, hintalähde, tekoäly",
+          "price_key": "Tankerkoenig-avain",
+          "whatsapp": "WhatsApp-käyttöoikeus",
+          "basic": "Ajoneuvon tiedot",
+          "messaging_companion": "Companion app (push)",
+          "messaging_telegram": "Telegram",
+          "messaging_whatsapp": "WhatsApp",
+          "thresholds": "Tankkauksen tunnistus (hienosäätö)",
+          "wallbox": "Kotilatausasema (valinnainen, kokeellinen)",
+          "trips": "Ajopäiväkirja (yksittäiset matkat)",
+          "service": "Huolto (muistutus)",
+          "import": "Tuo auton anturit"
+        }
+      },
+      "general": {
+        "title": "Yleiset",
+        "description": "",
+        "data": {
+          "channels": "Miten Drive Energy Docin pitäisi viestiä kanssasi?",
+          "price_provider": "Polttoaineen hintalähde",
+          "electric_price": "Sähkön hinta €/kWh (vain sähköauto, luku tai entiteetti)",
+          "ai_task_entity": "Tekoäly kuittien lukemiseen (tyhjä = automaattisesti Gemini)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Hinnoille Saksassa. Ilmainen avain osoitteessa creativecommons.tankerkoenig.de, tai jätä tyhjäksi (kuitti riittää).",
+        "data": {
+          "tankerkoenig_key": "Tankerkoenig API-avain (ilmainen, henkilökohtainen)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Tunnukset Metan kehittäjäportaalista, katso README. Webhook-osoite: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Käyttöoikeustunnus (pysyvä)",
+          "wa_phone_id": "Puhelinnumeron tunnus",
+          "wa_verify": "Webhookin vahvistustunnus (vapaasti valittavissa)",
+          "wa_secret": "Sovelluksen salaisuus",
+          "wa_template": "Mallin nimi (WhatsApp-malli, jossa yksi muuttuja, yli 24 tunnin jälkeen lähetettäville viesteille)",
+          "wa_lang": "Mallin kielikoodi"
+        }
+      },
+      "basic": {
+        "title": "Ajoneuvon tiedot",
+        "description": "{plate_preview}\n\n{image_preview}\n\nPainettuasi ”OK” näet piirretyn rekisterikilven ennen kuin mitään tallennetaan.",
+        "sections": {
+          "vehicle": {
+            "name": "Ajoneuvo",
+            "data": {
+              "name": "Nimi",
+              "energy": "Voimansiirto",
+              "phev": "Ladattava hybridi (auto sekä tankataan että ladataan)",
+              "capacity": "Säiliö / akku (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Anturit (valinnainen, automaattista tunnistusta varten)",
+            "data": {
+              "level_entity": "Polttoaineen / latauksen taso (%)",
+              "odometer_entity": "Matkamittari",
+              "tracker_entity": "GPS-sijainti (device_tracker)",
+              "power_entity": "Auton latausteho (valinnainen, AC/DC-tunnistukseen)",
+              "charge_type_entity": "Auton lataustyyppi (valinnainen, anturi, jossa AC/DC)",
+              "max_ac_kw": "Auton suurin AC-latausteho (kW, oletus 11)"
+            }
+          },
+          "look": {
+            "name": "Ulkoasu ja kieli",
+            "data": {
+              "license_plate": "Rekisterikilpi",
+              "plate_country": "Kilven maa",
+              "vehicle_type": "Ajoneuvotyyppi (esim. BMW X1 20d)",
+              "language": "Botin vastauskieli (tyhjä = kuten HA)",
+              "image_entity": "Ajoneuvon kuva (entiteetti)",
+              "image_upload": "Lataa ajoneuvon kuva (etusijalla)",
+              "image_remove": "Poista ladattu kuva"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Ladattava hybridi",
+        "description": "Vain ladattaville hybrideille: akun varaustaso (%) latauksen tunnistamiseksi sekä akun koko kWh:na. Molemmat ovat valinnaisia; ilman anturia kirjaat lataukset kuitilla, kuvalla tai käsin.",
+        "data": {
+          "level_entity_electric": "Akun varaustaso (%, valinnainen)",
+          "capacity_electric": "Akun kapasiteetti (kWh)"
+        }
+      },
+      "thresholds": {
+        "title": "Tankkauksen tunnistus (hienosäätö)",
+        "description": "Oletusarvot yleensä sopivat.\n\nLepoaika päättää tankkauksen. Lataus (sähkö) päättyy sen mukana vain, jos ei tunneta pistokeanturia eikä sijaintia tai matkamittaria. Muuten se pysyy auki taukojen yli (esim. pilvet ylijäämälatauksessa) ja päättyy irrotettaessa, auton lähtiessä tai 48 tunnin jälkeen ilman nousua. Päätä lataus heti paneelin painikkeella ”Lopeta lataus nyt”.",
+        "data": {
+          "min_increase": "Vähimmäisnousu (%)",
+          "settle_seconds": "Lepoaika ilman nousua (s), päättää tankkauksen; lataus vain ilman pistokeanturia/sijaintia",
+          "min_distance": "Vähimmäisetäisyys huoltoasemasta (m)",
+          "require_distance": "Vaadi etäisyys huoltoasemasta päättämiseen",
+          "grid_co2": "CO₂ sähkön kWh:ta kohden (g), CO₂-antureille"
+        }
+      },
+      "plate_preview": {
+        "title": "Tarkista rekisterikilpi",
+        "description": "{plate_preview}\n\n{image_preview}\n\nNäin kilpi piirretään valitulla maalla. Sopiiko se?",
+        "data": {
+          "ok": "Sopii, tallenna (poista valinta palataksesi ja muuttaaksesi)"
+        }
+      },
+      "messaging_result": {
+        "title": "Testin tulos",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Tallenna",
+          "msg_again": "Lähetä uudelleen",
+          "msg_back": "Takaisin lomakkeeseen"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Push-viesti puhelimeesi, napautus avaa paneelin.",
+        "data": {
+          "companion_on": "Kanava käytössä tälle ajoneuvolle",
+          "notify_service": "Ilmoituspalvelu (notify.mobile_app_…)",
+          "push_detect": "Push, kun tankkaus havaitaan ja kun kuitti puuttuu",
+          "push_timing": "Viestin ajoitus",
+          "quick_link": "Push-linkki: napautus avaa kuvan oton (kameran) suoraan",
+          "test": "Lähetä testiviesti"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Oma botti tai oma keskustelu ajoneuvoa kohden.",
+        "data": {
+          "telegram_on": "Kanava käytössä tälle ajoneuvolle",
+          "telegram_token": "Botin tunnus",
+          "telegram_chat_id": "Oma chat-tunnuksesi (ei botin: lähetä botille /start, se kertoo sen)",
+          "telegram_detect": "Viesti, kun tankkaus havaitaan ja kun kuitti puuttuu",
+          "telegram_timing": "Viestin ajoitus",
+          "test": "Lähetä testiviesti"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "Kuljettajan numero. Käyttötiedot ovat asetuksissa.",
+        "data": {
+          "whatsapp_on": "Kanava käytössä tälle ajoneuvolle",
+          "wa_phone": "Kuljettajan matkapuhelinnumero (maatunnuksella, esim. 491701234567)",
+          "whatsapp_detect": "Viesti, kun tankkaus havaitaan ja kun kuitti puuttuu",
+          "whatsapp_timing": "Viestin ajoitus",
+          "test": "Lähetä testiviesti"
+        }
+      },
+      "wallbox": {
+        "title": "Kotilatausasema (valinnainen, kokeellinen)",
+        "description": "Vain kotona lataaville ajoneuvoille. Latausaseman energiamittarin avulla Drive Energy Doc ottaa todella toimitetun energian (lataushäviöt mukaan lukien) ja oppii häviöt siitä. Jos auto latautui muualla tai kaksi autoa latautuu samalla latausasemalla yhtä aikaa, määrää ei oteta ja arvio säilyy.",
+        "data": {
+          "wb_energy_entity": "Latausaseman energiamittari (kWh, kasvaa vain latauksen aikana) – jätä tyhjäksi, jos EV Home Charging ohjaa latausasemaa",
+          "wb_power_entity": "Latausaseman latausteho (valinnainen, tarkempi aloitus)",
+          "wb_price_entity": "Latauksen hinta per kWh (anturi, esim. sekahinta; tyhjä = asetusten sähkön hinta)",
+          "wb_solar_entity": "Latauksen aurinkoenergian osuus %:na (anturi, valinnainen)",
+          "plug_entity": "Pistoke: auto kytketty (anturi, valinnainen; lataus päättyy silloin vain irrotettaessa tai auton lähtiessä)"
+        }
+      },
+      "trips": {
+        "title": "Ajopäiväkirja",
+        "description": "”On autossa” -anturi: tekstianturi, jonka Oikotiet-automaatio asettaa auton nimeksi (esim. ”Audi”), kun puhelin yhdistyy auton Bluetoothiin, ja tyhjentää yhteyden katketessa; se tunnistaa auton tarkasti. Kytkin, kuten Ajo-tarkennus, kertoo vain, että henkilö on jossakin autossa. Huoltomuistutuksen (Määritä → Huolto) kanssa ”Katsastus/huolto erääntyy” lisätään ajopäiväkirjaan automaattisesti. Ajopäiväkirja: matkat saadaan auton matkamittarista ja sijainnista, ilman näitä antureita kuljettajan puhelimesta (vain noin 15 km/h ylittävät matkat). Oletuksena ilmoituksia ei ole; kuka ajoi ja oliko matka yksityinen vai työmatka, asetetaan paneelissa. Halutessasi painikkeilla varustettu ilmoitus kysyy jokaisen matkan jälkeen (Companion app ja/tai Telegram). Jos kuljettajia on vain yksi, kuljettajakysymys ohitetaan. Lähdön ja määränpään osoite haetaan OpenStreetMapin (Nominatim) kautta; lähetettävä sijainti pyöristetään noin 10 metriin.",
+        "data": {
+          "trips_on": "Tallenna yksittäiset matkat (ajopäiväkirja)",
+          "trip_drivers": "Kuljettajat, esim. Alex=device_tracker.alex_phone, Sam (puhelin valinnainen)",
+          "trip_gap_min": "Minuuttia paikallaan, kunnes matka katsotaan päättyneeksi",
+          "trip_ask_driver": "Kysy, kuka ajoi, jokaisen matkan jälkeen (ilmoitus)",
+          "trip_ask_purpose": "Kysy, oliko matka yksityinen vai työmatka, jokaisen matkan jälkeen (ilmoitus)",
+          "trip_default_purpose": "Käyttötarkoitus, kun ei kysytä",
+          "trip_notify_companion": "Lähetä kysymykset Companion appiin",
+          "trip_notify_telegram": "Lähetä kysymykset Telegramiin",
+          "trip_test": "Lähetä testimatka (kysymykset kuten oikeassa käytössä; testimatka poistetaan 30 minuutin kuluttua)",
+          "trip_alert_entities": "Ilmoitettavat auton anturit (varoitus, rengaspaine, öljytaso, katsastus, ikkunat/ovet …): lisää merkinnän ajopäiväkirjaan; ehdotetaan auton laitteen perusteella",
+          "trip_car_signals": "”On autossa” -anturi kuljettajaa kohden, esim. Alex=input_text.alex_in_car, Sam=binary_sensor.sam_driving_focus"
+        }
+      },
+      "service": {
+        "title": "Huoltomuistutus",
+        "description": "Anturi ”Seuraava huolto” laskee etäisyyttä seuraavaan huoltoon ja muuttuu negatiiviseksi, kun huolto on myöhässä. Väli 0 poistaa muistutuksen käytöstä. Huollon jälkeen valitse ”Huolto tehty nyt”: nykyinen matkamittarin lukema lasketaan silloin huoltolukemaksi.",
+        "data": {
+          "service_interval": "Etäisyys seuraavaan huoltoon",
+          "service_odometer": "Matkamittari viime huollossa (tyhjä: nykyinen lukema)",
+          "service_now": "Huolto tehty nyt (nykyinen matkamittari)"
+        }
+      },
+      "import": {
+        "title": "Tuo auton anturit",
+        "description": "Valitse auton laite sen integraatiosta (esim. Audi Connect, BMW, Tesla). Matkamittari, sijainti, polttoaineen tai latauksen taso, latausteho ja ajopäiväkirjan hälytysanturit (rengaspaine, varoitukset, öljytaso, katsastus, ikkunat …) tunnistetaan automaattisesti. Näet, mitä otetaan käyttöön, ennen tallennusta.",
+        "data": {
+          "device_id": "Auton laite",
+          "overwrite": "Korvaa olemassa olevat merkinnät (muuten täytetään vain tyhjät kentät)"
+        }
+      },
+      "import_result": {
+        "title": "Tuonnin tulos",
+        "description": "Tämä otetaan käyttöön (tallenna painamalla Lähetä):\n\n{result}"
+      }
+    }
+  },
+  "exceptions": {
+    "vehicle_not_found": {
+      "message": "Ajoneuvoa ei löytynyt"
+    },
+    "no_odometer_service": {
+      "message": "Matkamittarin lukemaa ei tunneta: anna kenttä “matkamittari”."
+    },
+    "bad_trip_range": {
+      "message": "Lopun on oltava alun jälkeen ja matkan on oltava suurempi kuin 0."
+    },
+    "channel_failed": {
+      "message": "{channel}: {detail}"
+    }
+  },
+  "selector": {
+    "channels": {
+      "options": {
+        "companion": "Companion app (push, kuva Drive Energy Doc -paneelissa)",
+        "telegram": "Telegram",
+        "whatsapp": "WhatsApp"
+      }
+    },
+    "push_timing": {
+      "options": {
+        "auto": "Automaattinen (polttoaine: alussa, sähkö: lopussa)",
+        "start": "Tankkauksen / latauksen alussa",
+        "end": "Tankkauksen / latauksen lopussa",
+        "none": "Ei ilmoitusta"
+      }
+    },
+    "provider": {
+      "options": {
+        "auto": "Automaattinen maan mukaan",
+        "none": "Ei mitään (vain kuitti)",
+        "tankerkoenig": "Tankerkoenig (DE, avain)",
+        "econtrol_at": "E-Control (AT, ei avainta)",
+        "prix_fr": "prix-carburants (FR, ei avainta)",
+        "minetur_es": "MINETUR (ES, ei avainta)",
+        "mimit_it": "MIMIT Osservaprezzi (IT, ei avainta)"
+      }
+    },
+    "energy": {
+      "options": {
+        "diesel": "Diesel",
+        "e5": "Bensiini E5",
+        "e10": "Bensiini E10",
+        "lpg": "LPG (autokaasu)",
+        "electric": "Sähkö"
+      }
+    },
+    "test_channel": {
+      "options": {
+        "whatsapp": "WhatsApp",
+        "telegram": "Telegram",
+        "companion": "Companion app",
+        "all": "Kaikki määritetyt kanavat"
+      }
+    },
+    "trip_purpose": {
+      "options": {
+        "none": "Ei mitään (asetetaan paneelissa)",
+        "private": "Yksityinen",
+        "business": "Työmatka"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Tila",
+        "state": {
+          "idle": "Lepotilassa",
+          "candidate": "Nousu havaittu",
+          "refuelling": "Tankkaus käynnissä"
+        }
+      },
+      "last_refuel": {
+        "name": "Viimeisin tankkaus"
+      },
+      "last_price": {
+        "name": "Viimeisin hinta"
+      },
+      "consumption": {
+        "name": "Kulutus (viimeisen 5 keskiarvo)"
+      },
+      "consumption_electric": {
+        "name": "Sähkönkulutus (viimeisen 5 keskiarvo)"
+      },
+      "cost_12m": {
+        "name": "Kustannus 12 kk"
+      },
+      "odometer": {
+        "name": "Matkamittari"
+      },
+      "cost_100km_12m": {
+        "name": "Kustannus per 100 km/mi (12 kk)"
+      },
+      "solar_12m": {
+        "name": "Aurinkoenergian osuus (12 kk)"
+      },
+      "loss_12m": {
+        "name": "Latauksen häviö (12 kk)"
+      },
+      "co2_12m": {
+        "name": "CO₂ (12 kk)"
+      },
+      "co2_km_12m": {
+        "name": "CO₂ per matka (12 kk)"
+      },
+      "next_service": {
+        "name": "Seuraava huolto"
+      },
+      "live_kwh": {
+        "name": "Latausenergia"
+      },
+      "live_power": {
+        "name": "Latausteho"
+      }
+    },
+    "button": {
+      "simulate_refuel": {
+        "name": "Simuloi tankkaus"
+      },
+      "simulate_charge": {
+        "name": "Simuloi lataus"
+      },
+      "simulate_trip": {
+        "name": "Simuloi matka"
+      }
+    },
+    "binary_sensor": {
+      "charging": {
+        "name": "Latautuu"
+      }
+    }
+  }
+}

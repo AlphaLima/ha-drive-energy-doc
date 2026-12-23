@@ -20,6 +20,72 @@ log_service:
           min: 0
           max: 2000000
           mode: box
+add_trip:
+  fields:
+    config_entry:
+      required: true
+      selector:
+        config_entry:
+          integration: drive_energy_doc
+    start:
+      required: true
+      selector:
+        datetime:
+    end:
+      required: true
+      selector:
+        datetime:
+    distance:
+      required: true
+      example: 42.5
+      selector:
+        number:
+          min: 0.1
+          max: 5000
+          step: any
+          mode: box
+    start_odometer:
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 2000000
+          mode: box
+    start_address:
+      required: false
+      selector:
+        text:
+    end_address:
+      required: false
+      selector:
+        text:
+    end_latitude:
+      required: false
+      selector:
+        number:
+          min: -90
+          max: 90
+          step: any
+          mode: box
+    end_longitude:
+      required: false
+      selector:
+        number:
+          min: -180
+          max: 180
+          step: any
+          mode: box
+    driver:
+      required: false
+      selector:
+        text:
+    purpose:
+      required: false
+      selector:
+        select:
+          options:
+            - private
+            - business
 export_csv:
   fields:
     config_entry:
@@ -77,3 +143,10 @@ simulate_refuel:
       selector:
         select:
           options: [fuel, electric]
+simulate_trip:
+  fields:
+    config_entry:
+      required: true
+      selector:
+        config_entry:
+          integration: drive_energy_doc

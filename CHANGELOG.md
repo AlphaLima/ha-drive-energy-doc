@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.0b1 (2026-12-23)
+- New: trip log (individual trips) under Configure → Logbook: trips are detected from the odometer and the car's position (or, without car sensors, from the driver's phone), with start and destination address, times, odometer readings and distance. After each trip a Companion app or Telegram message with one button per driver asks who drove; the driver can also be changed in the panel. The purpose (private or business) is asked with buttons as well and can be set in the list. New **Trips** view with CSV and print/PDF export, sums per driver and purpose; columns are sortable and the list can be filtered by driver, purpose and month. Service `add_trip` enters a trip by hand.
+- New: logbook notifications are off by default; *ask who drove*, *ask private or business*, the channels (Companion app, Telegram) and a standard purpose are settings, and *Send a test trip* (service `simulate_trip`) tries the questions. Car sensors (tyre pressure, warnings, oil level, inspection, windows/doors) are found automatically from the car's device and can be reported as notes in the logbook; "Inspection due" is added when a service reminder is overdue.
+- New: problems of the car (alert sensors, open windows/doors, overdue service) show as a line under the vehicle name in the panel header.
+- New: **Configure → Import car sensors** reads the car's device and fills odometer, position, level, charging power and the logbook alert sensors (after a preview).
+- New: optional “is in the car” sensor per driver (Shortcuts automation with the car's name, or the Driving focus) as the strongest driver hint.
+- New: driver detection from the phones during the trip: phone stayed with the car, left home at about the same time as the car, or all other drivers' phones stayed home or far away (also with router or Bluetooth trackers); shown as a suggestion.
+- New: the service reminder can be set in the options dialog (Configure → Service (reminder)), no longer only through the service `log_service`.
+- New: all dialog texts (setup, options, field names, entity names) and all error messages are translated into 36 languages, the panel already was; the translations were machine-made and not yet reviewed by native speakers.
+- Changed: hints in the panel header are split: warnings of the car (orange) and information such as a service due or an engine-oil notice (blue, with friendly state words like “pending”).
+- Changed: error messages of the services and the panel are translated (services use translation keys).
+
 ## 0.1.92b1 (2026-12-22)
 - New: setup assistant. Adding the integration now asks first how the data should come in (the car's sensors, or only photo and receipt), then runs the global settings and the first vehicle in one go (no second "add integration" round), asks for the plug sensor of electric cars and hybrids, and ends with a check report (sensor values and units, position, AI for receipts, price source, message channels) before anything is saved. In the photo mode the sensor section is folded.
 - New: set up a vehicle from its device: pick the car's device (from the manufacturer's integration) and drive type, level, odometer, location, charging power and charging type sensors are suggested (by name, unit and class); a plug-in hybrid is recognised by having both a fuel and a battery level.

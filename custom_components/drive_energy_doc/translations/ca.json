@@ -1,0 +1,521 @@
+{
+  "config": {
+    "error": {
+      "wa_invalid": "Meta ha rebutjat l'accés a WhatsApp: {detail}",
+      "tg_invalid": "El testimoni de Telegram no és vàlid: {detail}"
+    },
+    "abort": {
+      "seed_done": "S'estan configurant els vehicles.",
+      "already_configured": "Ja està configurat."
+    },
+    "step": {
+      "welcome": {
+        "title": "Et donem la benvinguda a Drive Energy Doc",
+        "description": "L'assistent et guia per la configuració en uns quants passos i al final comprova què funciona. Com han d'arribar les dades al teu registre?",
+        "menu_options": {
+          "mode_sensors": "Dels sensors del meu cotxe (automàtic, recomanat)",
+          "mode_photo": "Només amb foto i tiquet (no calen sensors)"
+        }
+      },
+      "settings": {
+        "title": "Drive Energy Doc: configuració",
+        "description": "Pas 1: Vàlid per a tots els vehicles. El canal Companion app no necessita cap compte, Telegram necessita un bot i WhatsApp un compte d'empresa de Meta. Després continuem directament amb el teu primer vehicle.\n\n{ai_hint}",
+        "data": {
+          "channels": "Com vols que Drive Energy Doc es comuniqui amb tu?",
+          "price_provider": "Font dels preus del combustible",
+          "electric_price": "Preu de l'electricitat €/kWh (només elèctrics, nombre o entitat)",
+          "ai_task_entity": "IA per llegir tiquets (buit = Gemini automàticament)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Per a preus a Alemanya. Clau gratuïta a creativecommons.tankerkoenig.de, o deixa-ho buit (el tiquet és suficient).",
+        "data": {
+          "tankerkoenig_key": "Clau d'API de Tankerkoenig (gratuïta, personal)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Credencials del portal per a desenvolupadors de Meta, vegeu el README. Adreça del webhook: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Testimoni d'accés (permanent)",
+          "wa_phone_id": "ID del número de telèfon",
+          "wa_verify": "Testimoni de verificació del webhook (el tries tu)",
+          "wa_secret": "Secret de l'aplicació",
+          "wa_template": "Nom de la plantilla (plantilla de WhatsApp amb una variable, per a missatges passades 24 h)",
+          "wa_lang": "Codi d'idioma de la plantilla"
+        }
+      },
+      "device": {
+        "title": "Prendre un vehicle d'una integració",
+        "description": "Pas 2: Tria el dispositiu del teu cotxe (de la integració del fabricant) i Drive Energy Doc proposa el tipus de propulsió, el nivell, el comptaquilòmetres i els sensors d'ubicació. Tot ho revisaràs al pas següent. Si no es troba res, hi introdueixes els sensors manualment.",
+        "data": {
+          "device_id": "Dispositiu del cotxe (opcional)"
+        }
+      },
+      "vehicle": {
+        "title": "Afegeix un vehicle",
+        "description": "{plate_preview}\n\n{image_preview}\n\nDesprés de «D'acord» veuràs la matrícula dibuixada abans que es desi res.",
+        "sections": {
+          "vehicle": {
+            "name": "Vehicle",
+            "data": {
+              "name": "Nom",
+              "energy": "Propulsió",
+              "phev": "Híbrid endollable (el cotxe es reposta i s'endolla)",
+              "capacity": "Dipòsit / bateria (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Sensors (opcional, per a la detecció automàtica)",
+            "data": {
+              "level_entity": "Nivell de combustible / càrrega (%)",
+              "odometer_entity": "Comptaquilòmetres",
+              "tracker_entity": "Posició GPS (device_tracker)",
+              "power_entity": "Potència de càrrega del cotxe (opcional, per a AC/DC)",
+              "charge_type_entity": "Tipus de càrrega del cotxe (opcional, sensor amb AC/DC)",
+              "max_ac_kw": "Potència màxima de càrrega AC del cotxe (kW, per defecte 11)"
+            }
+          },
+          "look": {
+            "name": "Aspecte i idioma",
+            "data": {
+              "license_plate": "Matrícula",
+              "plate_country": "País de la matrícula",
+              "vehicle_type": "Tipus de vehicle (p. ex. BMW X1 20d)",
+              "language": "Idioma de les respostes del bot (buit = com HA)",
+              "image_entity": "Imatge del vehicle (entitat)",
+              "image_upload": "Penja una imatge del vehicle (té prioritat)",
+              "image_remove": "Elimina la imatge penjada"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Híbrid endollable",
+        "description": "Només per a híbrids endollables: nivell de bateria (%) per detectar la càrrega i mida de la bateria en kWh. Tots dos són opcionals; sense sensor registres la càrrega amb tiquet, foto o manualment.",
+        "data": {
+          "level_entity_electric": "Nivell de càrrega de la bateria (%, opcional)",
+          "capacity_electric": "Capacitat de la bateria (kWh)"
+        }
+      },
+      "plate_preview": {
+        "title": "Comprova la matrícula",
+        "description": "{plate_preview}\n\n{image_preview}\n\nAixí es dibuixa la matrícula amb el país triat. Va bé?",
+        "data": {
+          "ok": "Va bé, desa (desmarca per tornar enrere i canviar-ho)"
+        }
+      },
+      "messaging_result": {
+        "title": "Resultat de la prova",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Desa",
+          "msg_again": "Torna a enviar",
+          "msg_back": "Torna al formulari"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Missatge push al teu telèfon; tocant-lo s'obre el tauler.",
+        "data": {
+          "companion_on": "Canal actiu per a aquest vehicle",
+          "notify_service": "Servei de notificació (notify.mobile_app_…)",
+          "push_detect": "Push quan es detecta un repostatge i quan falta un tiquet",
+          "push_timing": "Moment del missatge",
+          "quick_link": "Enllaç del push: tocant-lo s'obre directament la captura de foto (càmera)",
+          "test": "Envia un missatge de prova"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Bot propi o xat propi per vehicle.",
+        "data": {
+          "telegram_on": "Canal actiu per a aquest vehicle",
+          "telegram_token": "Testimoni del bot",
+          "telegram_chat_id": "El teu ID de xat (no el del bot: envia /start al bot i te'l dirà)",
+          "telegram_detect": "Missatge quan es detecta un repostatge i quan falta un tiquet",
+          "telegram_timing": "Moment del missatge",
+          "test": "Envia un missatge de prova"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "El número del conductor. Les dades d'accés són a la configuració.",
+        "data": {
+          "whatsapp_on": "Canal actiu per a aquest vehicle",
+          "wa_phone": "Número de mòbil del conductor (amb prefix de país, p. ex. 491701234567)",
+          "whatsapp_detect": "Missatge quan es detecta un repostatge i quan falta un tiquet",
+          "whatsapp_timing": "Moment del missatge",
+          "test": "Envia un missatge de prova"
+        }
+      },
+      "wallbox": {
+        "title": "Wallbox domèstica (opcional)",
+        "description": "Només per a vehicles que es carreguen a casa. Un sensor de connector fa que una càrrega acabi en desendollar si no hi ha ja una pausa (p. ex. núvols durant la càrrega amb excedents).\n\n{home_charging}\n\nEl comptador i la potència d'una wallbox sense EV Home Charging s'introdueixen més tard a Configura → Wallbox domèstica.",
+        "data": {
+          "plug_entity": "Connector: cotxe connectat (sensor, opcional)"
+        }
+      },
+      "summary": {
+        "title": "Informe de comprovació",
+        "description": "{report}\n\n✅ correcte · ⚠️ revisa · ℹ️ nota. Tot es pot canviar més tard a Configura.",
+        "data": {
+          "ok": "Crea el vehicle ara (desmarca per tornar al formulari)"
+        }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "wa_invalid": "Meta ha rebutjat l'accés a WhatsApp: {detail}",
+      "tg_invalid": "El testimoni de Telegram no és vàlid: {detail}",
+      "no_odometer": "No es coneix el recorregut del comptaquilòmetres: introduïu la lectura de l'última revisió."
+    },
+    "abort": {
+      "no_channel": "Encara no hi ha cap canal configurat per a aquest vehicle (menú «Messaging»).",
+      "not_loaded": "El vehicle no està carregat ara mateix.",
+      "not_ready": "El vehicle encara no està carregat. Espereu un moment."
+    },
+    "step": {
+      "init": {
+        "menu_options": {
+          "general": "Canals, font de preus, IA",
+          "price_key": "Clau de Tankerkoenig",
+          "whatsapp": "Accés a WhatsApp",
+          "basic": "Dades del vehicle",
+          "messaging_companion": "Companion app (push)",
+          "messaging_telegram": "Telegram",
+          "messaging_whatsapp": "WhatsApp",
+          "thresholds": "Detecció de repostatge (ajust fi)",
+          "wallbox": "Wallbox domèstica (opcional, experimental)",
+          "trips": "Registre de viatges (viatges individuals)",
+          "service": "Servei (recordatori)",
+          "import": "Importa els sensors del cotxe"
+        }
+      },
+      "general": {
+        "title": "General",
+        "description": "",
+        "data": {
+          "channels": "Com vols que Drive Energy Doc es comuniqui amb tu?",
+          "price_provider": "Font dels preus del combustible",
+          "electric_price": "Preu de l'electricitat €/kWh (només elèctrics, nombre o entitat)",
+          "ai_task_entity": "IA per llegir tiquets (buit = Gemini automàticament)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Per a preus a Alemanya. Clau gratuïta a creativecommons.tankerkoenig.de, o deixa-ho buit (el tiquet és suficient).",
+        "data": {
+          "tankerkoenig_key": "Clau d'API de Tankerkoenig (gratuïta, personal)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Credencials del portal per a desenvolupadors de Meta, vegeu el README. Adreça del webhook: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Testimoni d'accés (permanent)",
+          "wa_phone_id": "ID del número de telèfon",
+          "wa_verify": "Testimoni de verificació del webhook (el tries tu)",
+          "wa_secret": "Secret de l'aplicació",
+          "wa_template": "Nom de la plantilla (plantilla de WhatsApp amb una variable, per a missatges passades 24 h)",
+          "wa_lang": "Codi d'idioma de la plantilla"
+        }
+      },
+      "basic": {
+        "title": "Dades del vehicle",
+        "description": "{plate_preview}\n\n{image_preview}\n\nDesprés de «D'acord» veuràs la matrícula dibuixada abans que es desi res.",
+        "sections": {
+          "vehicle": {
+            "name": "Vehicle",
+            "data": {
+              "name": "Nom",
+              "energy": "Propulsió",
+              "phev": "Híbrid endollable (el cotxe es reposta i s'endolla)",
+              "capacity": "Dipòsit / bateria (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Sensors (opcional, per a la detecció automàtica)",
+            "data": {
+              "level_entity": "Nivell de combustible / càrrega (%)",
+              "odometer_entity": "Comptaquilòmetres",
+              "tracker_entity": "Posició GPS (device_tracker)",
+              "power_entity": "Potència de càrrega del cotxe (opcional, per a AC/DC)",
+              "charge_type_entity": "Tipus de càrrega del cotxe (opcional, sensor amb AC/DC)",
+              "max_ac_kw": "Potència màxima de càrrega AC del cotxe (kW, per defecte 11)"
+            }
+          },
+          "look": {
+            "name": "Aspecte i idioma",
+            "data": {
+              "license_plate": "Matrícula",
+              "plate_country": "País de la matrícula",
+              "vehicle_type": "Tipus de vehicle (p. ex. BMW X1 20d)",
+              "language": "Idioma de les respostes del bot (buit = com HA)",
+              "image_entity": "Imatge del vehicle (entitat)",
+              "image_upload": "Penja una imatge del vehicle (té prioritat)",
+              "image_remove": "Elimina la imatge penjada"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Híbrid endollable",
+        "description": "Només per a híbrids endollables: nivell de bateria (%) per detectar la càrrega i mida de la bateria en kWh. Tots dos són opcionals; sense sensor registres la càrrega amb tiquet, foto o manualment.",
+        "data": {
+          "level_entity_electric": "Nivell de càrrega de la bateria (%, opcional)",
+          "capacity_electric": "Capacitat de la bateria (kWh)"
+        }
+      },
+      "thresholds": {
+        "title": "Detecció de repostatge (ajust fi)",
+        "description": "Els valors per defecte solen anar bé.\n\nEl temps de repòs acaba un repostatge. Una càrrega (elèctrica) acaba amb ell només quan no es coneix ni un sensor de connector ni la posició o el comptaquilòmetres. Si no, es manté oberta durant les pauses (p. ex. núvols durant la càrrega amb excedents) i acaba en desendollar, quan el cotxe se'n va o després de 48 hores sense cap pujada. Per acabar-la tot seguit, utilitza el botó \"Acaba la càrrega ara\" al tauler.",
+        "data": {
+          "min_increase": "Augment mínim (%)",
+          "settle_seconds": "Temps de repòs sense augment (s), acaba el repostatge; càrrega només sense sensor de connector/posició",
+          "min_distance": "Distància mínima a l'estació de servei (m)",
+          "require_distance": "Exigeix distància a l'estació de servei per acabar",
+          "grid_co2": "CO₂ per kWh d'electricitat (g), per als sensors de CO₂"
+        }
+      },
+      "plate_preview": {
+        "title": "Comprova la matrícula",
+        "description": "{plate_preview}\n\n{image_preview}\n\nAixí es dibuixa la matrícula amb el país triat. Va bé?",
+        "data": {
+          "ok": "Va bé, desa (desmarca per tornar enrere i canviar-ho)"
+        }
+      },
+      "messaging_result": {
+        "title": "Resultat de la prova",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Desa",
+          "msg_again": "Torna a enviar",
+          "msg_back": "Torna al formulari"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Missatge push al teu telèfon; tocant-lo s'obre el tauler.",
+        "data": {
+          "companion_on": "Canal actiu per a aquest vehicle",
+          "notify_service": "Servei de notificació (notify.mobile_app_…)",
+          "push_detect": "Push quan es detecta un repostatge i quan falta un tiquet",
+          "push_timing": "Moment del missatge",
+          "quick_link": "Enllaç del push: tocant-lo s'obre directament la captura de foto (càmera)",
+          "test": "Envia un missatge de prova"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Bot propi o xat propi per vehicle.",
+        "data": {
+          "telegram_on": "Canal actiu per a aquest vehicle",
+          "telegram_token": "Testimoni del bot",
+          "telegram_chat_id": "El teu ID de xat (no el del bot: envia /start al bot i te'l dirà)",
+          "telegram_detect": "Missatge quan es detecta un repostatge i quan falta un tiquet",
+          "telegram_timing": "Moment del missatge",
+          "test": "Envia un missatge de prova"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "El número del conductor. Les dades d'accés són a la configuració.",
+        "data": {
+          "whatsapp_on": "Canal actiu per a aquest vehicle",
+          "wa_phone": "Número de mòbil del conductor (amb prefix de país, p. ex. 491701234567)",
+          "whatsapp_detect": "Missatge quan es detecta un repostatge i quan falta un tiquet",
+          "whatsapp_timing": "Moment del missatge",
+          "test": "Envia un missatge de prova"
+        }
+      },
+      "wallbox": {
+        "title": "Wallbox domèstica (opcional, experimental)",
+        "description": "Només per a vehicles que es carreguen a casa. Amb el comptador d'energia de la wallbox, Drive Energy Doc pren l'energia realment subministrada (incloses les pèrdues de càrrega) i n'aprèn les pèrdues. Si el cotxe s'ha carregat en un altre lloc o dos cotxes es carreguen alhora a la mateixa wallbox, la quantitat no es pren i es manté l'estimació.",
+        "data": {
+          "wb_energy_entity": "Comptador d'energia de la wallbox (kWh, només augmenta mentre es carrega) – deixa-ho buit si EV Home Charging controla la wallbox",
+          "wb_power_entity": "Potència de càrrega de la wallbox (opcional, inici més exacte)",
+          "wb_price_entity": "Preu per kWh de la càrrega (sensor, p. ex. preu mixt; buit = preu de l'electricitat de la configuració)",
+          "wb_solar_entity": "Part solar de la càrrega en % (sensor, opcional)",
+          "plug_entity": "Connector: cotxe connectat (sensor, opcional; la càrrega només acaba en desendollar o en marxar)"
+        }
+      },
+      "trips": {
+        "title": "Registre de viatges",
+        "description": "Sensor «És al cotxe»: un sensor de text que una automatització de Dreceres estableix amb el nom del cotxe (p. ex. «Audi») quan el telèfon es connecta al Bluetooth del cotxe, i esborra en desconnectar-se, identifica el cotxe amb exactitud. Un interruptor com el focus de Conducció només indica que la persona és en algun cotxe. Amb un recordatori de servei (Configura → Servei) s'afegeix automàticament «Revisió pendent» al registre de viatges. Registre de viatges: els viatges provenen del comptaquilòmetres i la posició del cotxe; sense aquests sensors, del telèfon del conductor (només viatges per sobre d'uns 15 km/h). Per defecte no hi ha notificacions; qui ha conduit i si ha estat privat o de feina ho indiques al tauler. Si vols, una notificació amb botons pregunta després de cada viatge (Companion app i/o Telegram). Amb un sol conductor s'omet la pregunta del conductor. L'adreça d'inici i de destinació es consulta mitjançant OpenStreetMap (Nominatim); s'envia la posició arrodonida a uns 10 m.",
+        "data": {
+          "trips_on": "Registra els viatges individuals (registre de viatges)",
+          "trip_drivers": "Conductors, p. ex. Alex=device_tracker.alex_phone, Sam (telèfon opcional)",
+          "trip_gap_min": "Minuts aturat fins que un viatge es considera acabat",
+          "trip_ask_driver": "Pregunta després de cada viatge qui ha conduit (notificació)",
+          "trip_ask_purpose": "Pregunta després de cada viatge si ha estat privat o de feina (notificació)",
+          "trip_default_purpose": "Motiu quan no es pregunta",
+          "trip_notify_companion": "Envia les preguntes a Companion app",
+          "trip_notify_telegram": "Envia les preguntes a Telegram",
+          "trip_test": "Envia un viatge de prova (preguntes com en el funcionament real; el viatge de prova se suprimeix passats 30 minuts)",
+          "trip_alert_entities": "Sensors del cotxe a notificar (avís, pressió dels pneumàtics, nivell d'oli, revisió, finestres/portes …): afegeix una nota al registre de viatges; suggerits a partir del dispositiu del cotxe",
+          "trip_car_signals": "Sensor «És al cotxe» per conductor, p. ex. Alex=input_text.alex_in_car, Sam=binary_sensor.sam_driving_focus"
+        }
+      },
+      "service": {
+        "title": "Recordatori de servei",
+        "description": "El sensor «Proper servei en» compta enrere la distància fins al proper servei i es torna negatiu quan s'ha superat. Un interval de 0 desactiva el recordatori. Després d'un servei, marca «Servei fet ara»: el comptaquilòmetres actual es considera llavors la lectura del servei.",
+        "data": {
+          "service_interval": "Distància fins al proper servei",
+          "service_odometer": "Comptaquilòmetres en l'últim servei (buit: lectura actual)",
+          "service_now": "Servei fet ara (comptaquilòmetres actual)"
+        }
+      },
+      "import": {
+        "title": "Importa els sensors del cotxe",
+        "description": "Tria el dispositiu del cotxe de la seva integració (p. ex. Audi Connect, BMW, Tesla). El comptaquilòmetres, la posició, el nivell de combustible o de càrrega, la potència de càrrega i els sensors d'avís del registre de viatges (pressió dels pneumàtics, avisos, nivell d'oli, revisió, finestres …) es detecten automàticament. Veuràs què s'aplicarà abans de desar-ho.",
+        "data": {
+          "device_id": "Dispositiu del cotxe",
+          "overwrite": "Substitueix les entrades existents (si no, només s'omplen els camps buits)"
+        }
+      },
+      "import_result": {
+        "title": "Resultat de la importació",
+        "description": "Això s'aplicarà (prem Envia per desar):\n\n{result}"
+      }
+    }
+  },
+  "exceptions": {
+    "vehicle_not_found": {
+      "message": "No s'ha trobat el vehicle"
+    },
+    "no_odometer_service": {
+      "message": "No es coneix el recorregut del comptaquilòmetres: indiqueu el camp «comptaquilòmetres»."
+    },
+    "bad_trip_range": {
+      "message": "El final ha de ser posterior a l'inici i la distància ha de ser superior a 0."
+    },
+    "channel_failed": {
+      "message": "{channel}: {detail}"
+    }
+  },
+  "selector": {
+    "channels": {
+      "options": {
+        "companion": "Companion app (push, foto al tauler de Drive Energy Doc)",
+        "telegram": "Telegram",
+        "whatsapp": "WhatsApp"
+      }
+    },
+    "push_timing": {
+      "options": {
+        "auto": "Automàtic (combustible: a l'inici, elèctric: al final)",
+        "start": "A l'inici del repostatge / la càrrega",
+        "end": "Al final del repostatge / la càrrega",
+        "none": "Sense notificació"
+      }
+    },
+    "provider": {
+      "options": {
+        "auto": "Automàtic segons el país",
+        "none": "Cap (només tiquet)",
+        "tankerkoenig": "Tankerkoenig (DE, clau)",
+        "econtrol_at": "E-Control (AT, sense clau)",
+        "prix_fr": "prix-carburants (FR, sense clau)",
+        "minetur_es": "MINETUR (ES, sense clau)",
+        "mimit_it": "MIMIT Osservaprezzi (IT, sense clau)"
+      }
+    },
+    "energy": {
+      "options": {
+        "diesel": "Dièsel",
+        "e5": "Gasolina E5",
+        "e10": "Gasolina E10",
+        "lpg": "GLP (autogàs)",
+        "electric": "Elèctric"
+      }
+    },
+    "test_channel": {
+      "options": {
+        "whatsapp": "WhatsApp",
+        "telegram": "Telegram",
+        "companion": "Companion app",
+        "all": "Tots els canals configurats"
+      }
+    },
+    "trip_purpose": {
+      "options": {
+        "none": "Cap (es defineix al tauler)",
+        "private": "Privat",
+        "business": "Feina"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Estat",
+        "state": {
+          "idle": "Inactiu",
+          "candidate": "Augment detectat",
+          "refuelling": "Repostant"
+        }
+      },
+      "last_refuel": {
+        "name": "Últim repostatge"
+      },
+      "last_price": {
+        "name": "Últim preu"
+      },
+      "consumption": {
+        "name": "Consum (mitjana dels últims 5)"
+      },
+      "consumption_electric": {
+        "name": "Consum d'electricitat (mitjana dels últims 5)"
+      },
+      "cost_12m": {
+        "name": "Cost 12 mesos"
+      },
+      "odometer": {
+        "name": "Comptaquilòmetres"
+      },
+      "cost_100km_12m": {
+        "name": "Cost per cada 100 unitats de distància (12 mesos)"
+      },
+      "solar_12m": {
+        "name": "Part solar (12 mesos)"
+      },
+      "loss_12m": {
+        "name": "Pèrdua de càrrega (12 mesos)"
+      },
+      "co2_12m": {
+        "name": "CO₂ (12 mesos)"
+      },
+      "co2_km_12m": {
+        "name": "CO₂ per distància (12 mesos)"
+      },
+      "next_service": {
+        "name": "Proper servei en"
+      },
+      "live_kwh": {
+        "name": "Energia de càrrega"
+      },
+      "live_power": {
+        "name": "Potència de càrrega"
+      }
+    },
+    "button": {
+      "simulate_refuel": {
+        "name": "Simula un repostatge"
+      },
+      "simulate_charge": {
+        "name": "Simula una càrrega"
+      },
+      "simulate_trip": {
+        "name": "Simula un viatge"
+      }
+    },
+    "binary_sensor": {
+      "charging": {
+        "name": "Carregant"
+      }
+    }
+  }
+}

@@ -1,0 +1,521 @@
+{
+  "config": {
+    "error": {
+      "wa_invalid": "Meta hafnaði aðgangi að WhatsApp: {detail}",
+      "tg_invalid": "Telegram-auðkenni er ógilt: {detail}"
+    },
+    "abort": {
+      "seed_done": "Verið er að setja upp ökutæki.",
+      "already_configured": "Þegar stillt."
+    },
+    "step": {
+      "welcome": {
+        "title": "Velkomin í Drive Energy Doc",
+        "description": "Leiðsögnin leiðir þig í gegnum uppsetninguna í nokkrum skrefum og athugar í lokin hvað virkar. Hvernig eiga gögnin að komast í skrána þína?",
+        "menu_options": {
+          "mode_sensors": "Úr skynjurum bílsins míns (sjálfvirkt, mælt með)",
+          "mode_photo": "Aðeins með mynd og kvittun (engir skynjarar nauðsynlegir)"
+        }
+      },
+      "settings": {
+        "title": "Drive Energy Doc: stillingar",
+        "description": "Skref 1: Gildir fyrir öll ökutæki. Companion app-rásin þarf engan aðgang, Telegram þarf vélmenni (bot), WhatsApp Meta-viðskiptareikning. Síðan höldum við beint áfram með fyrsta ökutækið þitt.\n\n{ai_hint}",
+        "data": {
+          "channels": "Hvernig á Drive Energy Doc að eiga samskipti við þig?",
+          "price_provider": "Uppruni eldsneytisverðs",
+          "electric_price": "Rafmagnsverð €/kWh (aðeins rafbílar, tala eða eining)",
+          "ai_task_entity": "Gervigreind til að lesa kvittanir (autt = Gemini sjálfkrafa)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Fyrir verð í Þýskalandi. Ókeypis lykill á creativecommons.tankerkoenig.de, eða láttu vera autt (kvittunin nægir).",
+        "data": {
+          "tankerkoenig_key": "Tankerkoenig API-lykill (ókeypis, persónulegur)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Aðgangsgögn frá þróunargátt Meta, sjá README. Webhook-vistfang: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Aðgangslykill (varanlegur)",
+          "wa_phone_id": "Auðkenni símanúmers",
+          "wa_verify": "Staðfestingarlykill fyrir webhook (þú velur)",
+          "wa_secret": "Leyndarmál forrits",
+          "wa_template": "Heiti sniðmáts (WhatsApp-sniðmát með einni breytu, fyrir skilaboð eftir 24 klst.)",
+          "wa_lang": "Tungumálakóði sniðmáts"
+        }
+      },
+      "device": {
+        "title": "Sækja ökutæki úr samþættingu",
+        "description": "Skref 2: Veldu tæki bílsins þíns (úr samþættingu framleiðandans) og Drive Energy Doc stingur upp á gerð drifs, hleðslu- eða eldsneytisstöðu, kílómetramæli og staðsetningarskynjurum. Þú yfirfer allt í næsta skrefi. Ef ekkert finnst slærðu skynjarana inn þar handvirkt.",
+        "data": {
+          "device_id": "Tæki bílsins (valfrjálst)"
+        }
+      },
+      "vehicle": {
+        "title": "Bæta við ökutæki",
+        "description": "{plate_preview}\n\n{image_preview}\n\nEftir „Í lagi“ sérðu teiknaða númeraplötu áður en nokkuð er vistað.",
+        "sections": {
+          "vehicle": {
+            "name": "Ökutæki",
+            "data": {
+              "name": "Heiti",
+              "energy": "Drif",
+              "phev": "Tengiltvinnbíll (bíllinn bæði fær eldsneyti og er í hleðslu)",
+              "capacity": "Tankur / rafhlaða (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Skynjarar (valfrjálst, fyrir sjálfvirka greiningu)",
+            "data": {
+              "level_entity": "Eldsneytis- / hleðslustaða (%)",
+              "odometer_entity": "Kílómetramælir",
+              "tracker_entity": "GPS-staðsetning (device_tracker)",
+              "power_entity": "Hleðsluafl bílsins (valfrjálst, fyrir AC/DC)",
+              "charge_type_entity": "Hleðslugerð bílsins (valfrjálst, skynjari með AC/DC)",
+              "max_ac_kw": "Hámarks AC-hleðsluafl bílsins (kW, sjálfgefið 11)"
+            }
+          },
+          "look": {
+            "name": "Útlit og tungumál",
+            "data": {
+              "license_plate": "Skráningarnúmer",
+              "plate_country": "Land númeraplötu",
+              "vehicle_type": "Gerð ökutækis (t.d. BMW X1 20d)",
+              "language": "Tungumál svara vélmennis (autt = eins og HA)",
+              "image_entity": "Mynd af ökutæki (eining)",
+              "image_upload": "Hlaða upp mynd af ökutæki (gengur fyrir)",
+              "image_remove": "Fjarlægja innhlaðna mynd"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Tengiltvinnbíll",
+        "description": "Aðeins fyrir tengiltvinnbíla: hleðslustaða rafhlöðu (%) svo hleðsla greinist og stærð rafhlöðu í kWh. Hvort tveggja er valfrjálst; án skynjara skráirðu hleðslu með kvittun, mynd eða handvirkt.",
+        "data": {
+          "level_entity_electric": "Hleðslustaða rafhlöðu (%, valfrjálst)",
+          "capacity_electric": "Rafhlöðurýmd (kWh)"
+        }
+      },
+      "plate_preview": {
+        "title": "Athugaðu númeraplötuna",
+        "description": "{plate_preview}\n\n{image_preview}\n\nÞannig er númeraplatan teiknuð með völdu landi. Passar þetta?",
+        "data": {
+          "ok": "Passar, vista (taktu hakið úr til að fara til baka og breyta)"
+        }
+      },
+      "messaging_result": {
+        "title": "Niðurstaða prófunar",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Vista",
+          "msg_again": "Senda aftur",
+          "msg_back": "Til baka í eyðublaðið"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Ýtitilkynning í símann þinn, snerting opnar stjórnborðið.",
+        "data": {
+          "companion_on": "Rás virk fyrir þetta ökutæki",
+          "notify_service": "Tilkynningaþjónusta (notify.mobile_app_…)",
+          "push_detect": "Ýtitilkynning þegar áfylling greinist og þegar kvittun vantar",
+          "push_timing": "Tímasetning skilaboðanna",
+          "quick_link": "Ýtitengill: snerting opnar myndatöku (myndavél) beint",
+          "test": "Senda prufuskilaboð"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Eigið vélmenni eða eigið spjall fyrir hvert ökutæki.",
+        "data": {
+          "telegram_on": "Rás virk fyrir þetta ökutæki",
+          "telegram_token": "Token vélmennis",
+          "telegram_chat_id": "Spjallauðkenni þitt (ekki vélmennisins: sendu /start til vélmennisins, það segir þér það)",
+          "telegram_detect": "Skilaboð þegar áfylling greinist og þegar kvittun vantar",
+          "telegram_timing": "Tímasetning skilaboðanna",
+          "test": "Senda prufuskilaboð"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "Númer ökumanns. Aðgangsgögnin eru í stillingunum.",
+        "data": {
+          "whatsapp_on": "Rás virk fyrir þetta ökutæki",
+          "wa_phone": "Farsímanúmer ökumanns (með landsnúmeri, t.d. 491701234567)",
+          "whatsapp_detect": "Skilaboð þegar áfylling greinist og þegar kvittun vantar",
+          "whatsapp_timing": "Tímasetning skilaboðanna",
+          "test": "Senda prufuskilaboð"
+        }
+      },
+      "wallbox": {
+        "title": "Heimahleðslustöð (valfrjálst)",
+        "description": "Aðeins fyrir ökutæki sem hlaðast heima. Tengiskynjari lýkur hleðslu þegar tengi er tekið úr sambandi og hleðslan er ekki þegar í hléi (t.d. skýjað við hleðslu með umframorku).\n\n{home_charging}\n\nMælir og afl hleðslustöðvar án EV Home Charging eru færð inn síðar undir Stilla → Heimahleðslustöð.",
+        "data": {
+          "plug_entity": "Tengi: bíll tengdur (skynjari, valfrjálst)"
+        }
+      },
+      "summary": {
+        "title": "Yfirlit yfir athugun",
+        "description": "{report}\n\n✅ í lagi · ⚠️ athuga · ℹ️ athugasemd. Allt má breyta síðar undir Stilla.",
+        "data": {
+          "ok": "Búa til ökutækið núna (taktu hakið úr til að fara aftur í eyðublaðið)"
+        }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "wa_invalid": "Meta hafnaði aðgangi að WhatsApp: {detail}",
+      "tg_invalid": "Telegram-auðkenni er ógilt: {detail}",
+      "no_odometer": "Kílómetrastaða er óþekkt: sláðu inn stöðuna við síðustu þjónustuskoðun."
+    },
+    "abort": {
+      "no_channel": "Engin rás hefur enn verið sett upp fyrir þetta ökutæki (valmyndin „Messaging“).",
+      "not_loaded": "Ökutækið er ekki hlaðið núna.",
+      "not_ready": "Ökutækið er ekki enn hlaðið. Bíddu augnablik."
+    },
+    "step": {
+      "init": {
+        "menu_options": {
+          "general": "Rásir, verðuppruni, gervigreind",
+          "price_key": "Tankerkoenig-lykill",
+          "whatsapp": "WhatsApp-aðgangur",
+          "basic": "Gögn ökutækis",
+          "messaging_companion": "Companion app (ýtitilkynning)",
+          "messaging_telegram": "Telegram",
+          "messaging_whatsapp": "WhatsApp",
+          "thresholds": "Greining áfyllingar (fínstilling)",
+          "wallbox": "Heimahleðslustöð (valfrjálst, tilraunakennt)",
+          "trips": "Akstursbók (stakar ferðir)",
+          "service": "Þjónusta (áminning)",
+          "import": "Flytja inn skynjara bílsins"
+        }
+      },
+      "general": {
+        "title": "Almennt",
+        "description": "",
+        "data": {
+          "channels": "Hvernig á Drive Energy Doc að eiga samskipti við þig?",
+          "price_provider": "Uppruni eldsneytisverðs",
+          "electric_price": "Rafmagnsverð €/kWh (aðeins rafbílar, tala eða eining)",
+          "ai_task_entity": "Gervigreind til að lesa kvittanir (autt = Gemini sjálfkrafa)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Fyrir verð í Þýskalandi. Ókeypis lykill á creativecommons.tankerkoenig.de, eða láttu vera autt (kvittunin nægir).",
+        "data": {
+          "tankerkoenig_key": "Tankerkoenig API-lykill (ókeypis, persónulegur)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Aðgangsgögn frá þróunargátt Meta, sjá README. Webhook-vistfang: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Aðgangslykill (varanlegur)",
+          "wa_phone_id": "Auðkenni símanúmers",
+          "wa_verify": "Staðfestingarlykill fyrir webhook (þú velur)",
+          "wa_secret": "Leyndarmál forrits",
+          "wa_template": "Heiti sniðmáts (WhatsApp-sniðmát með einni breytu, fyrir skilaboð eftir 24 klst.)",
+          "wa_lang": "Tungumálakóði sniðmáts"
+        }
+      },
+      "basic": {
+        "title": "Gögn ökutækis",
+        "description": "{plate_preview}\n\n{image_preview}\n\nEftir „Í lagi“ sérðu teiknaða númeraplötu áður en nokkuð er vistað.",
+        "sections": {
+          "vehicle": {
+            "name": "Ökutæki",
+            "data": {
+              "name": "Heiti",
+              "energy": "Drif",
+              "phev": "Tengiltvinnbíll (bíllinn bæði fær eldsneyti og er í hleðslu)",
+              "capacity": "Tankur / rafhlaða (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Skynjarar (valfrjálst, fyrir sjálfvirka greiningu)",
+            "data": {
+              "level_entity": "Eldsneytis- / hleðslustaða (%)",
+              "odometer_entity": "Kílómetramælir",
+              "tracker_entity": "GPS-staðsetning (device_tracker)",
+              "power_entity": "Hleðsluafl bílsins (valfrjálst, fyrir AC/DC)",
+              "charge_type_entity": "Hleðslugerð bílsins (valfrjálst, skynjari með AC/DC)",
+              "max_ac_kw": "Hámarks AC-hleðsluafl bílsins (kW, sjálfgefið 11)"
+            }
+          },
+          "look": {
+            "name": "Útlit og tungumál",
+            "data": {
+              "license_plate": "Skráningarnúmer",
+              "plate_country": "Land númeraplötu",
+              "vehicle_type": "Gerð ökutækis (t.d. BMW X1 20d)",
+              "language": "Tungumál svara vélmennis (autt = eins og HA)",
+              "image_entity": "Mynd af ökutæki (eining)",
+              "image_upload": "Hlaða upp mynd af ökutæki (gengur fyrir)",
+              "image_remove": "Fjarlægja innhlaðna mynd"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Tengiltvinnbíll",
+        "description": "Aðeins fyrir tengiltvinnbíla: hleðslustaða rafhlöðu (%) svo hleðsla greinist og stærð rafhlöðu í kWh. Hvort tveggja er valfrjálst; án skynjara skráirðu hleðslu með kvittun, mynd eða handvirkt.",
+        "data": {
+          "level_entity_electric": "Hleðslustaða rafhlöðu (%, valfrjálst)",
+          "capacity_electric": "Rafhlöðurýmd (kWh)"
+        }
+      },
+      "thresholds": {
+        "title": "Greining áfyllingar (fínstilling)",
+        "description": "Sjálfgefin gildi passa yfirleitt.\n\nRóartíminn lýkur áfyllingu. Hleðslu (rafmagn) lýkur hann aðeins þegar hvorki tengiskynjari né staðsetning né kílómetramælir er þekktur. Annars helst hún opin í gegnum hlé (t.d. skýjað við hleðslu með umframorku) og lýkur þegar tengi er tekið úr sambandi, þegar bíllinn ekur af stað eða eftir 48 klukkustundir án hækkunar. Til að ljúka henni strax notaðu hnappinn „Ljúka hleðslu núna“ á stjórnborðinu.",
+        "data": {
+          "min_increase": "Lágmarkshækkun (%)",
+          "settle_seconds": "Róartími án hækkunar (s), lýkur áfyllingu; hleðslu aðeins án tengiskynjara/staðsetningar",
+          "min_distance": "Lágmarksfjarlægð frá áfyllingarstað (m)",
+          "require_distance": "Krefjast fjarlægðar frá áfyllingarstað til að ljúka",
+          "grid_co2": "CO₂ á hverja kWh rafmagns (g), fyrir CO₂-skynjarana"
+        }
+      },
+      "plate_preview": {
+        "title": "Athugaðu númeraplötuna",
+        "description": "{plate_preview}\n\n{image_preview}\n\nÞannig er númeraplatan teiknuð með völdu landi. Passar þetta?",
+        "data": {
+          "ok": "Passar, vista (taktu hakið úr til að fara til baka og breyta)"
+        }
+      },
+      "messaging_result": {
+        "title": "Niðurstaða prófunar",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Vista",
+          "msg_again": "Senda aftur",
+          "msg_back": "Til baka í eyðublaðið"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Ýtitilkynning í símann þinn, snerting opnar stjórnborðið.",
+        "data": {
+          "companion_on": "Rás virk fyrir þetta ökutæki",
+          "notify_service": "Tilkynningaþjónusta (notify.mobile_app_…)",
+          "push_detect": "Ýtitilkynning þegar áfylling greinist og þegar kvittun vantar",
+          "push_timing": "Tímasetning skilaboðanna",
+          "quick_link": "Ýtitengill: snerting opnar myndatöku (myndavél) beint",
+          "test": "Senda prufuskilaboð"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Eigið vélmenni eða eigið spjall fyrir hvert ökutæki.",
+        "data": {
+          "telegram_on": "Rás virk fyrir þetta ökutæki",
+          "telegram_token": "Token vélmennis",
+          "telegram_chat_id": "Spjallauðkenni þitt (ekki vélmennisins: sendu /start til vélmennisins, það segir þér það)",
+          "telegram_detect": "Skilaboð þegar áfylling greinist og þegar kvittun vantar",
+          "telegram_timing": "Tímasetning skilaboðanna",
+          "test": "Senda prufuskilaboð"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "Númer ökumanns. Aðgangsgögnin eru í stillingunum.",
+        "data": {
+          "whatsapp_on": "Rás virk fyrir þetta ökutæki",
+          "wa_phone": "Farsímanúmer ökumanns (með landsnúmeri, t.d. 491701234567)",
+          "whatsapp_detect": "Skilaboð þegar áfylling greinist og þegar kvittun vantar",
+          "whatsapp_timing": "Tímasetning skilaboðanna",
+          "test": "Senda prufuskilaboð"
+        }
+      },
+      "wallbox": {
+        "title": "Heimahleðslustöð (valfrjálst, tilraunakennt)",
+        "description": "Aðeins fyrir ökutæki sem hlaðast heima. Með orkumæli hleðslustöðvarinnar tekur Drive Energy Doc orkuna sem raunverulega var afhent (að meðtöldu hleðslutapi) og lærir tapið af henni. Ef bíllinn hlóðst annars staðar eða tveir bílar hlaðast samtímis á sömu hleðslustöð er magnið ekki tekið og áætlunin stendur.",
+        "data": {
+          "wb_energy_entity": "Orkumælir hleðslustöðvar (kWh, hækkar aðeins við hleðslu) – láttu vera autt ef EV Home Charging stýrir hleðslustöðinni",
+          "wb_power_entity": "Hleðsluafl hleðslustöðvar (valfrjálst, nákvæmari byrjun)",
+          "wb_price_entity": "Verð á kWh hleðslunnar (skynjari, t.d. blandað verð; autt = rafmagnsverð úr stillingum)",
+          "wb_solar_entity": "Sólarhlutfall hleðslunnar í % (skynjari, valfrjálst)",
+          "plug_entity": "Tengi: bíll tengdur (skynjari, valfrjálst; hleðslu lýkur þá aðeins þegar tengi er tekið úr sambandi eða ekið er af stað)"
+        }
+      },
+      "trips": {
+        "title": "Akstursbók",
+        "description": "Skynjarinn „Er í bílnum“: textaskynjari sem Flýtiskipana-sjálfvirkni (Shortcuts) stillir á nafn bílsins (t.d. „Audi“) þegar síminn tengist Bluetooth bílsins og tæmir við aftengingu, auðkennir bílinn nákvæmlega. Rofi eins og Akstursfókus segir aðeins að viðkomandi sé í einhverjum bíl. Með þjónustuáminningu (Stilla → Þjónusta) bætist „Skoðun á næsta leiti“ sjálfkrafa við akstursbókina. Akstursbók: ferðir koma frá kílómetramæli og staðsetningu bílsins, án þessara skynjara frá síma ökumanns (aðeins ferðir yfir um 15 km/klst.). Sjálfgefið eru engar tilkynningar; hver ók og hvort ferðin var einkaferð eða vinnuferð stillirðu á stjórnborðinu. Ef þú vilt spyr tilkynning með hnöppum eftir hverja ferð (Companion app og/eða Telegram). Ef aðeins einn ökumaður er til staðar er spurningunni um ökumann sleppt. Heimilisfang upphafs og áfangastaðar er flett upp í gegnum OpenStreetMap (Nominatim); staðsetningin námunduð í um 10 m er send.",
+        "data": {
+          "trips_on": "Skrá stakar ferðir (akstursbók)",
+          "trip_drivers": "Ökumenn, t.d. Alex=device_tracker.alex_phone, Sam (sími valfrjáls)",
+          "trip_gap_min": "Mínútur í kyrrstöðu þar til ferð telst lokið",
+          "trip_ask_driver": "Spyrja hver ók eftir hverja ferð (tilkynning)",
+          "trip_ask_purpose": "Spyrja um einka- eða vinnuferð eftir hverja ferð (tilkynning)",
+          "trip_default_purpose": "Tilgangur þegar ekki er spurt",
+          "trip_notify_companion": "Senda spurningarnar í Companion app",
+          "trip_notify_telegram": "Senda spurningarnar í Telegram",
+          "trip_test": "Senda prufuferð (spurningar eins og í rekstri; prufuferðinni er eytt eftir 30 mínútur)",
+          "trip_alert_entities": "Skynjarar bílsins til að tilkynna (viðvörun, loftþrýstingur í dekkjum, olíustaða, skoðun, gluggar/hurðir …): bætir athugasemd við akstursbókina; lagt til út frá tæki bílsins",
+          "trip_car_signals": "Skynjarinn „Er í bílnum“ fyrir hvern ökumann, t.d. Alex=input_text.alex_in_car, Sam=binary_sensor.sam_driving_focus"
+        }
+      },
+      "service": {
+        "title": "Þjónustuáminning",
+        "description": "Skynjarinn „Næsta þjónusta eftir“ telur niður vegalengdina að næstu þjónustu og verður neikvæður þegar hún er komin fram yfir. Bilið 0 slekkur á áminningunni. Eftir þjónustu skaltu haka við „Þjónustu lokið núna“: núverandi staða kílómetramælis gildir þá sem þjónustustaða.",
+        "data": {
+          "service_interval": "Vegalengd að næstu þjónustu",
+          "service_odometer": "Kílómetramælir við síðustu þjónustu (autt: núverandi staða)",
+          "service_now": "Þjónustu lokið núna (núverandi kílómetramælir)"
+        }
+      },
+      "import": {
+        "title": "Flytja inn skynjara bílsins",
+        "description": "Veldu tæki bílsins úr samþættingu þess (t.d. Audi Connect, BMW, Tesla). Kílómetramælir, staðsetning, eldsneytis- eða hleðslustaða, hleðsluafl og viðvörunarskynjarar akstursbókar (loftþrýstingur í dekkjum, viðvaranir, olíustaða, skoðun, gluggar …) greinast sjálfkrafa. Þú sérð hvað verður notað áður en það er vistað.",
+        "data": {
+          "device_id": "Tæki bílsins",
+          "overwrite": "Skipta út fyrirliggjandi færslum (annars eru aðeins tóm svæði fyllt út)"
+        }
+      },
+      "import_result": {
+        "title": "Niðurstaða innflutnings",
+        "description": "Þetta verður notað (ýttu á Senda til að vista):\n\n{result}"
+      }
+    }
+  },
+  "exceptions": {
+    "vehicle_not_found": {
+      "message": "Ökutæki fannst ekki"
+    },
+    "no_odometer_service": {
+      "message": "Kílómetrastaða er óþekkt: tilgreindu reitinn „kílómetrastaða“."
+    },
+    "bad_trip_range": {
+      "message": "Lokin verða að vera á eftir upphafinu og vegalengdin verður að vera meiri en 0."
+    },
+    "channel_failed": {
+      "message": "{channel}: {detail}"
+    }
+  },
+  "selector": {
+    "channels": {
+      "options": {
+        "companion": "Companion app (ýtitilkynning, mynd í Drive Energy Doc stjórnborðinu)",
+        "telegram": "Telegram",
+        "whatsapp": "WhatsApp"
+      }
+    },
+    "push_timing": {
+      "options": {
+        "auto": "Sjálfvirkt (eldsneyti: í byrjun, rafmagn: í lokin)",
+        "start": "Í byrjun áfyllingar / hleðslu",
+        "end": "Í lok áfyllingar / hleðslu",
+        "none": "Engin tilkynning"
+      }
+    },
+    "provider": {
+      "options": {
+        "auto": "Sjálfvirkt eftir landi",
+        "none": "Ekkert (aðeins kvittun)",
+        "tankerkoenig": "Tankerkoenig (DE, lykill)",
+        "econtrol_at": "E-Control (AT, enginn lykill)",
+        "prix_fr": "prix-carburants (FR, enginn lykill)",
+        "minetur_es": "MINETUR (ES, enginn lykill)",
+        "mimit_it": "MIMIT Osservaprezzi (IT, enginn lykill)"
+      }
+    },
+    "energy": {
+      "options": {
+        "diesel": "Dísil",
+        "e5": "Bensín E5",
+        "e10": "Bensín E10",
+        "lpg": "LPG (bílagas)",
+        "electric": "Rafmagn"
+      }
+    },
+    "test_channel": {
+      "options": {
+        "whatsapp": "WhatsApp",
+        "telegram": "Telegram",
+        "companion": "Companion app",
+        "all": "Allar stilltar rásir"
+      }
+    },
+    "trip_purpose": {
+      "options": {
+        "none": "Ekkert (stillt á stjórnborðinu)",
+        "private": "Einka",
+        "business": "Vinna"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Staða",
+        "state": {
+          "idle": "Aðgerðalaus",
+          "candidate": "Hækkun greind",
+          "refuelling": "Áfylling"
+        }
+      },
+      "last_refuel": {
+        "name": "Síðasta áfylling"
+      },
+      "last_price": {
+        "name": "Síðasta verð"
+      },
+      "consumption": {
+        "name": "Eyðsla (meðaltal síðustu 5)"
+      },
+      "consumption_electric": {
+        "name": "Rafmagnseyðsla (meðaltal síðustu 5)"
+      },
+      "cost_12m": {
+        "name": "Kostnaður 12 mánuðir"
+      },
+      "odometer": {
+        "name": "Kílómetramælir"
+      },
+      "cost_100km_12m": {
+        "name": "Kostnaður á 100 vegalengdareiningar (12 mánuðir)"
+      },
+      "solar_12m": {
+        "name": "Sólarhlutfall (12 mánuðir)"
+      },
+      "loss_12m": {
+        "name": "Hleðslutap (12 mánuðir)"
+      },
+      "co2_12m": {
+        "name": "CO₂ (12 mánuðir)"
+      },
+      "co2_km_12m": {
+        "name": "CO₂ á vegalengd (12 mánuðir)"
+      },
+      "next_service": {
+        "name": "Næsta þjónusta eftir"
+      },
+      "live_kwh": {
+        "name": "Hleðsluorka"
+      },
+      "live_power": {
+        "name": "Hleðsluafl"
+      }
+    },
+    "button": {
+      "simulate_refuel": {
+        "name": "Líkja eftir áfyllingu"
+      },
+      "simulate_charge": {
+        "name": "Líkja eftir hleðslu"
+      },
+      "simulate_trip": {
+        "name": "Líkja eftir ferð"
+      }
+    },
+    "binary_sensor": {
+      "charging": {
+        "name": "Hleðsla"
+      }
+    }
+  }
+}

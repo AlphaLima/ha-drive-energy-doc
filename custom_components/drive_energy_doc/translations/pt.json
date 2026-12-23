@@ -1,0 +1,521 @@
+{
+  "config": {
+    "error": {
+      "wa_invalid": "O acesso ao WhatsApp foi recusado pela Meta: {detail}",
+      "tg_invalid": "Token do Telegram inválido: {detail}"
+    },
+    "abort": {
+      "seed_done": "Os veículos estão a ser configurados.",
+      "already_configured": "Já configurado."
+    },
+    "step": {
+      "welcome": {
+        "title": "Bem-vindo ao Drive Energy Doc",
+        "description": "O assistente guia-o na configuração em poucos passos e, no final, verifica o que funciona. Como devem os dados chegar ao seu diário?",
+        "menu_options": {
+          "mode_sensors": "A partir dos sensores do meu carro (automático, recomendado)",
+          "mode_photo": "Apenas por foto e recibo (sem sensores)"
+        }
+      },
+      "settings": {
+        "title": "Drive Energy Doc: definições",
+        "description": "Passo 1: Aplica-se a todos os veículos. O canal Companion app não precisa de conta, o Telegram precisa de um bot e o WhatsApp de uma conta Meta Business. Depois continuamos logo com o seu primeiro veículo.\n\n{ai_hint}",
+        "data": {
+          "channels": "Como deve o Drive Energy Doc comunicar consigo?",
+          "price_provider": "Fonte dos preços dos combustíveis",
+          "electric_price": "Preço da eletricidade €/kWh (só VE, número ou entidade)",
+          "ai_task_entity": "IA para ler recibos (vazio = Gemini automaticamente)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Para preços na Alemanha. Chave gratuita em creativecommons.tankerkoenig.de, ou deixe vazio (o recibo é suficiente).",
+        "data": {
+          "tankerkoenig_key": "Chave API do Tankerkoenig (gratuita, pessoal)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Credenciais do portal de programadores da Meta, ver README. Endereço do webhook: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Token de acesso (permanente)",
+          "wa_phone_id": "ID do número de telefone",
+          "wa_verify": "Token de verificação do webhook (à sua escolha)",
+          "wa_secret": "Segredo da aplicação",
+          "wa_template": "Nome do modelo (modelo do WhatsApp com uma variável, para mensagens após 24 h)",
+          "wa_lang": "Código de idioma do modelo"
+        }
+      },
+      "device": {
+        "title": "Adicionar um veículo a partir de uma integração",
+        "description": "Passo 2: Escolha o dispositivo do seu carro (da integração do fabricante) e o Drive Energy Doc sugere o tipo de motorização, o nível, o conta-quilómetros e os sensores de localização. Verifica tudo no passo seguinte. Se não for encontrado nada, introduza os sensores manualmente aí.",
+        "data": {
+          "device_id": "Dispositivo do carro (opcional)"
+        }
+      },
+      "vehicle": {
+        "title": "Adicionar veículo",
+        "description": "{plate_preview}\n\n{image_preview}\n\nApós “OK” vê a matrícula desenhada antes de qualquer coisa ser guardada.",
+        "sections": {
+          "vehicle": {
+            "name": "Veículo",
+            "data": {
+              "name": "Nome",
+              "energy": "Motorização",
+              "phev": "Híbrido plug-in (o carro abastece e carrega)",
+              "capacity": "Depósito / bateria (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Sensores (opcional, para deteção automática)",
+            "data": {
+              "level_entity": "Nível de combustível / carga (%)",
+              "odometer_entity": "Conta-quilómetros",
+              "tracker_entity": "Posição GPS (device_tracker)",
+              "power_entity": "Potência de carga do carro (opcional, para CA/CC)",
+              "charge_type_entity": "Tipo de carga do carro (opcional, sensor com CA/CC)",
+              "max_ac_kw": "Potência máxima de carga CA do carro (kW, predefinição 11)"
+            }
+          },
+          "look": {
+            "name": "Aspeto e idioma",
+            "data": {
+              "license_plate": "Matrícula",
+              "plate_country": "País da matrícula",
+              "vehicle_type": "Tipo de veículo (p. ex. BMW X1 20d)",
+              "language": "Idioma das respostas do bot (vazio = como o HA)",
+              "image_entity": "Imagem do veículo (entidade)",
+              "image_upload": "Carregar imagem do veículo (tem prioridade)",
+              "image_remove": "Remover imagem carregada"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Híbrido plug-in",
+        "description": "Apenas para híbridos plug-in: nível da bateria (%) para que o carregamento seja detetado, e tamanho da bateria em kWh. Ambos são opcionais; sem sensor, regista os carregamentos por recibo, foto ou manualmente.",
+        "data": {
+          "level_entity_electric": "Nível de carga da bateria (%, opcional)",
+          "capacity_electric": "Capacidade da bateria (kWh)"
+        }
+      },
+      "plate_preview": {
+        "title": "Verificar a matrícula",
+        "description": "{plate_preview}\n\n{image_preview}\n\nÉ assim que a matrícula é desenhada com o país escolhido. Está correta?",
+        "data": {
+          "ok": "Está correta, guardar (desmarque para voltar e alterar)"
+        }
+      },
+      "messaging_result": {
+        "title": "Resultado do teste",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Guardar",
+          "msg_again": "Enviar novamente",
+          "msg_back": "Voltar ao formulário"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Mensagem push para o seu telemóvel; um toque abre o painel.",
+        "data": {
+          "companion_on": "Canal ativo para este veículo",
+          "notify_service": "Serviço de notificação (notify.mobile_app_…)",
+          "push_detect": "Push quando um abastecimento é detetado e quando falta um recibo",
+          "push_timing": "Momento da mensagem",
+          "quick_link": "Ligação push: um toque abre diretamente a captura de foto (câmara)",
+          "test": "Enviar mensagem de teste"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Bot próprio ou chat próprio por veículo.",
+        "data": {
+          "telegram_on": "Canal ativo para este veículo",
+          "telegram_token": "Token do bot",
+          "telegram_chat_id": "O seu ID de chat (não o do bot: envie /start ao bot, ele indica-o)",
+          "telegram_detect": "Mensagem quando um abastecimento é detetado e quando falta um recibo",
+          "telegram_timing": "Momento da mensagem",
+          "test": "Enviar mensagem de teste"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "O número do condutor. Os dados de acesso estão nas definições.",
+        "data": {
+          "whatsapp_on": "Canal ativo para este veículo",
+          "wa_phone": "Número de telemóvel do condutor (com indicativo do país, p. ex. 491701234567)",
+          "whatsapp_detect": "Mensagem quando um abastecimento é detetado e quando falta um recibo",
+          "whatsapp_timing": "Momento da mensagem",
+          "test": "Enviar mensagem de teste"
+        }
+      },
+      "wallbox": {
+        "title": "Wallbox doméstica (opcional)",
+        "description": "Apenas para veículos que carregam em casa. Um sensor de ficha faz com que um carregamento termine ao desligar o cabo, se não estiver já numa pausa (p. ex. nuvens durante o carregamento com excedente).\n\n{home_charging}\n\nO contador e a potência de uma wallbox sem EV Home Charging são introduzidos mais tarde em Configurar → Wallbox doméstica.",
+        "data": {
+          "plug_entity": "Ficha: carro ligado (sensor, opcional)"
+        }
+      },
+      "summary": {
+        "title": "Relatório de verificação",
+        "description": "{report}\n\n✅ ok · ⚠️ verificar · ℹ️ nota. Tudo pode ser alterado mais tarde em Configurar.",
+        "data": {
+          "ok": "Criar o veículo agora (desmarque para voltar ao formulário)"
+        }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "wa_invalid": "O acesso ao WhatsApp foi recusado pela Meta: {detail}",
+      "tg_invalid": "Token do Telegram inválido: {detail}",
+      "no_odometer": "Quilometragem desconhecida: introduza a leitura da última revisão."
+    },
+    "abort": {
+      "no_channel": "Ainda não foi configurado nenhum canal para este veículo (menu “Mensagens”).",
+      "not_loaded": "O veículo não está carregado neste momento.",
+      "not_ready": "O veículo ainda não está carregado. Aguarde um momento."
+    },
+    "step": {
+      "init": {
+        "menu_options": {
+          "general": "Canais, fonte de preços, IA",
+          "price_key": "Chave do Tankerkoenig",
+          "whatsapp": "Acesso ao WhatsApp",
+          "basic": "Dados do veículo",
+          "messaging_companion": "Companion app (push)",
+          "messaging_telegram": "Telegram",
+          "messaging_whatsapp": "WhatsApp",
+          "thresholds": "Deteção de abastecimento (ajuste fino)",
+          "wallbox": "Wallbox doméstica (opcional, experimental)",
+          "trips": "Diário de bordo (viagens individuais)",
+          "service": "Manutenção (lembrete)",
+          "import": "Importar sensores do carro"
+        }
+      },
+      "general": {
+        "title": "Geral",
+        "description": "",
+        "data": {
+          "channels": "Como deve o Drive Energy Doc comunicar consigo?",
+          "price_provider": "Fonte dos preços dos combustíveis",
+          "electric_price": "Preço da eletricidade €/kWh (só VE, número ou entidade)",
+          "ai_task_entity": "IA para ler recibos (vazio = Gemini automaticamente)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Para preços na Alemanha. Chave gratuita em creativecommons.tankerkoenig.de, ou deixe vazio (o recibo é suficiente).",
+        "data": {
+          "tankerkoenig_key": "Chave API do Tankerkoenig (gratuita, pessoal)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Credenciais do portal de programadores da Meta, ver README. Endereço do webhook: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Token de acesso (permanente)",
+          "wa_phone_id": "ID do número de telefone",
+          "wa_verify": "Token de verificação do webhook (à sua escolha)",
+          "wa_secret": "Segredo da aplicação",
+          "wa_template": "Nome do modelo (modelo do WhatsApp com uma variável, para mensagens após 24 h)",
+          "wa_lang": "Código de idioma do modelo"
+        }
+      },
+      "basic": {
+        "title": "Dados do veículo",
+        "description": "{plate_preview}\n\n{image_preview}\n\nApós “OK” vê a matrícula desenhada antes de qualquer coisa ser guardada.",
+        "sections": {
+          "vehicle": {
+            "name": "Veículo",
+            "data": {
+              "name": "Nome",
+              "energy": "Motorização",
+              "phev": "Híbrido plug-in (o carro abastece e carrega)",
+              "capacity": "Depósito / bateria (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Sensores (opcional, para deteção automática)",
+            "data": {
+              "level_entity": "Nível de combustível / carga (%)",
+              "odometer_entity": "Conta-quilómetros",
+              "tracker_entity": "Posição GPS (device_tracker)",
+              "power_entity": "Potência de carga do carro (opcional, para CA/CC)",
+              "charge_type_entity": "Tipo de carga do carro (opcional, sensor com CA/CC)",
+              "max_ac_kw": "Potência máxima de carga CA do carro (kW, predefinição 11)"
+            }
+          },
+          "look": {
+            "name": "Aspeto e idioma",
+            "data": {
+              "license_plate": "Matrícula",
+              "plate_country": "País da matrícula",
+              "vehicle_type": "Tipo de veículo (p. ex. BMW X1 20d)",
+              "language": "Idioma das respostas do bot (vazio = como o HA)",
+              "image_entity": "Imagem do veículo (entidade)",
+              "image_upload": "Carregar imagem do veículo (tem prioridade)",
+              "image_remove": "Remover imagem carregada"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Híbrido plug-in",
+        "description": "Apenas para híbridos plug-in: nível da bateria (%) para que o carregamento seja detetado, e tamanho da bateria em kWh. Ambos são opcionais; sem sensor, regista os carregamentos por recibo, foto ou manualmente.",
+        "data": {
+          "level_entity_electric": "Nível de carga da bateria (%, opcional)",
+          "capacity_electric": "Capacidade da bateria (kWh)"
+        }
+      },
+      "thresholds": {
+        "title": "Deteção de abastecimento (ajuste fino)",
+        "description": "As predefinições costumam servir.\n\nO tempo de repouso termina um abastecimento. Um carregamento (elétrico) só termina com ele quando não são conhecidos nem um sensor de ficha, nem a posição, nem o conta-quilómetros. Caso contrário, permanece aberto durante as pausas (p. ex. nuvens durante o carregamento com excedente) e termina ao desligar o cabo, quando o carro se afasta ou após 48 horas sem aumento. Para o terminar de imediato, use o botão \"Terminar carregamento agora\" no painel.",
+        "data": {
+          "min_increase": "Aumento mínimo (%)",
+          "settle_seconds": "Tempo de repouso sem aumento (s), termina o abastecimento; carregamento apenas sem sensor de ficha/posição",
+          "min_distance": "Distância mínima ao posto de abastecimento (m)",
+          "require_distance": "Exigir distância ao posto de abastecimento para terminar",
+          "grid_co2": "CO₂ por kWh de eletricidade (g), para os sensores de CO₂"
+        }
+      },
+      "plate_preview": {
+        "title": "Verificar a matrícula",
+        "description": "{plate_preview}\n\n{image_preview}\n\nÉ assim que a matrícula é desenhada com o país escolhido. Está correta?",
+        "data": {
+          "ok": "Está correta, guardar (desmarque para voltar e alterar)"
+        }
+      },
+      "messaging_result": {
+        "title": "Resultado do teste",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Guardar",
+          "msg_again": "Enviar novamente",
+          "msg_back": "Voltar ao formulário"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Mensagem push para o seu telemóvel; um toque abre o painel.",
+        "data": {
+          "companion_on": "Canal ativo para este veículo",
+          "notify_service": "Serviço de notificação (notify.mobile_app_…)",
+          "push_detect": "Push quando um abastecimento é detetado e quando falta um recibo",
+          "push_timing": "Momento da mensagem",
+          "quick_link": "Ligação push: um toque abre diretamente a captura de foto (câmara)",
+          "test": "Enviar mensagem de teste"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Bot próprio ou chat próprio por veículo.",
+        "data": {
+          "telegram_on": "Canal ativo para este veículo",
+          "telegram_token": "Token do bot",
+          "telegram_chat_id": "O seu ID de chat (não o do bot: envie /start ao bot, ele indica-o)",
+          "telegram_detect": "Mensagem quando um abastecimento é detetado e quando falta um recibo",
+          "telegram_timing": "Momento da mensagem",
+          "test": "Enviar mensagem de teste"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "O número do condutor. Os dados de acesso estão nas definições.",
+        "data": {
+          "whatsapp_on": "Canal ativo para este veículo",
+          "wa_phone": "Número de telemóvel do condutor (com indicativo do país, p. ex. 491701234567)",
+          "whatsapp_detect": "Mensagem quando um abastecimento é detetado e quando falta um recibo",
+          "whatsapp_timing": "Momento da mensagem",
+          "test": "Enviar mensagem de teste"
+        }
+      },
+      "wallbox": {
+        "title": "Wallbox doméstica (opcional, experimental)",
+        "description": "Apenas para veículos que carregam em casa. Com o contador de energia da wallbox, o Drive Energy Doc usa a energia realmente fornecida (incluindo perdas de carga) e aprende as perdas a partir dela. Se o carro carregou noutro local ou se dois carros carregam na mesma wallbox ao mesmo tempo, o valor não é usado e mantém-se a estimativa.",
+        "data": {
+          "wb_energy_entity": "Contador de energia da wallbox (kWh, só aumenta durante o carregamento) – deixe vazio se o EV Home Charging controla a wallbox",
+          "wb_power_entity": "Potência de carga da wallbox (opcional, início mais exato)",
+          "wb_price_entity": "Preço por kWh do carregamento (sensor, p. ex. preço misto; vazio = preço da eletricidade das definições)",
+          "wb_solar_entity": "Quota solar do carregamento em % (sensor, opcional)",
+          "plug_entity": "Ficha: carro ligado (sensor, opcional; o carregamento só termina ao desligar o cabo ou ao partir)"
+        }
+      },
+      "trips": {
+        "title": "Diário de bordo",
+        "description": "Sensor “Está no carro”: um sensor de texto que uma automação de Atalhos define com o nome do carro (p. ex. “Audi”) quando o telemóvel se liga ao Bluetooth do carro e limpa ao desligar, identifica o carro com exatidão. Um interruptor como o foco Condução só indica que a pessoa está em algum carro. Com um lembrete de manutenção (Configurar → Manutenção), “Revisão em atraso” é adicionado automaticamente ao diário de bordo. Diário de bordo: as viagens vêm do conta-quilómetros e da posição do carro, sem esses sensores vêm do telemóvel do condutor (apenas viagens acima de cerca de 15 km/h). Por predefinição não há notificações; define quem conduziu e se foi privada ou profissional no painel. Se quiser, uma notificação com botões pergunta após cada viagem (Companion app e/ou Telegram). Com apenas um condutor, a pergunta sobre o condutor é ignorada. O endereço de partida e de destino é consultado através do OpenStreetMap (Nominatim); é enviada a posição arredondada a cerca de 10 m.",
+        "data": {
+          "trips_on": "Registar viagens individuais (diário de bordo)",
+          "trip_drivers": "Condutores, p. ex. Alex=device_tracker.alex_phone, Sam (telemóvel opcional)",
+          "trip_gap_min": "Minutos parado até uma viagem ser considerada terminada",
+          "trip_ask_driver": "Perguntar quem conduziu após cada viagem (notificação)",
+          "trip_ask_purpose": "Perguntar se foi privada ou profissional após cada viagem (notificação)",
+          "trip_default_purpose": "Finalidade quando não se pergunta",
+          "trip_notify_companion": "Enviar as perguntas para a Companion app",
+          "trip_notify_telegram": "Enviar as perguntas para o Telegram",
+          "trip_test": "Enviar uma viagem de teste (perguntas como em funcionamento; a viagem de teste é eliminada após 30 minutos)",
+          "trip_alert_entities": "Sensores do carro a comunicar (aviso, pressão dos pneus, nível do óleo, revisão, janelas/portas …): adiciona uma nota ao diário de bordo; sugeridos a partir do dispositivo do carro",
+          "trip_car_signals": "Sensor “Está no carro” por condutor, p. ex. Alex=input_text.alex_in_car, Sam=binary_sensor.sam_driving_focus"
+        }
+      },
+      "service": {
+        "title": "Lembrete de manutenção",
+        "description": "O sensor “Próxima manutenção em” faz a contagem decrescente da distância até à próxima manutenção e fica negativo quando está em atraso. Um intervalo de 0 desativa o lembrete. Após uma manutenção, marque “Manutenção feita agora”: o conta-quilómetros atual passa então a ser a leitura da manutenção.",
+        "data": {
+          "service_interval": "Distância até à próxima manutenção",
+          "service_odometer": "Conta-quilómetros na última manutenção (vazio: leitura atual)",
+          "service_now": "Manutenção feita agora (conta-quilómetros atual)"
+        }
+      },
+      "import": {
+        "title": "Importar os sensores do carro",
+        "description": "Escolha o dispositivo do carro a partir da sua integração (p. ex. Audi Connect, BMW, Tesla). O conta-quilómetros, a posição, o nível de combustível ou de carga, a potência de carga e os sensores de alerta do diário de bordo (pressão dos pneus, avisos, nível do óleo, revisão, janelas …) são detetados automaticamente. Vê o que será aplicado antes de guardar.",
+        "data": {
+          "device_id": "Dispositivo do carro",
+          "overwrite": "Substituir entradas existentes (caso contrário, só os campos vazios são preenchidos)"
+        }
+      },
+      "import_result": {
+        "title": "Resultado da importação",
+        "description": "Isto será aplicado (prima Enviar para guardar):\n\n{result}"
+      }
+    }
+  },
+  "exceptions": {
+    "vehicle_not_found": {
+      "message": "Veículo não encontrado"
+    },
+    "no_odometer_service": {
+      "message": "Quilometragem desconhecida: indique o campo “quilometragem”."
+    },
+    "bad_trip_range": {
+      "message": "O fim tem de ser posterior ao início e a distância tem de ser superior a 0."
+    },
+    "channel_failed": {
+      "message": "{channel}: {detail}"
+    }
+  },
+  "selector": {
+    "channels": {
+      "options": {
+        "companion": "Companion app (push, foto no painel do Drive Energy Doc)",
+        "telegram": "Telegram",
+        "whatsapp": "WhatsApp"
+      }
+    },
+    "push_timing": {
+      "options": {
+        "auto": "Automático (combustível: no início, elétrico: no fim)",
+        "start": "No início do abastecimento / carregamento",
+        "end": "No fim do abastecimento / carregamento",
+        "none": "Sem notificação"
+      }
+    },
+    "provider": {
+      "options": {
+        "auto": "Automático por país",
+        "none": "Nenhuma (apenas recibo)",
+        "tankerkoenig": "Tankerkoenig (DE, chave)",
+        "econtrol_at": "E-Control (AT, sem chave)",
+        "prix_fr": "prix-carburants (FR, sem chave)",
+        "minetur_es": "MINETUR (ES, sem chave)",
+        "mimit_it": "MIMIT Osservaprezzi (IT, sem chave)"
+      }
+    },
+    "energy": {
+      "options": {
+        "diesel": "Gasóleo",
+        "e5": "Gasolina E5",
+        "e10": "Gasolina E10",
+        "lpg": "GPL (autogás)",
+        "electric": "Elétrico"
+      }
+    },
+    "test_channel": {
+      "options": {
+        "whatsapp": "WhatsApp",
+        "telegram": "Telegram",
+        "companion": "Companion app",
+        "all": "Todos os canais configurados"
+      }
+    },
+    "trip_purpose": {
+      "options": {
+        "none": "Nenhuma (definir no painel)",
+        "private": "Privada",
+        "business": "Profissional"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Estado",
+        "state": {
+          "idle": "Inativo",
+          "candidate": "Aumento detetado",
+          "refuelling": "A abastecer"
+        }
+      },
+      "last_refuel": {
+        "name": "Último abastecimento"
+      },
+      "last_price": {
+        "name": "Último preço"
+      },
+      "consumption": {
+        "name": "Consumo (média dos últimos 5)"
+      },
+      "consumption_electric": {
+        "name": "Consumo de eletricidade (média dos últimos 5)"
+      },
+      "cost_12m": {
+        "name": "Custo 12 meses"
+      },
+      "odometer": {
+        "name": "Conta-quilómetros"
+      },
+      "cost_100km_12m": {
+        "name": "Custo por 100 unidades de distância (12 meses)"
+      },
+      "solar_12m": {
+        "name": "Quota solar (12 meses)"
+      },
+      "loss_12m": {
+        "name": "Perdas de carregamento (12 meses)"
+      },
+      "co2_12m": {
+        "name": "CO₂ (12 meses)"
+      },
+      "co2_km_12m": {
+        "name": "CO₂ por distância (12 meses)"
+      },
+      "next_service": {
+        "name": "Próxima manutenção em"
+      },
+      "live_kwh": {
+        "name": "Energia de carregamento"
+      },
+      "live_power": {
+        "name": "Potência de carregamento"
+      }
+    },
+    "button": {
+      "simulate_refuel": {
+        "name": "Simular abastecimento"
+      },
+      "simulate_charge": {
+        "name": "Simular carregamento"
+      },
+      "simulate_trip": {
+        "name": "Simular viagem"
+      }
+    },
+    "binary_sensor": {
+      "charging": {
+        "name": "A carregar"
+      }
+    }
+  }
+}

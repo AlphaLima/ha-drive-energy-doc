@@ -1,0 +1,521 @@
+{
+  "config": {
+    "error": {
+      "wa_invalid": "Meta e refuzoi qasjen në WhatsApp: {detail}",
+      "tg_invalid": "Tokeni i Telegram është i pavlefshëm: {detail}"
+    },
+    "abort": {
+      "seed_done": "Mjetet po konfigurohen.",
+      "already_configured": "Tashmë i konfiguruar."
+    },
+    "step": {
+      "welcome": {
+        "title": "Mirë se vini në Drive Energy Doc",
+        "description": "Asistenti ju udhëheq nëpër konfigurim në disa hapa dhe në fund kontrollon çfarë funksionon. Si duhet të arrijnë të dhënat në ditarin tuaj?",
+        "menu_options": {
+          "mode_sensors": "Nga sensorët e makinës sime (automatik, e rekomanduar)",
+          "mode_photo": "Vetëm me foto dhe faturë (pa sensorë)"
+        }
+      },
+      "settings": {
+        "title": "Drive Energy Doc: cilësimet",
+        "description": "Hapi 1: Vlen për të gjitha automjetet. Kanali Companion app nuk kërkon llogari, Telegram kërkon një bot dhe WhatsApp një llogari biznesi Meta. Pastaj vazhdojmë menjëherë me automjetin tuaj të parë.\n\n{ai_hint}",
+        "data": {
+          "channels": "Si duhet të komunikojë Drive Energy Doc me ju?",
+          "price_provider": "Burimi i çmimeve të karburantit",
+          "electric_price": "Çmimi i energjisë elektrike €/kWh (vetëm EV, numër ose entitet)",
+          "ai_task_entity": "AI për leximin e faturave (bosh = automatikisht Gemini)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Për çmimet në Gjermani. Çelës falas te creativecommons.tankerkoenig.de, ose lëreni bosh (fatura mjafton).",
+        "data": {
+          "tankerkoenig_key": "Çelësi API i Tankerkoenig (falas, personal)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Kredencialet nga portali i zhvilluesve të Meta, shihni README. Adresa e webhook: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Token-i i aksesit (i përhershëm)",
+          "wa_phone_id": "ID e numrit të telefonit",
+          "wa_verify": "Token-i i verifikimit të webhook (sipas zgjedhjes suaj)",
+          "wa_secret": "Sekreti i aplikacionit",
+          "wa_template": "Emri i shabllonit (shabllon WhatsApp me një ndryshore, për mesazhe pas 24 orësh)",
+          "wa_lang": "Kodi i gjuhës së shabllonit"
+        }
+      },
+      "device": {
+        "title": "Merr një automjet nga një integrim",
+        "description": "Hapi 2: Zgjidhni pajisjen e makinës suaj (nga integrimi i prodhuesit) dhe Drive Energy Doc propozon llojin e lëvizjes, nivelin, kilometrazhin dhe sensorët e vendndodhjes. Të gjitha i kontrolloni në hapin tjetër. Nëse nuk gjendet asgjë, sensorët i shtoni aty me dorë.",
+        "data": {
+          "device_id": "Pajisja e makinës (opsionale)"
+        }
+      },
+      "vehicle": {
+        "title": "Shto automjet",
+        "description": "{plate_preview}\n\n{image_preview}\n\nPas “OK” e shihni targën e vizatuar përpara se të ruhet çdo gjë.",
+        "sections": {
+          "vehicle": {
+            "name": "Automjeti",
+            "data": {
+              "name": "Emri",
+              "energy": "Lëvizja",
+              "phev": "Hibrid plug-in (makina karburohet dhe karikohet)",
+              "capacity": "Depozita / bateria (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Sensorët (opsionale, për zbulim automatik)",
+            "data": {
+              "level_entity": "Niveli i karburantit / karikimit (%)",
+              "odometer_entity": "Kilometrazhi",
+              "tracker_entity": "Pozicioni GPS (device_tracker)",
+              "power_entity": "Fuqia e karikimit të makinës (opsionale, për AC/DC)",
+              "charge_type_entity": "Lloji i karikimit të makinës (opsionale, sensor me AC/DC)",
+              "max_ac_kw": "Fuqia maksimale e karikimit AC e makinës (kW, parazgjedhja 11)"
+            }
+          },
+          "look": {
+            "name": "Pamja dhe gjuha",
+            "data": {
+              "license_plate": "Targa",
+              "plate_country": "Shteti i targës",
+              "vehicle_type": "Lloji i automjetit (p.sh. BMW X1 20d)",
+              "language": "Gjuha e përgjigjeve të botit (bosh = si HA)",
+              "image_entity": "Fotoja e automjetit (entitet)",
+              "image_upload": "Ngarko foton e automjetit (ka përparësi)",
+              "image_remove": "Hiq foton e ngarkuar"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Hibrid plug-in",
+        "description": "Vetëm për hibridet plug-in: niveli i baterisë (%) që karikimi të zbulohet, dhe madhësia e baterisë në kWh. Të dyja janë opsionale; pa sensor i regjistroni karikimet me faturë, foto ose me dorë.",
+        "data": {
+          "level_entity_electric": "Niveli i karikimit të baterisë (%, opsionale)",
+          "capacity_electric": "Kapaciteti i baterisë (kWh)"
+        }
+      },
+      "plate_preview": {
+        "title": "Kontrolloni targën",
+        "description": "{plate_preview}\n\n{image_preview}\n\nKështu vizatohet targa me shtetin e zgjedhur. A përshtatet?",
+        "data": {
+          "ok": "Përshtatet, ruaj (hiqni shenjën për t’u kthyer dhe për ta ndryshuar)"
+        }
+      },
+      "messaging_result": {
+        "title": "Rezultati i testit",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Ruaj",
+          "msg_again": "Dërgo përsëri",
+          "msg_back": "Mbrapa te formulari"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Mesazh push në telefonin tuaj, një prekje hap panelin.",
+        "data": {
+          "companion_on": "Kanali aktiv për këtë automjet",
+          "notify_service": "Shërbimi i njoftimeve (notify.mobile_app_…)",
+          "push_detect": "Push kur zbulohet furnizimi me karburant dhe kur mungon fatura",
+          "push_timing": "Koha e mesazhit",
+          "quick_link": "Lidhja push: një prekje hap drejtpërdrejt kapjen e fotos (kamera)",
+          "test": "Dërgo mesazh testi"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Bot i vet ose chat i vet për çdo automjet.",
+        "data": {
+          "telegram_on": "Kanali aktiv për këtë automjet",
+          "telegram_token": "Token-i i botit",
+          "telegram_chat_id": "ID e chat-it tuaj (jo e botit: dërgojini botit /start, ai ju e tregon)",
+          "telegram_detect": "Mesazh kur zbulohet furnizimi me karburant dhe kur mungon fatura",
+          "telegram_timing": "Koha e mesazhit",
+          "test": "Dërgo mesazh testi"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "Numri i shoferit. Të dhënat e aksesit janë te cilësimet.",
+        "data": {
+          "whatsapp_on": "Kanali aktiv për këtë automjet",
+          "wa_phone": "Numri celular i shoferit (me kodin e shtetit, p.sh. 491701234567)",
+          "whatsapp_detect": "Mesazh kur zbulohet furnizimi me karburant dhe kur mungon fatura",
+          "whatsapp_timing": "Koha e mesazhit",
+          "test": "Dërgo mesazh testi"
+        }
+      },
+      "wallbox": {
+        "title": "Wallbox në shtëpi (opsionale)",
+        "description": "Vetëm për automjetet që karikohen në shtëpi. Një sensor spine e përfundon karikimin kur shkëputet, nëse nuk është tashmë në pauzë (p.sh. retë gjatë karikimit me tepricë).\n\n{home_charging}\n\nNumëruesi dhe fuqia e një wallbox pa EV Home Charging futen më vonë te Konfiguro → Wallbox në shtëpi.",
+        "data": {
+          "plug_entity": "Spina: makina e lidhur (sensor, opsional)"
+        }
+      },
+      "summary": {
+        "title": "Raporti i kontrollit",
+        "description": "{report}\n\n✅ në rregull · ⚠️ për t’u kontrolluar · ℹ️ shënim. Gjithçka mund të ndryshohet më vonë te Konfiguro.",
+        "data": {
+          "ok": "Krijo automjetin tani (hiqni shenjën për t’u kthyer te formulari)"
+        }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "wa_invalid": "Meta e refuzoi qasjen në WhatsApp: {detail}",
+      "tg_invalid": "Tokeni i Telegram është i pavlefshëm: {detail}",
+      "no_odometer": "Kilometrazhi nuk dihet: ju lutemi, shkruani leximin e shërbimit të fundit."
+    },
+    "abort": {
+      "no_channel": "Për këtë mjet nuk është caktuar ende asnjë kanal (menuja “Mesazhet”).",
+      "not_loaded": "Mjeti nuk është i ngarkuar tani.",
+      "not_ready": "Mjeti nuk është ngarkuar ende. Ju lutemi, prisni një çast."
+    },
+    "step": {
+      "init": {
+        "menu_options": {
+          "general": "Kanalet, burimi i çmimeve, AI",
+          "price_key": "Çelësi Tankerkoenig",
+          "whatsapp": "Aksesi në WhatsApp",
+          "basic": "Të dhënat e automjetit",
+          "messaging_companion": "Companion app (push)",
+          "messaging_telegram": "Telegram",
+          "messaging_whatsapp": "WhatsApp",
+          "thresholds": "Zbulimi i furnizimit me karburant (rregullim i imët)",
+          "wallbox": "Wallbox në shtëpi (opsionale, eksperimentale)",
+          "trips": "Ditari i udhëtimeve (udhëtime individuale)",
+          "service": "Shërbimi (kujtesë)",
+          "import": "Importo sensorët e makinës"
+        }
+      },
+      "general": {
+        "title": "Të përgjithshme",
+        "description": "",
+        "data": {
+          "channels": "Si duhet të komunikojë Drive Energy Doc me ju?",
+          "price_provider": "Burimi i çmimeve të karburantit",
+          "electric_price": "Çmimi i energjisë elektrike €/kWh (vetëm EV, numër ose entitet)",
+          "ai_task_entity": "AI për leximin e faturave (bosh = automatikisht Gemini)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Për çmimet në Gjermani. Çelës falas te creativecommons.tankerkoenig.de, ose lëreni bosh (fatura mjafton).",
+        "data": {
+          "tankerkoenig_key": "Çelësi API i Tankerkoenig (falas, personal)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Kredencialet nga portali i zhvilluesve të Meta, shihni README. Adresa e webhook: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Token-i i aksesit (i përhershëm)",
+          "wa_phone_id": "ID e numrit të telefonit",
+          "wa_verify": "Token-i i verifikimit të webhook (sipas zgjedhjes suaj)",
+          "wa_secret": "Sekreti i aplikacionit",
+          "wa_template": "Emri i shabllonit (shabllon WhatsApp me një ndryshore, për mesazhe pas 24 orësh)",
+          "wa_lang": "Kodi i gjuhës së shabllonit"
+        }
+      },
+      "basic": {
+        "title": "Të dhënat e automjetit",
+        "description": "{plate_preview}\n\n{image_preview}\n\nPas “OK” e shihni targën e vizatuar përpara se të ruhet çdo gjë.",
+        "sections": {
+          "vehicle": {
+            "name": "Automjeti",
+            "data": {
+              "name": "Emri",
+              "energy": "Lëvizja",
+              "phev": "Hibrid plug-in (makina karburohet dhe karikohet)",
+              "capacity": "Depozita / bateria (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Sensorët (opsionale, për zbulim automatik)",
+            "data": {
+              "level_entity": "Niveli i karburantit / karikimit (%)",
+              "odometer_entity": "Kilometrazhi",
+              "tracker_entity": "Pozicioni GPS (device_tracker)",
+              "power_entity": "Fuqia e karikimit të makinës (opsionale, për AC/DC)",
+              "charge_type_entity": "Lloji i karikimit të makinës (opsionale, sensor me AC/DC)",
+              "max_ac_kw": "Fuqia maksimale e karikimit AC e makinës (kW, parazgjedhja 11)"
+            }
+          },
+          "look": {
+            "name": "Pamja dhe gjuha",
+            "data": {
+              "license_plate": "Targa",
+              "plate_country": "Shteti i targës",
+              "vehicle_type": "Lloji i automjetit (p.sh. BMW X1 20d)",
+              "language": "Gjuha e përgjigjeve të botit (bosh = si HA)",
+              "image_entity": "Fotoja e automjetit (entitet)",
+              "image_upload": "Ngarko foton e automjetit (ka përparësi)",
+              "image_remove": "Hiq foton e ngarkuar"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Hibrid plug-in",
+        "description": "Vetëm për hibridet plug-in: niveli i baterisë (%) që karikimi të zbulohet, dhe madhësia e baterisë në kWh. Të dyja janë opsionale; pa sensor i regjistroni karikimet me faturë, foto ose me dorë.",
+        "data": {
+          "level_entity_electric": "Niveli i karikimit të baterisë (%, opsionale)",
+          "capacity_electric": "Kapaciteti i baterisë (kWh)"
+        }
+      },
+      "thresholds": {
+        "title": "Zbulimi i furnizimit me karburant (rregullim i imët)",
+        "description": "Vlerat e parazgjedhura zakonisht përshtaten.\n\nKoha e qetësisë e përfundon një furnizim me karburant. Një karikim (elektrik) përfundon me të vetëm kur nuk njihet as sensori i spinës, as pozicioni, as kilometrazhi. Përndryshe mbetet i hapur gjatë pauzave (p.sh. retë gjatë karikimit me tepricë) dhe përfundon kur shkëputet, kur makina niset ose pas 48 orësh pa rritje. Për ta përfunduar menjëherë përdorni butonin \"Përfundo karikimin tani\" në panel.",
+        "data": {
+          "min_increase": "Rritja minimale (%)",
+          "settle_seconds": "Koha e qetësisë pa rritje (s), përfundon furnizimin; karikimi vetëm pa sensor spine/pozicioni",
+          "min_distance": "Distanca minimale nga pika e karburantit (m)",
+          "require_distance": "Kërko distancë nga pika e karburantit për ta përfunduar",
+          "grid_co2": "CO₂ për kWh energji elektrike (g), për sensorët e CO₂"
+        }
+      },
+      "plate_preview": {
+        "title": "Kontrolloni targën",
+        "description": "{plate_preview}\n\n{image_preview}\n\nKështu vizatohet targa me shtetin e zgjedhur. A përshtatet?",
+        "data": {
+          "ok": "Përshtatet, ruaj (hiqni shenjën për t’u kthyer dhe për ta ndryshuar)"
+        }
+      },
+      "messaging_result": {
+        "title": "Rezultati i testit",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Ruaj",
+          "msg_again": "Dërgo përsëri",
+          "msg_back": "Mbrapa te formulari"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Mesazh push në telefonin tuaj, një prekje hap panelin.",
+        "data": {
+          "companion_on": "Kanali aktiv për këtë automjet",
+          "notify_service": "Shërbimi i njoftimeve (notify.mobile_app_…)",
+          "push_detect": "Push kur zbulohet furnizimi me karburant dhe kur mungon fatura",
+          "push_timing": "Koha e mesazhit",
+          "quick_link": "Lidhja push: një prekje hap drejtpërdrejt kapjen e fotos (kamera)",
+          "test": "Dërgo mesazh testi"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Bot i vet ose chat i vet për çdo automjet.",
+        "data": {
+          "telegram_on": "Kanali aktiv për këtë automjet",
+          "telegram_token": "Token-i i botit",
+          "telegram_chat_id": "ID e chat-it tuaj (jo e botit: dërgojini botit /start, ai ju e tregon)",
+          "telegram_detect": "Mesazh kur zbulohet furnizimi me karburant dhe kur mungon fatura",
+          "telegram_timing": "Koha e mesazhit",
+          "test": "Dërgo mesazh testi"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "Numri i shoferit. Të dhënat e aksesit janë te cilësimet.",
+        "data": {
+          "whatsapp_on": "Kanali aktiv për këtë automjet",
+          "wa_phone": "Numri celular i shoferit (me kodin e shtetit, p.sh. 491701234567)",
+          "whatsapp_detect": "Mesazh kur zbulohet furnizimi me karburant dhe kur mungon fatura",
+          "whatsapp_timing": "Koha e mesazhit",
+          "test": "Dërgo mesazh testi"
+        }
+      },
+      "wallbox": {
+        "title": "Wallbox në shtëpi (opsionale, eksperimentale)",
+        "description": "Vetëm për automjetet që karikohen në shtëpi. Me numëruesin e energjisë të wallbox, Drive Energy Doc merr energjinë e dhënë realisht (përfshirë humbjet e karikimit) dhe nga ajo mëson humbjet. Nëse makina është karikuar diku tjetër ose dy makina karikohen njëkohësisht në të njëjtin wallbox, sasia nuk merret dhe mbetet vlerësimi.",
+        "data": {
+          "wb_energy_entity": "Numëruesi i energjisë të wallbox (kWh, rritet vetëm gjatë karikimit) – lëreni bosh nëse EV Home Charging e kontrollon wallbox-in",
+          "wb_power_entity": "Fuqia e karikimit të wallbox (opsionale, nisje më e saktë)",
+          "wb_price_entity": "Çmimi për kWh i karikimit (sensor, p.sh. çmim i përzier; bosh = çmimi i energjisë nga cilësimet)",
+          "wb_solar_entity": "Pjesa diellore e karikimit në % (sensor, opsional)",
+          "plug_entity": "Spina: makina e lidhur (sensor, opsional; karikimi përfundon atëherë vetëm kur shkëputet ose kur niset makina)"
+        }
+      },
+      "trips": {
+        "title": "Ditari i udhëtimeve",
+        "description": "Sensori “Është në makinë”: një sensor teksti që një automatizim i Shortcuts e vendos me emrin e makinës (p.sh. “Audi”) kur telefoni lidhet me Bluetooth-in e makinës dhe e pastron kur shkëputet, e identifikon saktë makinën. Një ndërprerës si fokusi Drejtim tregon vetëm që personi është në ndonjë makinë. Me një kujtesë shërbimi (Konfiguro → Shërbimi) shtohet automatikisht “Inspektimi është i skaduar” në ditarin e udhëtimeve. Ditari i udhëtimeve: udhëtimet merren nga kilometrazhi dhe pozicioni i makinës, pa këta sensorë nga telefoni i shoferit (vetëm udhëtime mbi rreth 15 km/h). Si parazgjedhje nuk ka njoftime; kush ka drejtuar dhe nëse ishte privat apo pune e caktoni në panel. Nëse dëshironi, një njoftim me butona pyet pas çdo udhëtimi (Companion app dhe/ose Telegram). Me vetëm një shofer, pyetja për shoferin anashkalohet. Adresa e nisjes dhe e destinacionit kërkohet përmes OpenStreetMap (Nominatim); dërgohet pozicioni i rrumbullakosur në rreth 10 m.",
+        "data": {
+          "trips_on": "Regjistro udhëtimet individuale (ditari i udhëtimeve)",
+          "trip_drivers": "Shoferët, p.sh. Alex=device_tracker.alex_phone, Sam (telefoni opsional)",
+          "trip_gap_min": "Minuta në qëndrim para se një udhëtim të konsiderohet i përfunduar",
+          "trip_ask_driver": "Pyet kush ka drejtuar pas çdo udhëtimi (njoftim)",
+          "trip_ask_purpose": "Pyet nëse ishte privat apo pune pas çdo udhëtimi (njoftim)",
+          "trip_default_purpose": "Qëllimi kur nuk pyetet",
+          "trip_notify_companion": "Dërgo pyetjet te Companion app",
+          "trip_notify_telegram": "Dërgo pyetjet te Telegram",
+          "trip_test": "Dërgo një udhëtim testi (pyetjet si në përdorim; udhëtimi i testit fshihet pas 30 minutash)",
+          "trip_alert_entities": "Sensorët e makinës për raportim (paralajmërim, presioni i gomave, niveli i vajit, inspektimi, dritaret/dyert …): shtojnë një shënim në ditarin e udhëtimeve; të sugjeruar nga pajisja e makinës",
+          "trip_car_signals": "Sensori “Është në makinë” për çdo shofer, p.sh. Alex=input_text.alex_in_car, Sam=binary_sensor.sam_driving_focus"
+        }
+      },
+      "service": {
+        "title": "Kujtesa e shërbimit",
+        "description": "Sensori “Shërbimi i radhës pas” numëron mbrapsht distancën deri te shërbimi i radhës dhe bëhet negativ kur ka vonesë. Një interval 0 e çaktivizon kujtesën. Pas një shërbimi, vini shenjë te “Shërbimi u krye tani”: kilometrazhi aktual vlen atëherë si kilometrazhi i shërbimit.",
+        "data": {
+          "service_interval": "Distanca deri te shërbimi i radhës",
+          "service_odometer": "Kilometrazhi në shërbimin e fundit (bosh: leximi aktual)",
+          "service_now": "Shërbimi u krye tani (kilometrazhi aktual)"
+        }
+      },
+      "import": {
+        "title": "Importo sensorët e makinës",
+        "description": "Zgjidhni pajisjen e makinës nga integrimi i saj (p.sh. Audi Connect, BMW, Tesla). Kilometrazhi, pozicioni, niveli i karburantit ose i karikimit, fuqia e karikimit dhe sensorët e sinjalizimit të ditarit të udhëtimeve (presioni i gomave, paralajmërimet, niveli i vajit, inspektimi, dritaret …) zbulohen automatikisht. Shihni çfarë do të aplikohet përpara se të ruhet.",
+        "data": {
+          "device_id": "Pajisja e makinës",
+          "overwrite": "Zëvendëso të dhënat ekzistuese (përndryshe plotësohen vetëm fushat bosh)"
+        }
+      },
+      "import_result": {
+        "title": "Rezultati i importit",
+        "description": "Kjo do të aplikohet (shtypni Dërgo për ta ruajtur):\n\n{result}"
+      }
+    }
+  },
+  "exceptions": {
+    "vehicle_not_found": {
+      "message": "Mjeti nuk u gjet"
+    },
+    "no_odometer_service": {
+      "message": "Kilometrazhi nuk dihet: ju lutemi, specifikoni fushën “kilometrazhi”."
+    },
+    "bad_trip_range": {
+      "message": "Fundi duhet të jetë pas fillimit dhe distanca duhet të jetë më e madhe se 0."
+    },
+    "channel_failed": {
+      "message": "{channel}: {detail}"
+    }
+  },
+  "selector": {
+    "channels": {
+      "options": {
+        "companion": "Companion app (push, foto në panelin e Drive Energy Doc)",
+        "telegram": "Telegram",
+        "whatsapp": "WhatsApp"
+      }
+    },
+    "push_timing": {
+      "options": {
+        "auto": "Automatik (karburant: në fillim, elektrik: në fund)",
+        "start": "Në fillim të furnizimit me karburant / karikimit",
+        "end": "Në fund të furnizimit me karburant / karikimit",
+        "none": "Pa njoftim"
+      }
+    },
+    "provider": {
+      "options": {
+        "auto": "Automatik sipas shtetit",
+        "none": "Asnjë (vetëm fatura)",
+        "tankerkoenig": "Tankerkoenig (DE, çelës)",
+        "econtrol_at": "E-Control (AT, pa çelës)",
+        "prix_fr": "prix-carburants (FR, pa çelës)",
+        "minetur_es": "MINETUR (ES, pa çelës)",
+        "mimit_it": "MIMIT Osservaprezzi (IT, pa çelës)"
+      }
+    },
+    "energy": {
+      "options": {
+        "diesel": "Naftë",
+        "e5": "Benzinë E5",
+        "e10": "Benzinë E10",
+        "lpg": "LPG (autogaz)",
+        "electric": "Elektrik"
+      }
+    },
+    "test_channel": {
+      "options": {
+        "whatsapp": "WhatsApp",
+        "telegram": "Telegram",
+        "companion": "Companion app",
+        "all": "Të gjitha kanalet e konfiguruara"
+      }
+    },
+    "trip_purpose": {
+      "options": {
+        "none": "Asnjë (caktohet në panel)",
+        "private": "Private",
+        "business": "Pune"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Statusi",
+        "state": {
+          "idle": "Në pritje",
+          "candidate": "U zbulua rritje",
+          "refuelling": "Furnizim me karburant"
+        }
+      },
+      "last_refuel": {
+        "name": "Furnizimi i fundit"
+      },
+      "last_price": {
+        "name": "Çmimi i fundit"
+      },
+      "consumption": {
+        "name": "Konsumi (mesatarja e 5 të fundit)"
+      },
+      "consumption_electric": {
+        "name": "Konsumi i energjisë elektrike (mesatarja e 5 të fundit)"
+      },
+      "cost_12m": {
+        "name": "Kostoja 12 muaj"
+      },
+      "odometer": {
+        "name": "Kilometrazhi"
+      },
+      "cost_100km_12m": {
+        "name": "Kostoja për 100 njësi distance (12 muaj)"
+      },
+      "solar_12m": {
+        "name": "Pjesa diellore (12 muaj)"
+      },
+      "loss_12m": {
+        "name": "Humbjet e karikimit (12 muaj)"
+      },
+      "co2_12m": {
+        "name": "CO₂ (12 muaj)"
+      },
+      "co2_km_12m": {
+        "name": "CO₂ për distancë (12 muaj)"
+      },
+      "next_service": {
+        "name": "Shërbimi i radhës pas"
+      },
+      "live_kwh": {
+        "name": "Energjia e karikimit"
+      },
+      "live_power": {
+        "name": "Fuqia e karikimit"
+      }
+    },
+    "button": {
+      "simulate_refuel": {
+        "name": "Simulo furnizimin me karburant"
+      },
+      "simulate_charge": {
+        "name": "Simulo karikimin"
+      },
+      "simulate_trip": {
+        "name": "Simulo udhëtimin"
+      }
+    },
+    "binary_sensor": {
+      "charging": {
+        "name": "Duke karikuar"
+      }
+    }
+  }
+}

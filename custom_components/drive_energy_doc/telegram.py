@@ -38,13 +38,21 @@ class TelegramBot:
             raise ClientError(data.get("description", "Telegram-Fehler"))
         return data["result"]
 
-    async def send(self, chat_id: str, text: str) -> tuple[bool, str]:
+    async def send(self, chat_id: str, text: str, buttons: list[dict[str, str]] | None = None) -> tuple[bool, str]:
         try:
-            await self._call("sendMessage", chat_id=chat_id, text=text)
+            extra = {"reply_markup": {"inline_keyboard": [[{"text": b["title"], "callback_data": b["id"]} for b in buttons]]}} if buttons else {}
+            await self._call("sendMessage", chat_id=chat_id, text=text, **extra)
             return True, ""
         except (ClientError, TimeoutError) as err:
             _LOGGER.warning("Telegram senden fehlgeschlagen: %s", err)
             return False, str(err) or "Telegram nicht erreichbar"
+
+    async def answer(self, callback_id: str, text: str = "") -> None:
+        """Tastendruck quittieren (Telegram zeigt sonst weiter die Sanduhr)."""
+        try:
+            await self._call("answerCallbackQuery", callback_query_id=callback_id, text=text[:150])
+        except (ClientError, TimeoutError) as err:
+            _LOGGER.warning("Telegram-Quittung fehlgeschlagen: %s", err)
 
     async def download(self, file_id: str) -> bytes | None:
         try:
@@ -88,7 +96,7 @@ class TelegramBot:
         delay = 5
         while True:
             try:
-                updates = await self._call("getUpdates", offset=self._offset, timeout=50, allowed_updates=["message"])
+                updates = await self._call("getUpdates", offset=self._offset, timeout=50, allowed_updates=["message", "callback_query"])
                 delay = 5
             except asyncio.CancelledError:
                 raise
@@ -100,6 +108,9 @@ class TelegramBot:
             for upd in updates:
                 self._offset = upd["update_id"] + 1
                 msg = upd.get("message")
+                cq = upd.get("callback_query")
+                if cq and (cq.get("message") or {}).get("chat"):   # Tastendruck unter einer Nachricht: als Nachricht mit callback_data weitergeben
+                    msg = {"chat": cq["message"]["chat"], "callback_data": cq.get("data") or "", "callback_id": cq.get("id")}
                 if not msg:
                     continue
                 chat = str(msg["chat"]["id"])

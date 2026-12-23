@@ -249,6 +249,40 @@ async def country_at(hass, lat: float, lon: float) -> str | None:
     return cc
 
 
+_ADDR_CACHE: dict[tuple[float, float], str | None] = {}
+
+
+async def address_at(hass, lat: float, lon: float) -> str | None:
+    """Anschrift zu einer Position (Rückwärtssuche von OpenStreetMap/Nominatim, ``Straße Nr., PLZ Ort``). Gesendet wird die auf etwa 10 m gerundete Position."""
+    key = (round(lat, 4), round(lon, 4))
+    if key in _ADDR_CACHE:
+        return _ADDR_CACHE[key]
+    import aiohttp
+    from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+    out = None
+    try:
+        r = await async_get_clientsession(hass).get(
+            "https://nominatim.openstreetmap.org/reverse", params={"format": "jsonv2", "lat": key[0], "lon": key[1], "zoom": 18, "addressdetails": 1},
+            headers={"User-Agent": "drive-energy-doc-homeassistant"}, timeout=aiohttp.ClientTimeout(total=6))
+        if r.status == 200:
+            out = format_address((await r.json()).get("address") or {})
+    except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+        _LOGGER.warning("Anschrift zur Position nicht ermittelbar: %r", err)
+    if out:
+        _ADDR_CACHE[key] = out
+    return out
+
+
+def format_address(a: dict) -> str | None:
+    """``Straße Nr., PLZ Ort`` aus der Nominatim-Antwort; fehlt die Straße, der Name des Ortes (z. B. Parkplatz)."""
+    road = a.get("road") or a.get("pedestrian") or a.get("footway") or a.get("amenity") or ""
+    street = f"{road} {a.get('house_number')}".strip() if a.get("house_number") and road else road
+    town = a.get("city") or a.get("town") or a.get("village") or a.get("municipality") or a.get("hamlet") or ""
+    place = f"{a.get('postcode', '')} {town}".strip()
+    return ", ".join(x for x in (street, place) if x) or None
+
+
 async def locate_address(hass, address: str) -> tuple[float, float] | None:
     """Position zu einer von Hand eingetragenen Anschrift über die Suche von OpenStreetMap (Nominatim); gesendet wird nur die Anschrift. None = nicht gefunden."""
     import aiohttp

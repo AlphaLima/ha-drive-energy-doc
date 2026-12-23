@@ -1,0 +1,521 @@
+{
+  "config": {
+    "error": {
+      "wa_invalid": "Meta ċaħdet l-aċċess għal WhatsApp: {detail}",
+      "tg_invalid": "It-token ta’ Telegram mhuwiex validu: {detail}"
+    },
+    "abort": {
+      "seed_done": "Il-vetturi qed jiġu ssettjati.",
+      "already_configured": "Diġà kkonfigurat."
+    },
+    "step": {
+      "welcome": {
+        "title": "Merħba fi Drive Energy Doc",
+        "description": "L-assistent iwittik mal-issettjar f'ftit passi u fl-aħħar jiċċekkja x'jaħdem. Kif għandhom jidħlu d-data fir-reġistru tiegħek?",
+        "menu_options": {
+          "mode_sensors": "Mis-sensers tal-karozza tiegħi (awtomatiku, rakkomandat)",
+          "mode_photo": "Bir-ritratt u bir-riċevuta biss (m'hemmx bżonn ta' sensers)"
+        }
+      },
+      "settings": {
+        "title": "Drive Energy Doc: issettjar",
+        "description": "Pass 1: japplika għall-vetturi kollha. Il-kanal Companion app ma jeħtieġx kont, it-Telegram jeħtieġ bot, il-WhatsApp kont tan-negozju ta' Meta. Imbagħad nkomplu direttament bl-ewwel vettura tiegħek.\n\n{ai_hint}",
+        "data": {
+          "channels": "Kif għandu jikkomunika miegħek Drive Energy Doc?",
+          "price_provider": "Sors tal-prezzijiet tal-karburant",
+          "electric_price": "Prezz tal-elettriku €/kWh (EV biss, numru jew entità)",
+          "ai_task_entity": "AI għall-qari tar-riċevuti (vojt = Gemini awtomatikament)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Għall-prezzijiet fil-Ġermanja. Ċavetta b'xejn fuq creativecommons.tankerkoenig.de, jew ħalli vojt (ir-riċevuta hija biżżejjed).",
+        "data": {
+          "tankerkoenig_key": "Ċavetta API ta' Tankerkoenig (b'xejn, personali)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Kredenzjali mill-portal tal-iżviluppaturi ta' Meta, ara r-README. Indirizz tal-webhook: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Token tal-aċċess (permanenti)",
+          "wa_phone_id": "ID tan-numru tat-telefon",
+          "wa_verify": "Token tal-verifika tal-webhook (għażla tiegħek)",
+          "wa_secret": "Sigriet tal-app",
+          "wa_template": "Isem tal-mudell (mudell tal-WhatsApp b'varjabbli waħda, għal messaġġi wara 24 siegħa)",
+          "wa_lang": "Kodiċi tal-lingwa tal-mudell"
+        }
+      },
+      "device": {
+        "title": "Ħu vettura minn integrazzjoni",
+        "description": "Pass 2: agħżel l-apparat tal-karozza tiegħek (mill-integrazzjoni tal-manifattur) u Drive Energy Doc jipproponi s-sensers tat-tip ta' sewqan, tal-livell, tal-odometru u tal-pożizzjoni. Tiċċekkja kollox fil-pass li jmiss. Jekk ma jinstab xejn, tidħol is-sensers hemmhekk bl-idejn.",
+        "data": {
+          "device_id": "Apparat tal-karozza (mhux obbligatorju)"
+        }
+      },
+      "vehicle": {
+        "title": "Żid vettura",
+        "description": "{plate_preview}\n\n{image_preview}\n\nWara “OK” tara l-pjanċa mpoġġija qabel ma jinħażen xejn.",
+        "sections": {
+          "vehicle": {
+            "name": "Vettura",
+            "data": {
+              "name": "Isem",
+              "energy": "Sewqan",
+              "phev": "Ibrida plug-in (il-karozza tagħmel il-karburant u tinqabad mal-kurrent it-tnejn)",
+              "capacity": "Tank / batterija (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Sensers (mhux obbligatorju, għal skoperta awtomatika)",
+            "data": {
+              "level_entity": "Livell tal-karburant / tal-iċċarġjar (%)",
+              "odometer_entity": "Odometru",
+              "tracker_entity": "Pożizzjoni GPS (device_tracker)",
+              "power_entity": "Qawwa tal-iċċarġjar tal-karozza (mhux obbligatorju, għal AC/DC)",
+              "charge_type_entity": "Tip ta' iċċarġjar tal-karozza (mhux obbligatorju, senser b'AC/DC)",
+              "max_ac_kw": "Qawwa massima tal-iċċarġjar AC tal-karozza (kW, default 11)"
+            }
+          },
+          "look": {
+            "name": "Dehra u lingwa",
+            "data": {
+              "license_plate": "Pjanċa tal-karozza",
+              "plate_country": "Pajjiż tal-pjanċa",
+              "vehicle_type": "Tip ta' vettura (eż. BMW X1 20d)",
+              "language": "Lingwa tat-tweġibiet tal-bot (vojt = bħal HA)",
+              "image_entity": "Stampa tal-vettura (entità)",
+              "image_upload": "Ittella' stampa tal-vettura (għandha prijorità)",
+              "image_remove": "Neħħi l-istampa mtella'"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Ibrida plug-in",
+        "description": "Għal vetturi ibridi plug-in biss: livell tal-batterija (%) biex jinstab l-iċċarġjar, u daqs tal-batterija f'kWh. It-tnejn mhumiex obbligatorji; mingħajr senser tirreġistra l-iċċarġjar bir-riċevuta, bir-ritratt jew bl-idejn.",
+        "data": {
+          "level_entity_electric": "Livell tal-iċċarġjar tal-batterija (%, mhux obbligatorju)",
+          "capacity_electric": "Kapaċità tal-batterija (kWh)"
+        }
+      },
+      "plate_preview": {
+        "title": "Iċċekkja l-pjanċa",
+        "description": "{plate_preview}\n\n{image_preview}\n\nHekk titpoġġa l-pjanċa bil-pajjiż magħżul. Tinżel sew?",
+        "data": {
+          "ok": "Tinżel sew, ħażen (neħħi s-sinjal biex terġa' lura u tbiddel)"
+        }
+      },
+      "messaging_result": {
+        "title": "Riżultat tat-test",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Ħażen",
+          "msg_again": "Ibgħat mill-ġdid",
+          "msg_back": "Lura għall-formola"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Messaġġ push fuq it-telefon tiegħek, tmissa tiftaħ il-panew.",
+        "data": {
+          "companion_on": "Kanal attiv għal din il-vettura",
+          "notify_service": "Servizz tan-notifiki (notify.mobile_app_…)",
+          "push_detect": "Push meta jinstab mili tal-karburant u meta tkun nieqsa r-riċevuta",
+          "push_timing": "Ħin tal-messaġġ",
+          "quick_link": "Link tal-push: tmissa tiftaħ direttament il-qbid tar-ritratt (il-kamera)",
+          "test": "Ibgħat messaġġ tat-test"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Bot proprju jew chat proprju għal kull vettura.",
+        "data": {
+          "telegram_on": "Kanal attiv għal din il-vettura",
+          "telegram_token": "Token tal-bot",
+          "telegram_chat_id": "L-ID tal-chat tiegħek (mhux tal-bot: ibgħat /start lill-bot, jgħidlek hu)",
+          "telegram_detect": "Messaġġ meta jinstab mili tal-karburant u meta tkun nieqsa r-riċevuta",
+          "telegram_timing": "Ħin tal-messaġġ",
+          "test": "Ibgħat messaġġ tat-test"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "In-numru tas-sewwieq. Id-data tal-aċċess tinsab fl-issettjar.",
+        "data": {
+          "whatsapp_on": "Kanal attiv għal din il-vettura",
+          "wa_phone": "In-numru tal-mowbajl tas-sewwieq (bil-kodiċi tal-pajjiż, eż. 491701234567)",
+          "whatsapp_detect": "Messaġġ meta jinstab mili tal-karburant u meta tkun nieqsa r-riċevuta",
+          "whatsapp_timing": "Ħin tal-messaġġ",
+          "test": "Ibgħat messaġġ tat-test"
+        }
+      },
+      "wallbox": {
+        "title": "Wallbox tad-dar (mhux obbligatorju)",
+        "description": "Għal vetturi li jiċċarġjaw id-dar biss. Senser tal-plakk jagħmel li l-iċċarġjar jintemm meta jinqatgħa l-kejbil u mhux diġà f'pawża (eż. sħab waqt l-iċċarġjar bil-wisq).\n\n{home_charging}\n\nIl-kontatur u l-qawwa ta' wallbox mingħajr EV Home Charging jiddaħħlu aktar tard taħt Ikkonfigura → Wallbox tad-dar.",
+        "data": {
+          "plug_entity": "Plakk: karozza konnessa (senser, mhux obbligatorju)"
+        }
+      },
+      "summary": {
+        "title": "Iċċekkja r-rapport",
+        "description": "{report}\n\n✅ tajjeb · ⚠️ iċċekkja · ℹ️ nota. Kollox jista' jinbidel aktar tard taħt Ikkonfigura.",
+        "data": {
+          "ok": "Oħloq il-vettura issa (neħħi s-sinjal biex terġa' lura għall-formola)"
+        }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "wa_invalid": "Meta ċaħdet l-aċċess għal WhatsApp: {detail}",
+      "tg_invalid": "It-token ta’ Telegram mhuwiex validu: {detail}",
+      "no_odometer": "L-kilometraġġ mhuwiex magħruf: jekk jogħġbok daħħal il-qari tal-aħħar servizz."
+    },
+    "abort": {
+      "no_channel": "Għadu ma ġie ssettjat l-ebda kanal għal din il-vettura (menu “Messaġġi”).",
+      "not_loaded": "Il-vettura mhijiex mgħobbija bħalissa.",
+      "not_ready": "Il-vettura għadha ma ġietx mgħobbija. Jekk jogħġbok stenna ftit."
+    },
+    "step": {
+      "init": {
+        "menu_options": {
+          "general": "Kanali, sors tal-prezzijiet, AI",
+          "price_key": "Ċavetta ta' Tankerkoenig",
+          "whatsapp": "Aċċess għal WhatsApp",
+          "basic": "Data tal-vettura",
+          "messaging_companion": "Companion app (push)",
+          "messaging_telegram": "Telegram",
+          "messaging_whatsapp": "WhatsApp",
+          "thresholds": "Skoperta tal-mili tal-karburant (irfinar)",
+          "wallbox": "Wallbox tad-dar (mhux obbligatorju, sperimentali)",
+          "trips": "Reġistru tal-vjaġġi (vjaġġi individwali)",
+          "service": "Servizz (tfakkira)",
+          "import": "Importa s-sensers tal-karozza"
+        }
+      },
+      "general": {
+        "title": "Ġenerali",
+        "description": "",
+        "data": {
+          "channels": "Kif għandu jikkomunika miegħek Drive Energy Doc?",
+          "price_provider": "Sors tal-prezzijiet tal-karburant",
+          "electric_price": "Prezz tal-elettriku €/kWh (EV biss, numru jew entità)",
+          "ai_task_entity": "AI għall-qari tar-riċevuti (vojt = Gemini awtomatikament)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Għall-prezzijiet fil-Ġermanja. Ċavetta b'xejn fuq creativecommons.tankerkoenig.de, jew ħalli vojt (ir-riċevuta hija biżżejjed).",
+        "data": {
+          "tankerkoenig_key": "Ċavetta API ta' Tankerkoenig (b'xejn, personali)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Kredenzjali mill-portal tal-iżviluppaturi ta' Meta, ara r-README. Indirizz tal-webhook: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Token tal-aċċess (permanenti)",
+          "wa_phone_id": "ID tan-numru tat-telefon",
+          "wa_verify": "Token tal-verifika tal-webhook (għażla tiegħek)",
+          "wa_secret": "Sigriet tal-app",
+          "wa_template": "Isem tal-mudell (mudell tal-WhatsApp b'varjabbli waħda, għal messaġġi wara 24 siegħa)",
+          "wa_lang": "Kodiċi tal-lingwa tal-mudell"
+        }
+      },
+      "basic": {
+        "title": "Data tal-vettura",
+        "description": "{plate_preview}\n\n{image_preview}\n\nWara “OK” tara l-pjanċa mpoġġija qabel ma jinħażen xejn.",
+        "sections": {
+          "vehicle": {
+            "name": "Vettura",
+            "data": {
+              "name": "Isem",
+              "energy": "Sewqan",
+              "phev": "Ibrida plug-in (il-karozza tagħmel il-karburant u tinqabad mal-kurrent it-tnejn)",
+              "capacity": "Tank / batterija (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Sensers (mhux obbligatorju, għal skoperta awtomatika)",
+            "data": {
+              "level_entity": "Livell tal-karburant / tal-iċċarġjar (%)",
+              "odometer_entity": "Odometru",
+              "tracker_entity": "Pożizzjoni GPS (device_tracker)",
+              "power_entity": "Qawwa tal-iċċarġjar tal-karozza (mhux obbligatorju, għal AC/DC)",
+              "charge_type_entity": "Tip ta' iċċarġjar tal-karozza (mhux obbligatorju, senser b'AC/DC)",
+              "max_ac_kw": "Qawwa massima tal-iċċarġjar AC tal-karozza (kW, default 11)"
+            }
+          },
+          "look": {
+            "name": "Dehra u lingwa",
+            "data": {
+              "license_plate": "Pjanċa tal-karozza",
+              "plate_country": "Pajjiż tal-pjanċa",
+              "vehicle_type": "Tip ta' vettura (eż. BMW X1 20d)",
+              "language": "Lingwa tat-tweġibiet tal-bot (vojt = bħal HA)",
+              "image_entity": "Stampa tal-vettura (entità)",
+              "image_upload": "Ittella' stampa tal-vettura (għandha prijorità)",
+              "image_remove": "Neħħi l-istampa mtella'"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Ibrida plug-in",
+        "description": "Għal vetturi ibridi plug-in biss: livell tal-batterija (%) biex jinstab l-iċċarġjar, u daqs tal-batterija f'kWh. It-tnejn mhumiex obbligatorji; mingħajr senser tirreġistra l-iċċarġjar bir-riċevuta, bir-ritratt jew bl-idejn.",
+        "data": {
+          "level_entity_electric": "Livell tal-iċċarġjar tal-batterija (%, mhux obbligatorju)",
+          "capacity_electric": "Kapaċità tal-batterija (kWh)"
+        }
+      },
+      "thresholds": {
+        "title": "Skoperta tal-mili tal-karburant (irfinar)",
+        "description": "Id-default ġeneralment jaqblu.\n\nL-ħin ta' kwiet jintemm il-mili tal-karburant. Iċċarġjar (elettriku) jintemm miegħu biss meta la senser tal-plakk u lanqas il-pożizzjoni jew l-odometru ma jkunu magħrufa. Inkella jibqa' miftuħ matul il-pawżi (eż. sħab waqt l-iċċarġjar bil-wisq) u jintemm meta jinqatgħa l-kejbil, meta l-karozza titlaq, jew wara 48 siegħa mingħajr żieda. Biex tintemm minnufih uża l-buttuna \"Itemm l-iċċarġjar issa\" fil-panew.",
+        "data": {
+          "min_increase": "Żieda minima (%)",
+          "settle_seconds": "Ħin ta' kwiet mingħajr żieda (s), jintemm mili tal-karburant; iċċarġjar biss mingħajr senser tal-plakk/pożizzjoni",
+          "min_distance": "Distanza minima mill-pompa tal-karburant (m)",
+          "require_distance": "Kun jeħtieġ distanza mill-pompa tal-karburant biex jintemm",
+          "grid_co2": "CO₂ għal kull kWh ta' elettriku (g), għas-sensers tas-CO₂"
+        }
+      },
+      "plate_preview": {
+        "title": "Iċċekkja l-pjanċa",
+        "description": "{plate_preview}\n\n{image_preview}\n\nHekk titpoġġa l-pjanċa bil-pajjiż magħżul. Tinżel sew?",
+        "data": {
+          "ok": "Tinżel sew, ħażen (neħħi s-sinjal biex terġa' lura u tbiddel)"
+        }
+      },
+      "messaging_result": {
+        "title": "Riżultat tat-test",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Ħażen",
+          "msg_again": "Ibgħat mill-ġdid",
+          "msg_back": "Lura għall-formola"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Messaġġ push fuq it-telefon tiegħek, tmissa tiftaħ il-panew.",
+        "data": {
+          "companion_on": "Kanal attiv għal din il-vettura",
+          "notify_service": "Servizz tan-notifiki (notify.mobile_app_…)",
+          "push_detect": "Push meta jinstab mili tal-karburant u meta tkun nieqsa r-riċevuta",
+          "push_timing": "Ħin tal-messaġġ",
+          "quick_link": "Link tal-push: tmissa tiftaħ direttament il-qbid tar-ritratt (il-kamera)",
+          "test": "Ibgħat messaġġ tat-test"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Bot proprju jew chat proprju għal kull vettura.",
+        "data": {
+          "telegram_on": "Kanal attiv għal din il-vettura",
+          "telegram_token": "Token tal-bot",
+          "telegram_chat_id": "L-ID tal-chat tiegħek (mhux tal-bot: ibgħat /start lill-bot, jgħidlek hu)",
+          "telegram_detect": "Messaġġ meta jinstab mili tal-karburant u meta tkun nieqsa r-riċevuta",
+          "telegram_timing": "Ħin tal-messaġġ",
+          "test": "Ibgħat messaġġ tat-test"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "In-numru tas-sewwieq. Id-data tal-aċċess tinsab fl-issettjar.",
+        "data": {
+          "whatsapp_on": "Kanal attiv għal din il-vettura",
+          "wa_phone": "In-numru tal-mowbajl tas-sewwieq (bil-kodiċi tal-pajjiż, eż. 491701234567)",
+          "whatsapp_detect": "Messaġġ meta jinstab mili tal-karburant u meta tkun nieqsa r-riċevuta",
+          "whatsapp_timing": "Ħin tal-messaġġ",
+          "test": "Ibgħat messaġġ tat-test"
+        }
+      },
+      "wallbox": {
+        "title": "Wallbox tad-dar (mhux obbligatorju, sperimentali)",
+        "description": "Għal vetturi li jiċċarġjaw id-dar biss. Bil-kontatur tal-enerġija tal-wallbox, Drive Energy Doc jieħu l-enerġija li tassew ġiet fornita (inklużi t-telf tal-iċċarġjar) u jitgħallem it-telf minnha. Jekk il-karozza ċċarġjat x'imkien ieħor jew żewġ karozzi jiċċarġjaw fuq l-istess wallbox fl-istess ħin, il-kwantità ma tittiħidx u t-tbassir jibqa'.",
+        "data": {
+          "wb_energy_entity": "Kontatur tal-enerġija tal-wallbox (kWh, jikber biss waqt l-iċċarġjar) – ħallih vojt jekk EV Home Charging jikkontrolla l-wallbox",
+          "wb_power_entity": "Qawwa tal-iċċarġjar tal-wallbox (mhux obbligatorju, bidu aktar eżatt)",
+          "wb_price_entity": "Prezz għal kull kWh tal-iċċarġjar (senser, eż. prezz imħallat; vojt = prezz tal-elettriku mill-issettjar)",
+          "wb_solar_entity": "Sehem solari tal-iċċarġjar f'% (senser, mhux obbligatorju)",
+          "plug_entity": "Plakk: karozza konnessa (senser, mhux obbligatorju; l-iċċarġjar imbagħad jintemm biss meta jinqatgħa jew titlaq il-karozza)"
+        }
+      },
+      "trips": {
+        "title": "Reġistru tal-vjaġġi",
+        "description": "Senser “Qiegħed fil-karozza”: senser tat-test li awtomazzjoni ta' Shortcuts tistabbilixxi fuq isem il-karozza (eż. “Audi”) meta t-telefon jikkonnettja mal-Bluetooth tal-karozza, u tnaddaf meta jinqatgħa, jidentifika l-karozza eżattament. Swiċċ bħall-fokus tas-Sewqan jgħid biss li l-persuna qiegħda f'xi karozza. B'tfakkira tas-servizz (Ikkonfigura → Servizz) “Spezzjoni dovuta” tiżdied awtomatikament mar-reġistru tal-vjaġġi. Reġistru tal-vjaġġi: il-vjaġġi jiġu mill-odometru u mill-pożizzjoni tal-karozza, mingħajr dawk is-sensers mit-telefon tas-sewwieq (vjaġġi ta' aktar minn madwar 15 km/h biss). B'mod default m'hemmx notifiki; int tistabbilixxi min saq u privat jew tan-negozju fil-panew. Jekk trid, notifika b'buttuni tistaqsi wara kull vjaġġ (Companion app u/jew Telegram). Jekk hemm sewwieq wieħed biss, il-mistoqsija dwar is-sewwieq titwarrab. L-indirizz tal-bidu u tad-destinazzjoni jinstab permezz ta' OpenStreetMap (Nominatim); tintbagħat il-pożizzjoni mqarrba għal madwar 10 m.",
+        "data": {
+          "trips_on": "Irreġistra vjaġġi individwali (reġistru tal-vjaġġi)",
+          "trip_drivers": "Sewwieqa, eż. Alex=device_tracker.alex_phone, Sam (it-telefon mhux obbligatorju)",
+          "trip_gap_min": "Minuti wieqaf sakemm vjaġġ jingħadd bħala mitmum",
+          "trip_ask_driver": "Staqsi min saq wara kull vjaġġ (notifika)",
+          "trip_ask_purpose": "Staqsi privat jew tan-negozju wara kull vjaġġ (notifika)",
+          "trip_default_purpose": "Skop meta ma tistaqsix",
+          "trip_notify_companion": "Ibgħat il-mistoqsijiet lil Companion app",
+          "trip_notify_telegram": "Ibgħat il-mistoqsijiet lil Telegram",
+          "trip_test": "Ibgħat vjaġġ tat-test (mistoqsijiet bħal fl-użu normali; il-vjaġġ tat-test jitħassar wara 30 minuta)",
+          "trip_alert_entities": "Sensers tal-karozza biex jirrapportaw (twissija, pressjoni tat-tajers, livell taż-żejt, spezzjoni, twieqi/bibien …): żid nota mar-reġistru tal-vjaġġi; proposti mill-apparat tal-karozza",
+          "trip_car_signals": "Senser “Qiegħed fil-karozza” għal kull sewwieq, eż. Alex=input_text.alex_in_car, Sam=binary_sensor.sam_driving_focus"
+        }
+      },
+      "service": {
+        "title": "Tfakkira tas-servizz",
+        "description": "Is-senser “Servizz li jmiss fi” jgħodd lura d-distanza sas-servizz li jmiss u jsir negattiv meta s-servizz ikun tard. Intervall ta' 0 itfi t-tfakkira. Wara servizz, immarka “Servizz magħmul issa”: l-odometru attwali imbagħad jingħadd bħala l-qari tas-servizz.",
+        "data": {
+          "service_interval": "Distanza sas-servizz li jmiss",
+          "service_odometer": "Odometru fl-aħħar servizz (vojt: qari attwali)",
+          "service_now": "Servizz magħmul issa (odometru attwali)"
+        }
+      },
+      "import": {
+        "title": "Importa s-sensers tal-karozza",
+        "description": "Agħżel l-apparat tal-karozza mill-integrazzjoni tiegħu (eż. Audi Connect, BMW, Tesla). L-odometru, il-pożizzjoni, il-livell tal-karburant jew tal-iċċarġjar, il-qawwa tal-iċċarġjar u s-sensers tat-twissijiet tar-reġistru tal-vjaġġi (pressjoni tat-tajers, twissijiet, livell taż-żejt, spezzjoni, twieqi …) jinstabu awtomatikament. Qabel ma jinħażen tara x'se jiġi applikat.",
+        "data": {
+          "device_id": "Apparat tal-karozza",
+          "overwrite": "Ibdel l-entrati eżistenti (inkella jimtlew biss l-oqsma vojta)"
+        }
+      },
+      "import_result": {
+        "title": "Riżultat tal-importazzjoni",
+        "description": "Dan se jiġi applikat (agħfas Ibgħat biex tħażen):\n\n{result}"
+      }
+    }
+  },
+  "exceptions": {
+    "vehicle_not_found": {
+      "message": "Il-vettura ma nstabitx"
+    },
+    "no_odometer_service": {
+      "message": "L-kilometraġġ mhuwiex magħruf: jekk jogħġbok speċifika l-qasam “kilometraġġ”."
+    },
+    "bad_trip_range": {
+      "message": "It-tmiem irid ikun wara l-bidu, u d-distanza trid tkun akbar minn 0."
+    },
+    "channel_failed": {
+      "message": "{channel}: {detail}"
+    }
+  },
+  "selector": {
+    "channels": {
+      "options": {
+        "companion": "Companion app (push, ritratt fil-panew ta' Drive Energy Doc)",
+        "telegram": "Telegram",
+        "whatsapp": "WhatsApp"
+      }
+    },
+    "push_timing": {
+      "options": {
+        "auto": "Awtomatiku (karburant: fil-bidu, elettriku: fl-aħħar)",
+        "start": "Fil-bidu tal-mili tal-karburant / tal-iċċarġjar",
+        "end": "Fl-aħħar tal-mili tal-karburant / tal-iċċarġjar",
+        "none": "Ebda notifika"
+      }
+    },
+    "provider": {
+      "options": {
+        "auto": "Awtomatiku skont il-pajjiż",
+        "none": "L-ebda (riċevuta biss)",
+        "tankerkoenig": "Tankerkoenig (DE, ċavetta)",
+        "econtrol_at": "E-Control (AT, mingħajr ċavetta)",
+        "prix_fr": "prix-carburants (FR, mingħajr ċavetta)",
+        "minetur_es": "MINETUR (ES, mingħajr ċavetta)",
+        "mimit_it": "MIMIT Osservaprezzi (IT, mingħajr ċavetta)"
+      }
+    },
+    "energy": {
+      "options": {
+        "diesel": "Diesel",
+        "e5": "Petrol E5",
+        "e10": "Petrol E10",
+        "lpg": "LPG (awtogass)",
+        "electric": "Elettriku"
+      }
+    },
+    "test_channel": {
+      "options": {
+        "whatsapp": "WhatsApp",
+        "telegram": "Telegram",
+        "companion": "Companion app",
+        "all": "Il-kanali kollha kkonfigurati"
+      }
+    },
+    "trip_purpose": {
+      "options": {
+        "none": "L-ebda (stabbilixxi fil-panew)",
+        "private": "Privat",
+        "business": "Tan-negozju"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "idle": "Idle",
+          "candidate": "Żieda misjuba",
+          "refuelling": "Mili tal-karburant"
+        }
+      },
+      "last_refuel": {
+        "name": "L-aħħar mili tal-karburant"
+      },
+      "last_price": {
+        "name": "L-aħħar prezz"
+      },
+      "consumption": {
+        "name": "Konsum (medja tal-aħħar 5)"
+      },
+      "consumption_electric": {
+        "name": "Konsum tal-elettriku (medja tal-aħħar 5)"
+      },
+      "cost_12m": {
+        "name": "Spiża ta' 12-il xahar"
+      },
+      "odometer": {
+        "name": "Odometru"
+      },
+      "cost_100km_12m": {
+        "name": "Spiża għal kull 100 unità ta' distanza (12-il xahar)"
+      },
+      "solar_12m": {
+        "name": "Sehem solari (12-il xahar)"
+      },
+      "loss_12m": {
+        "name": "Telf tal-iċċarġjar (12-il xahar)"
+      },
+      "co2_12m": {
+        "name": "CO₂ (12-il xahar)"
+      },
+      "co2_km_12m": {
+        "name": "CO₂ għal kull unità ta' distanza (12-il xahar)"
+      },
+      "next_service": {
+        "name": "Servizz li jmiss fi"
+      },
+      "live_kwh": {
+        "name": "Enerġija tal-iċċarġjar"
+      },
+      "live_power": {
+        "name": "Qawwa tal-iċċarġjar"
+      }
+    },
+    "button": {
+      "simulate_refuel": {
+        "name": "Issimula mili tal-karburant"
+      },
+      "simulate_charge": {
+        "name": "Issimula l-iċċarġjar"
+      },
+      "simulate_trip": {
+        "name": "Issimula vjaġġ"
+      }
+    },
+    "binary_sensor": {
+      "charging": {
+        "name": "Iċċarġjar"
+      }
+    }
+  }
+}

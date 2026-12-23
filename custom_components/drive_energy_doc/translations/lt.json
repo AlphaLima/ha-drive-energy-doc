@@ -1,0 +1,521 @@
+{
+  "config": {
+    "error": {
+      "wa_invalid": "Meta atmetė prieigą prie WhatsApp: {detail}",
+      "tg_invalid": "Telegram prieigos raktas netinkamas: {detail}"
+    },
+    "abort": {
+      "seed_done": "Transporto priemonės nustatomos.",
+      "already_configured": "Jau sukonfigūruota."
+    },
+    "step": {
+      "welcome": {
+        "title": "Sveiki atvykę į Drive Energy Doc",
+        "description": "Vedlys per kelis žingsnius padės atlikti sąranką ir pabaigoje patikrins, kas veikia. Kaip duomenys turi patekti į jūsų žurnalą?",
+        "menu_options": {
+          "mode_sensors": "Iš mano automobilio jutiklių (automatiškai, rekomenduojama)",
+          "mode_photo": "Tik nuotrauka ir kvitu (jutiklių nereikia)"
+        }
+      },
+      "settings": {
+        "title": "Drive Energy Doc: nustatymai",
+        "description": "1 žingsnis: galioja visoms transporto priemonėms. Companion app kanalui paskyros nereikia, Telegram reikia boto, WhatsApp – Meta verslo paskyros. Tada iškart tęsiame su jūsų pirmąja transporto priemone.\n\n{ai_hint}",
+        "data": {
+          "channels": "Kaip Drive Energy Doc turi su jumis bendrauti?",
+          "price_provider": "Degalų kainų šaltinis",
+          "electric_price": "Elektros kaina €/kWh (tik EV, skaičius arba objektas)",
+          "ai_task_entity": "DI kvitams skaityti (tuščia = automatiškai Gemini)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Kainoms Vokietijoje. Nemokamas raktas creativecommons.tankerkoenig.de arba palikite tuščią (kvito pakanka).",
+        "data": {
+          "tankerkoenig_key": "Tankerkoenig API raktas (nemokamas, asmeninis)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Prisijungimo duomenys iš Meta kūrėjų portalo, žr. README. Webhook adresas: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Prieigos raktas (nuolatinis)",
+          "wa_phone_id": "Telefono numerio ID",
+          "wa_verify": "Webhook patvirtinimo raktas (jūsų pasirinkimas)",
+          "wa_secret": "Programos paslaptis",
+          "wa_template": "Šablono pavadinimas (WhatsApp šablonas su vienu kintamuoju, žinutėms po 24 val.)",
+          "wa_lang": "Šablono kalbos kodas"
+        }
+      },
+      "device": {
+        "title": "Perimti transporto priemonę iš integracijos",
+        "description": "2 žingsnis: pasirinkite savo automobilio įrenginį (iš gamintojo integracijos) ir Drive Energy Doc pasiūlys pavaros tipą, lygį, ridos skaitiklį ir vietos jutiklius. Viską patikrinsite kitame žingsnyje. Jei nieko nerasta, jutiklius ten įvesite rankiniu būdu.",
+        "data": {
+          "device_id": "Automobilio įrenginys (neprivaloma)"
+        }
+      },
+      "vehicle": {
+        "title": "Pridėti transporto priemonę",
+        "description": "{plate_preview}\n\n{image_preview}\n\nPaspaudus „Gerai“ pamatysite nupieštą numerio ženklą, kol dar niekas neišsaugota.",
+        "sections": {
+          "vehicle": {
+            "name": "Transporto priemonė",
+            "data": {
+              "name": "Pavadinimas",
+              "energy": "Pavara",
+              "phev": "Kištukinis hibridas (automobilis ir pildomas degalais, ir įkraunamas)",
+              "capacity": "Bakas / baterija (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Jutikliai (neprivaloma, automatiniam aptikimui)",
+            "data": {
+              "level_entity": "Degalų / įkrovos lygis (%)",
+              "odometer_entity": "Ridos skaitiklis",
+              "tracker_entity": "GPS padėtis (device_tracker)",
+              "power_entity": "Automobilio įkrovimo galia (neprivaloma, AC/DC aptikimui)",
+              "charge_type_entity": "Automobilio įkrovimo tipas (neprivaloma, jutiklis su AC/DC)",
+              "max_ac_kw": "Didžiausia automobilio AC įkrovimo galia (kW, numatyta 11)"
+            }
+          },
+          "look": {
+            "name": "Išvaizda ir kalba",
+            "data": {
+              "license_plate": "Registracijos numeris",
+              "plate_country": "Numerio ženklo šalis",
+              "vehicle_type": "Transporto priemonės tipas (pvz., BMW X1 20d)",
+              "language": "Boto atsakymų kalba (tuščia = kaip HA)",
+              "image_entity": "Transporto priemonės paveikslėlis (objektas)",
+              "image_upload": "Įkelti transporto priemonės paveikslėlį (turi pirmenybę)",
+              "image_remove": "Pašalinti įkeltą paveikslėlį"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Kištukinis hibridas",
+        "description": "Tik kištukiniams hibridams: baterijos lygis (%), kad būtų aptiktas įkrovimas, ir baterijos dydis kWh. Abu neprivalomi; be jutiklio įkrovimą registruojate kvitu, nuotrauka arba rankiniu būdu.",
+        "data": {
+          "level_entity_electric": "Baterijos įkrovos lygis (%, neprivaloma)",
+          "capacity_electric": "Baterijos talpa (kWh)"
+        }
+      },
+      "plate_preview": {
+        "title": "Patikrinkite numerio ženklą",
+        "description": "{plate_preview}\n\n{image_preview}\n\nTaip numerio ženklas nupieštas su pasirinkta šalimi. Ar tinka?",
+        "data": {
+          "ok": "Tinka, išsaugoti (nuimkite žymėjimą, jei norite grįžti ir pakeisti)"
+        }
+      },
+      "messaging_result": {
+        "title": "Bandymo rezultatas",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Išsaugoti",
+          "msg_again": "Siųsti dar kartą",
+          "msg_back": "Atgal į formą"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Push pranešimas į telefoną, palietus atidaromas skydelis.",
+        "data": {
+          "companion_on": "Kanalas aktyvus šiai transporto priemonei",
+          "notify_service": "Pranešimų paslauga (notify.mobile_app_…)",
+          "push_detect": "Push, kai aptinkamas degalų pylimas ir kai trūksta kvito",
+          "push_timing": "Pranešimo laikas",
+          "quick_link": "Push nuoroda: palietus tiesiogiai atidaromas fotografavimas (kamera)",
+          "test": "Siųsti bandomąjį pranešimą"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Atskiras botas arba atskiras pokalbis kiekvienai transporto priemonei.",
+        "data": {
+          "telegram_on": "Kanalas aktyvus šiai transporto priemonei",
+          "telegram_token": "Boto raktas",
+          "telegram_chat_id": "Jūsų pokalbio ID (ne boto: nusiųskite botui /start, jis jį parodys)",
+          "telegram_detect": "Pranešimas, kai aptinkamas degalų pylimas ir kai trūksta kvito",
+          "telegram_timing": "Pranešimo laikas",
+          "test": "Siųsti bandomąjį pranešimą"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "Vairuotojo numeris. Prisijungimo duomenys yra nustatymuose.",
+        "data": {
+          "whatsapp_on": "Kanalas aktyvus šiai transporto priemonei",
+          "wa_phone": "Vairuotojo mobiliojo telefono numeris (su šalies kodu, pvz., 491701234567)",
+          "whatsapp_detect": "Pranešimas, kai aptinkamas degalų pylimas ir kai trūksta kvito",
+          "whatsapp_timing": "Pranešimo laikas",
+          "test": "Siųsti bandomąjį pranešimą"
+        }
+      },
+      "wallbox": {
+        "title": "Namų įkrovimo stotelė (neprivaloma)",
+        "description": "Tik transporto priemonėms, kurios kraunamos namuose. Kištuko jutiklis baigia įkrovimą, kai kištukas ištraukiamas ir įkrovimas dar nėra pertraukoje (pvz., debesys kraunant saulės pertekliumi).\n\n{home_charging}\n\nStotelės be EV Home Charging skaitiklis ir galia įvedami vėliau skiltyje Konfigūruoti → Namų įkrovimo stotelė.",
+        "data": {
+          "plug_entity": "Kištukas: automobilis prijungtas (jutiklis, neprivaloma)"
+        }
+      },
+      "summary": {
+        "title": "Patikros ataskaita",
+        "description": "{report}\n\n✅ gerai · ⚠️ patikrinti · ℹ️ pastaba. Viską vėliau galima pakeisti skiltyje Konfigūruoti.",
+        "data": {
+          "ok": "Sukurti transporto priemonę dabar (nuimkite žymėjimą, jei norite grįžti į formą)"
+        }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "wa_invalid": "Meta atmetė prieigą prie WhatsApp: {detail}",
+      "tg_invalid": "Telegram prieigos raktas netinkamas: {detail}",
+      "no_odometer": "Odometro rodmuo nežinomas: įveskite paskutinio techninio aptarnavimo rodmenį."
+    },
+    "abort": {
+      "no_channel": "Šiai transporto priemonei dar nenustatytas joks kanalas (meniu „Messaging“).",
+      "not_loaded": "Transporto priemonė šiuo metu neįkelta.",
+      "not_ready": "Transporto priemonė dar neįkelta. Šiek tiek luktelėkite."
+    },
+    "step": {
+      "init": {
+        "menu_options": {
+          "general": "Kanalai, kainų šaltinis, DI",
+          "price_key": "Tankerkoenig raktas",
+          "whatsapp": "WhatsApp prieiga",
+          "basic": "Transporto priemonės duomenys",
+          "messaging_companion": "Companion app (push)",
+          "messaging_telegram": "Telegram",
+          "messaging_whatsapp": "WhatsApp",
+          "thresholds": "Degalų pylimo aptikimas (tikslus derinimas)",
+          "wallbox": "Namų įkrovimo stotelė (neprivaloma, eksperimentinė)",
+          "trips": "Kelionių žurnalas (atskiros kelionės)",
+          "service": "Techninė priežiūra (priminimas)",
+          "import": "Importuoti automobilio jutiklius"
+        }
+      },
+      "general": {
+        "title": "Bendra",
+        "description": "",
+        "data": {
+          "channels": "Kaip Drive Energy Doc turi su jumis bendrauti?",
+          "price_provider": "Degalų kainų šaltinis",
+          "electric_price": "Elektros kaina €/kWh (tik EV, skaičius arba objektas)",
+          "ai_task_entity": "DI kvitams skaityti (tuščia = automatiškai Gemini)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Kainoms Vokietijoje. Nemokamas raktas creativecommons.tankerkoenig.de arba palikite tuščią (kvito pakanka).",
+        "data": {
+          "tankerkoenig_key": "Tankerkoenig API raktas (nemokamas, asmeninis)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Prisijungimo duomenys iš Meta kūrėjų portalo, žr. README. Webhook adresas: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Prieigos raktas (nuolatinis)",
+          "wa_phone_id": "Telefono numerio ID",
+          "wa_verify": "Webhook patvirtinimo raktas (jūsų pasirinkimas)",
+          "wa_secret": "Programos paslaptis",
+          "wa_template": "Šablono pavadinimas (WhatsApp šablonas su vienu kintamuoju, žinutėms po 24 val.)",
+          "wa_lang": "Šablono kalbos kodas"
+        }
+      },
+      "basic": {
+        "title": "Transporto priemonės duomenys",
+        "description": "{plate_preview}\n\n{image_preview}\n\nPaspaudus „Gerai“ pamatysite nupieštą numerio ženklą, kol dar niekas neišsaugota.",
+        "sections": {
+          "vehicle": {
+            "name": "Transporto priemonė",
+            "data": {
+              "name": "Pavadinimas",
+              "energy": "Pavara",
+              "phev": "Kištukinis hibridas (automobilis ir pildomas degalais, ir įkraunamas)",
+              "capacity": "Bakas / baterija (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Jutikliai (neprivaloma, automatiniam aptikimui)",
+            "data": {
+              "level_entity": "Degalų / įkrovos lygis (%)",
+              "odometer_entity": "Ridos skaitiklis",
+              "tracker_entity": "GPS padėtis (device_tracker)",
+              "power_entity": "Automobilio įkrovimo galia (neprivaloma, AC/DC aptikimui)",
+              "charge_type_entity": "Automobilio įkrovimo tipas (neprivaloma, jutiklis su AC/DC)",
+              "max_ac_kw": "Didžiausia automobilio AC įkrovimo galia (kW, numatyta 11)"
+            }
+          },
+          "look": {
+            "name": "Išvaizda ir kalba",
+            "data": {
+              "license_plate": "Registracijos numeris",
+              "plate_country": "Numerio ženklo šalis",
+              "vehicle_type": "Transporto priemonės tipas (pvz., BMW X1 20d)",
+              "language": "Boto atsakymų kalba (tuščia = kaip HA)",
+              "image_entity": "Transporto priemonės paveikslėlis (objektas)",
+              "image_upload": "Įkelti transporto priemonės paveikslėlį (turi pirmenybę)",
+              "image_remove": "Pašalinti įkeltą paveikslėlį"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Kištukinis hibridas",
+        "description": "Tik kištukiniams hibridams: baterijos lygis (%), kad būtų aptiktas įkrovimas, ir baterijos dydis kWh. Abu neprivalomi; be jutiklio įkrovimą registruojate kvitu, nuotrauka arba rankiniu būdu.",
+        "data": {
+          "level_entity_electric": "Baterijos įkrovos lygis (%, neprivaloma)",
+          "capacity_electric": "Baterijos talpa (kWh)"
+        }
+      },
+      "thresholds": {
+        "title": "Degalų pylimo aptikimas (tikslus derinimas)",
+        "description": "Numatytosios reikšmės dažniausiai tinka.\n\nRamybės laikas baigia degalų pylimą. Įkrovimas (elektra) jį baigia tik tada, kai nežinomas nei kištuko jutiklis, nei padėtis, nei ridos skaitiklis. Kitu atveju jis lieka atviras per pertraukas (pvz., debesys kraunant saulės pertekliumi) ir baigiasi ištraukus kištuką, kai automobilis išvažiuoja arba po 48 valandų be padidėjimo. Norėdami baigti iškart, skydelyje naudokite mygtuką „Baigti įkrovimą dabar“.",
+        "data": {
+          "min_increase": "Mažiausias padidėjimas (%)",
+          "settle_seconds": "Ramybės laikas be padidėjimo (s), baigia degalų pylimą; įkrovimą tik be kištuko jutiklio / padėties",
+          "min_distance": "Mažiausias atstumas nuo degalinės (m)",
+          "require_distance": "Baigimui reikalauti atstumo nuo degalinės",
+          "grid_co2": "CO₂ vienai elektros kWh (g), CO₂ jutikliams"
+        }
+      },
+      "plate_preview": {
+        "title": "Patikrinkite numerio ženklą",
+        "description": "{plate_preview}\n\n{image_preview}\n\nTaip numerio ženklas nupieštas su pasirinkta šalimi. Ar tinka?",
+        "data": {
+          "ok": "Tinka, išsaugoti (nuimkite žymėjimą, jei norite grįžti ir pakeisti)"
+        }
+      },
+      "messaging_result": {
+        "title": "Bandymo rezultatas",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Išsaugoti",
+          "msg_again": "Siųsti dar kartą",
+          "msg_back": "Atgal į formą"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Push pranešimas į telefoną, palietus atidaromas skydelis.",
+        "data": {
+          "companion_on": "Kanalas aktyvus šiai transporto priemonei",
+          "notify_service": "Pranešimų paslauga (notify.mobile_app_…)",
+          "push_detect": "Push, kai aptinkamas degalų pylimas ir kai trūksta kvito",
+          "push_timing": "Pranešimo laikas",
+          "quick_link": "Push nuoroda: palietus tiesiogiai atidaromas fotografavimas (kamera)",
+          "test": "Siųsti bandomąjį pranešimą"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Atskiras botas arba atskiras pokalbis kiekvienai transporto priemonei.",
+        "data": {
+          "telegram_on": "Kanalas aktyvus šiai transporto priemonei",
+          "telegram_token": "Boto raktas",
+          "telegram_chat_id": "Jūsų pokalbio ID (ne boto: nusiųskite botui /start, jis jį parodys)",
+          "telegram_detect": "Pranešimas, kai aptinkamas degalų pylimas ir kai trūksta kvito",
+          "telegram_timing": "Pranešimo laikas",
+          "test": "Siųsti bandomąjį pranešimą"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "Vairuotojo numeris. Prisijungimo duomenys yra nustatymuose.",
+        "data": {
+          "whatsapp_on": "Kanalas aktyvus šiai transporto priemonei",
+          "wa_phone": "Vairuotojo mobiliojo telefono numeris (su šalies kodu, pvz., 491701234567)",
+          "whatsapp_detect": "Pranešimas, kai aptinkamas degalų pylimas ir kai trūksta kvito",
+          "whatsapp_timing": "Pranešimo laikas",
+          "test": "Siųsti bandomąjį pranešimą"
+        }
+      },
+      "wallbox": {
+        "title": "Namų įkrovimo stotelė (neprivaloma, eksperimentinė)",
+        "description": "Tik transporto priemonėms, kurios kraunamos namuose. Su stotelės energijos skaitikliu Drive Energy Doc perima tikrąją patiektą energiją (įskaitant įkrovimo nuostolius) ir iš jos išmoksta nuostolių. Jei automobilis krautas kitur arba du automobiliai kraunami vienu metu prie tos pačios stotelės, kiekis neperimamas ir lieka įvertis.",
+        "data": {
+          "wb_energy_entity": "Stotelės energijos skaitiklis (kWh, auga tik kraunant) – palikite tuščią, jei stotelę valdo EV Home Charging",
+          "wb_power_entity": "Stotelės įkrovimo galia (neprivaloma, tikslesnė pradžia)",
+          "wb_price_entity": "Įkrovimo kaina už kWh (jutiklis, pvz., mišri kaina; tuščia = elektros kaina iš nustatymų)",
+          "wb_solar_entity": "Saulės dalis įkrovime % (jutiklis, neprivaloma)",
+          "plug_entity": "Kištukas: automobilis prijungtas (jutiklis, neprivaloma; įkrovimas tada baigiasi tik ištraukus kištuką arba išvažiavus)"
+        }
+      },
+      "trips": {
+        "title": "Kelionių žurnalas",
+        "description": "Jutiklis „Yra automobilyje“: tekstinis jutiklis, kurį Spartieji veiksmai (Shortcuts) automatika nustato į automobilio pavadinimą (pvz., „Audi“), kai telefonas prisijungia prie automobilio Bluetooth, ir išvalo atsijungus; jis tiksliai identifikuoja automobilį. Jungiklis, pavyzdžiui, režimas Vairavimas, tik nurodo, kad asmuo yra kažkuriame automobilyje. Su techninės priežiūros priminimu (Konfigūruoti → Techninė priežiūra) „Techninė apžiūra artėja“ automatiškai įrašoma į kelionių žurnalą. Kelionių žurnalas: kelionės gaunamos iš automobilio ridos skaitiklio ir padėties, be šių jutiklių – iš vairuotojo telefono (tik kelionės virš maždaug 15 km/h). Pagal numatytuosius nustatymus pranešimų nėra; kas vairavo ir ar kelionė asmeninė, ar verslo, nustatote skydelyje. Jei norite, po kiekvienos kelionės klausia pranešimas su mygtukais (Companion app ir (arba) Telegram). Jei vairuotojas tik vienas, klausimas apie vairuotoją praleidžiamas. Pradžios ir tikslo adresas ieškomas per OpenStreetMap (Nominatim); siunčiama padėtis, suapvalinta maždaug iki 10 m.",
+        "data": {
+          "trips_on": "Registruoti atskiras keliones (kelionių žurnalas)",
+          "trip_drivers": "Vairuotojai, pvz., Alex=device_tracker.alex_phone, Sam (telefonas neprivalomas)",
+          "trip_gap_min": "Minutės stovint, kol kelionė laikoma baigta",
+          "trip_ask_driver": "Po kiekvienos kelionės klausti, kas vairavo (pranešimas)",
+          "trip_ask_purpose": "Po kiekvienos kelionės klausti, ar asmeninė, ar verslo (pranešimas)",
+          "trip_default_purpose": "Paskirtis, kai neklausiama",
+          "trip_notify_companion": "Siųsti klausimus į Companion app",
+          "trip_notify_telegram": "Siųsti klausimus į Telegram",
+          "trip_test": "Siųsti bandomąją kelionę (klausimai kaip realiu darbu; bandomoji kelionė po 30 minučių ištrinama)",
+          "trip_alert_entities": "Automobilio jutikliai, apie kuriuos pranešti (įspėjimas, padangų slėgis, alyvos lygis, techninė apžiūra, langai/durys …): prideda pastabą į kelionių žurnalą; siūloma pagal automobilio įrenginį",
+          "trip_car_signals": "Jutiklis „Yra automobilyje“ kiekvienam vairuotojui, pvz., Alex=input_text.alex_in_car, Sam=binary_sensor.sam_driving_focus"
+        }
+      },
+      "service": {
+        "title": "Techninės priežiūros priminimas",
+        "description": "Jutiklis „Kita techninė priežiūra po“ skaičiuoja atstumą iki kitos techninės priežiūros ir tampa neigiamas, kai ji pavėluota. Intervalas 0 išjungia priminimą. Po techninės priežiūros pažymėkite „Techninė priežiūra atlikta dabar“: dabartinis ridos skaitiklio rodmuo tada laikomas priežiūros rodmeniu.",
+        "data": {
+          "service_interval": "Atstumas iki kitos techninės priežiūros",
+          "service_odometer": "Ridos skaitiklis per paskutinę techninę priežiūrą (tuščia: dabartinis rodmuo)",
+          "service_now": "Techninė priežiūra atlikta dabar (dabartinis ridos skaitiklis)"
+        }
+      },
+      "import": {
+        "title": "Importuoti automobilio jutiklius",
+        "description": "Pasirinkite automobilio įrenginį iš jo integracijos (pvz., Audi Connect, BMW, Tesla). Ridos skaitiklis, padėtis, degalų arba įkrovos lygis, įkrovimo galia ir kelionių žurnalo įspėjimų jutikliai (padangų slėgis, įspėjimai, alyvos lygis, techninė apžiūra, langai …) aptinkami automatiškai. Prieš išsaugant matote, kas bus pritaikyta.",
+        "data": {
+          "device_id": "Automobilio įrenginys",
+          "overwrite": "Pakeisti esamus įrašus (kitaip užpildomi tik tušti laukai)"
+        }
+      },
+      "import_result": {
+        "title": "Importo rezultatas",
+        "description": "Tai bus pritaikyta (spauskite Pateikti, kad išsaugotumėte):\n\n{result}"
+      }
+    }
+  },
+  "exceptions": {
+    "vehicle_not_found": {
+      "message": "Transporto priemonė nerasta"
+    },
+    "no_odometer_service": {
+      "message": "Odometro rodmuo nežinomas: nurodykite lauką „odometras“."
+    },
+    "bad_trip_range": {
+      "message": "Pabaiga turi būti po pradžios, o atstumas turi būti didesnis nei 0."
+    },
+    "channel_failed": {
+      "message": "{channel}: {detail}"
+    }
+  },
+  "selector": {
+    "channels": {
+      "options": {
+        "companion": "Companion app (push, nuotrauka Drive Energy Doc skydelyje)",
+        "telegram": "Telegram",
+        "whatsapp": "WhatsApp"
+      }
+    },
+    "push_timing": {
+      "options": {
+        "auto": "Automatiškai (degalai: pradžioje, elektra: pabaigoje)",
+        "start": "Degalų pylimo / įkrovimo pradžioje",
+        "end": "Degalų pylimo / įkrovimo pabaigoje",
+        "none": "Be pranešimo"
+      }
+    },
+    "provider": {
+      "options": {
+        "auto": "Automatiškai pagal šalį",
+        "none": "Nėra (tik kvitas)",
+        "tankerkoenig": "Tankerkoenig (DE, raktas)",
+        "econtrol_at": "E-Control (AT, be rakto)",
+        "prix_fr": "prix-carburants (FR, be rakto)",
+        "minetur_es": "MINETUR (ES, be rakto)",
+        "mimit_it": "MIMIT Osservaprezzi (IT, be rakto)"
+      }
+    },
+    "energy": {
+      "options": {
+        "diesel": "Dyzelinas",
+        "e5": "Benzinas E5",
+        "e10": "Benzinas E10",
+        "lpg": "SND (autodujos)",
+        "electric": "Elektra"
+      }
+    },
+    "test_channel": {
+      "options": {
+        "whatsapp": "WhatsApp",
+        "telegram": "Telegram",
+        "companion": "Companion app",
+        "all": "Visi sukonfigūruoti kanalai"
+      }
+    },
+    "trip_purpose": {
+      "options": {
+        "none": "Nėra (nustatoma skydelyje)",
+        "private": "Asmeninė",
+        "business": "Verslo"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Būsena",
+        "state": {
+          "idle": "Neveikia",
+          "candidate": "Aptiktas padidėjimas",
+          "refuelling": "Degalų pylimas"
+        }
+      },
+      "last_refuel": {
+        "name": "Paskutinis degalų pylimas"
+      },
+      "last_price": {
+        "name": "Paskutinė kaina"
+      },
+      "consumption": {
+        "name": "Sąnaudos (paskutinių 5 vidurkis)"
+      },
+      "consumption_electric": {
+        "name": "Elektros sąnaudos (paskutinių 5 vidurkis)"
+      },
+      "cost_12m": {
+        "name": "Išlaidos per 12 mėnesių"
+      },
+      "odometer": {
+        "name": "Ridos skaitiklis"
+      },
+      "cost_100km_12m": {
+        "name": "Išlaidos 100 atstumo vienetų (12 mėnesių)"
+      },
+      "solar_12m": {
+        "name": "Saulės dalis (12 mėnesių)"
+      },
+      "loss_12m": {
+        "name": "Įkrovimo nuostoliai (12 mėnesių)"
+      },
+      "co2_12m": {
+        "name": "CO₂ (12 mėnesių)"
+      },
+      "co2_km_12m": {
+        "name": "CO₂ vienam atstumo vienetui (12 mėnesių)"
+      },
+      "next_service": {
+        "name": "Kita techninė priežiūra po"
+      },
+      "live_kwh": {
+        "name": "Įkrovimo energija"
+      },
+      "live_power": {
+        "name": "Įkrovimo galia"
+      }
+    },
+    "button": {
+      "simulate_refuel": {
+        "name": "Imituoti degalų pylimą"
+      },
+      "simulate_charge": {
+        "name": "Imituoti įkrovimą"
+      },
+      "simulate_trip": {
+        "name": "Imituoti kelionę"
+      }
+    },
+    "binary_sensor": {
+      "charging": {
+        "name": "Įkrovimas"
+      }
+    }
+  }
+}

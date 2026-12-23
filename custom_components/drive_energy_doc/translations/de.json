@@ -159,7 +159,7 @@
     },
     "abort": {
       "seed_done": "Fahrzeuge werden eingerichtet.",
-      "already_configured": "Exists already."
+      "already_configured": "Bereits eingerichtet."
     },
     "error": {
       "wa_invalid": "WhatsApp-Zugang von Meta abgelehnt: {detail}",
@@ -178,7 +178,10 @@
           "messaging_telegram": "Telegram",
           "messaging_whatsapp": "WhatsApp",
           "thresholds": "Tankerkennung (Feintuning)",
-          "wallbox": "Heim-Wallbox (optional, experimentell)"
+          "wallbox": "Heim-Wallbox (optional, experimentell)",
+          "trips": "Fahrtenbuch (Einzelfahrten)",
+          "service": "Wartung (Erinnerung)",
+          "import": "Auto-Sensoren importieren"
         }
       },
       "general": {
@@ -328,15 +331,55 @@
           "wb_solar_entity": "Solaranteil der Ladung in % (Sensor, optional)",
           "plug_entity": "Stecker: Auto angesteckt (Sensor, optional; die Ladung endet dann erst beim Abstecken oder Wegfahren)"
         }
+      },
+      "trips": {
+        "title": "Fahrtenbuch",
+        "description": "Sensor „sitzt im Auto“: Ein Text-Sensor, den eine Kurzbefehl-Automation beim Verbinden mit dem Bluetooth des Autos auf den Namen des Autos setzt (z. B. „Audi“) und beim Trennen leert, erkennt das Auto genau. Ein Schalter wie der Fokus „Fahren“ sagt nur, dass er in irgendeinem Auto sitzt. Bei einer Wartungs-Erinnerung (Konfigurieren → Wartung) steht „Inspektion fällig“ automatisch im Fahrtenbuch. Fahrtenbuch: Fahrten kommen aus Kilometerstand und Position des Autos, ohne diese Sensoren vom Handy des Fahrers (nur Fahrten ab etwa 15 km/h). Standardmäßig gibt es keine Mitteilungen; wer gefahren ist und ob privat oder dienstlich, trägst du im Panel ein. Wenn du es möchtest, fragt nach jeder Fahrt eine Mitteilung mit Tasten (Companion-App und/oder Telegram). Bei nur einem Fahrer entfällt die Frage nach dem Fahrer. Die Anschrift von Start und Ziel wird über OpenStreetMap (Nominatim) ermittelt, dabei wird die auf etwa 10 m gerundete Position gesendet.",
+        "data": {
+          "trips_on": "Einzelfahrten aufzeichnen (Fahrtenbuch)",
+          "trip_drivers": "Fahrer, z. B. Anna=device_tracker.handy_anna, Ben (Handy optional)",
+          "trip_gap_min": "Stillstand in Minuten, bis eine Fahrt als beendet gilt",
+          "trip_ask_driver": "Nach jeder Fahrt per Mitteilung fragen, wer gefahren ist",
+          "trip_ask_purpose": "Nach jeder Fahrt per Mitteilung fragen, ob privat oder dienstlich",
+          "trip_default_purpose": "Zweck, wenn nicht gefragt wird",
+          "trip_notify_companion": "Fragen an die Companion-App senden",
+          "trip_notify_telegram": "Fragen an Telegram senden",
+          "trip_test": "Testfahrt senden (Fragen wie im Betrieb; die Testfahrt wird nach 30 Minuten gelöscht)",
+          "trip_alert_entities": "Sensoren des Autos melden (Warnung, Reifendruck, Ölstand, Inspektion, Fenster/Türen …): Meldung ins Fahrtenbuch eintragen; vorgeschlagen aus dem Gerät des Autos",
+          "trip_car_signals": "Sensor „sitzt im Auto“ je Fahrer, z. B. Anna=input_text.anna_im_auto, Ben=binary_sensor.ben_fokus_fahren"
+        }
+      },
+      "service": {
+        "title": "Wartungs-Erinnerung",
+        "description": "Der Sensor „Nächste Wartung in“ zählt die Strecke bis zur nächsten Wartung herunter und wird negativ, wenn sie überfällig ist. Intervall 0 schaltet die Erinnerung aus. Nach einer Wartung „Wartung jetzt erledigt“ ankreuzen: der aktuelle Kilometerstand gilt dann als Stand der Wartung.",
+        "data": {
+          "service_interval": "Abstand bis zur nächsten Wartung",
+          "service_odometer": "Kilometerstand bei der letzten Wartung (leer: aktueller Stand)",
+          "service_now": "Wartung jetzt erledigt (aktueller Kilometerstand)"
+        }
+      },
+      "import": {
+        "title": "Sensoren des Autos importieren",
+        "description": "Wähle das Gerät des Autos aus seiner Integration (z. B. Audi Connect, BMW, Tesla). Kilometerstand, Position, Füll- bzw. Ladestand, Ladeleistung und die Meldesensoren fürs Fahrtenbuch (Reifendruck, Warnungen, Ölstand, Inspektion, Fenster …) werden automatisch erkannt. Du siehst vor dem Speichern, was übernommen wird.",
+        "data": {
+          "device_id": "Gerät des Autos",
+          "overwrite": "Vorhandene Einträge ersetzen (sonst nur leere Felder füllen)"
+        }
+      },
+      "import_result": {
+        "title": "Ergebnis des Imports",
+        "description": "Das wird übernommen (mit „Absenden“ speichern):\n\n{result}"
       }
     },
     "error": {
       "wa_invalid": "WhatsApp-Zugang von Meta abgelehnt: {detail}",
-      "tg_invalid": "Telegram-Token ungültig: {detail}"
+      "tg_invalid": "Telegram-Token ungültig: {detail}",
+      "no_odometer": "Kein Kilometerstand bekannt: bitte den Stand der letzten Wartung eintragen."
     },
     "abort": {
       "no_channel": "Bei diesem Fahrzeug ist noch kein Kanal eingerichtet (Menü „Kommunikation“).",
-      "not_loaded": "Das Fahrzeug ist gerade nicht geladen."
+      "not_loaded": "Das Fahrzeug ist gerade nicht geladen.",
+      "not_ready": "Das Fahrzeug ist noch nicht geladen. Bitte kurz warten."
     }
   },
   "selector": {
@@ -381,6 +424,13 @@
         "telegram": "Telegram",
         "companion": "Companion-App",
         "all": "Alle eingerichteten Kanäle"
+      }
+    },
+    "trip_purpose": {
+      "options": {
+        "none": "Keiner (im Panel eintragen)",
+        "private": "Privat",
+        "business": "Dienstlich"
       }
     }
   },
@@ -443,12 +493,29 @@
       },
       "simulate_charge": {
         "name": "Ladevorgang simulieren"
+      },
+      "simulate_trip": {
+        "name": "Einzelfahrt simulieren"
       }
     },
     "binary_sensor": {
       "charging": {
         "name": "Laufende Ladung"
       }
+    }
+  },
+  "exceptions": {
+    "vehicle_not_found": {
+      "message": "Fahrzeug nicht gefunden"
+    },
+    "no_odometer_service": {
+      "message": "Kein Kilometerstand bekannt: bitte „odometer“ angeben."
+    },
+    "bad_trip_range": {
+      "message": "Das Ende muss nach dem Start liegen und die Strecke größer als 0 sein."
+    },
+    "channel_failed": {
+      "message": "{channel}: {detail}"
     }
   }
 }

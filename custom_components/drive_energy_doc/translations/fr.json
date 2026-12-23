@@ -1,0 +1,521 @@
+{
+  "config": {
+    "error": {
+      "wa_invalid": "Accès WhatsApp refusé par Meta : {detail}",
+      "tg_invalid": "Jeton Telegram non valide : {detail}"
+    },
+    "abort": {
+      "seed_done": "Les véhicules sont en cours de configuration.",
+      "already_configured": "Déjà configuré."
+    },
+    "step": {
+      "welcome": {
+        "title": "Bienvenue dans Drive Energy Doc",
+        "description": "L’assistant vous guide dans la configuration en quelques étapes et vérifie à la fin ce qui fonctionne. Comment les données doivent-elles arriver dans votre journal ?",
+        "menu_options": {
+          "mode_sensors": "Depuis les capteurs de ma voiture (automatique, recommandé)",
+          "mode_photo": "Uniquement par photo et ticket (aucun capteur nécessaire)"
+        }
+      },
+      "settings": {
+        "title": "Drive Energy Doc : paramètres",
+        "description": "Étape 1 : s’applique à tous les véhicules. Le canal Companion app ne nécessite aucun compte, Telegram nécessite un bot et WhatsApp un compte professionnel Meta. Nous continuons ensuite directement avec votre premier véhicule.\n\n{ai_hint}",
+        "data": {
+          "channels": "Comment Drive Energy Doc doit-il communiquer avec vous ?",
+          "price_provider": "Source des prix des carburants",
+          "electric_price": "Prix de l’électricité €/kWh (VE uniquement, nombre ou entité)",
+          "ai_task_entity": "IA pour lire les tickets (vide = Gemini automatiquement)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Pour les prix en Allemagne. Clé gratuite sur creativecommons.tankerkoenig.de, ou laissez vide (le ticket suffit).",
+        "data": {
+          "tankerkoenig_key": "Clé API Tankerkoenig (gratuite, personnelle)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Identifiants du portail développeur Meta, voir le README. Adresse du webhook : /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Jeton d’accès (permanent)",
+          "wa_phone_id": "ID du numéro de téléphone",
+          "wa_verify": "Jeton de vérification du webhook (au choix)",
+          "wa_secret": "Secret de l’application",
+          "wa_template": "Nom du modèle (modèle WhatsApp avec une variable, pour les messages après 24 h)",
+          "wa_lang": "Code de langue du modèle"
+        }
+      },
+      "device": {
+        "title": "Reprendre un véhicule depuis une intégration",
+        "description": "Étape 2 : choisissez l’appareil de votre voiture (issu de l’intégration de votre constructeur) et Drive Energy Doc propose les capteurs de motorisation, de niveau, de compteur kilométrique et de position. Vous vérifiez tout à l’étape suivante. Si rien n’est trouvé, vous saisissez les capteurs à la main à cette étape.",
+        "data": {
+          "device_id": "Appareil de la voiture (facultatif)"
+        }
+      },
+      "vehicle": {
+        "title": "Ajouter un véhicule",
+        "description": "{plate_preview}\n\n{image_preview}\n\nAprès « OK », vous voyez la plaque dessinée avant que quoi que ce soit ne soit enregistré.",
+        "sections": {
+          "vehicle": {
+            "name": "Véhicule",
+            "data": {
+              "name": "Nom",
+              "energy": "Motorisation",
+              "phev": "Hybride rechargeable (la voiture fait le plein et se branche)",
+              "capacity": "Réservoir / batterie (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Capteurs (facultatif, pour la détection automatique)",
+            "data": {
+              "level_entity": "Niveau de carburant / de charge (%)",
+              "odometer_entity": "Compteur kilométrique",
+              "tracker_entity": "Position GPS (device_tracker)",
+              "power_entity": "Puissance de charge de la voiture (facultatif, pour AC/DC)",
+              "charge_type_entity": "Type de charge de la voiture (facultatif, capteur avec AC/DC)",
+              "max_ac_kw": "Puissance de charge AC maximale de la voiture (kW, 11 par défaut)"
+            }
+          },
+          "look": {
+            "name": "Apparence et langue",
+            "data": {
+              "license_plate": "Plaque d’immatriculation",
+              "plate_country": "Pays de la plaque",
+              "vehicle_type": "Type de véhicule (p. ex. BMW X1 20d)",
+              "language": "Langue de réponse du bot (vide = comme HA)",
+              "image_entity": "Image du véhicule (entité)",
+              "image_upload": "Téléverser une image du véhicule (prioritaire)",
+              "image_remove": "Supprimer l’image téléversée"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Hybride rechargeable",
+        "description": "Hybrides rechargeables uniquement : niveau de la batterie (%) pour détecter la charge, et capacité de la batterie en kWh. Les deux sont facultatifs ; sans capteur, vous enregistrez les charges par ticket, photo ou à la main.",
+        "data": {
+          "level_entity_electric": "Niveau de charge de la batterie (%, facultatif)",
+          "capacity_electric": "Capacité de la batterie (kWh)"
+        }
+      },
+      "plate_preview": {
+        "title": "Vérifier la plaque",
+        "description": "{plate_preview}\n\n{image_preview}\n\nVoici comment la plaque est dessinée avec le pays choisi. Est-ce correct ?",
+        "data": {
+          "ok": "Correct, enregistrer (décochez pour revenir en arrière et modifier)"
+        }
+      },
+      "messaging_result": {
+        "title": "Résultat du test",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Enregistrer",
+          "msg_again": "Renvoyer",
+          "msg_back": "Retour au formulaire"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Notification push sur votre téléphone ; un appui ouvre le panneau.",
+        "data": {
+          "companion_on": "Canal actif pour ce véhicule",
+          "notify_service": "Service de notification (notify.mobile_app_…)",
+          "push_detect": "Push lorsqu’un plein est détecté et lorsqu’un ticket manque",
+          "push_timing": "Moment du message",
+          "quick_link": "Lien dans le push : un appui ouvre directement la prise de photo (appareil photo)",
+          "test": "Envoyer un message de test"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Bot propre ou conversation propre par véhicule.",
+        "data": {
+          "telegram_on": "Canal actif pour ce véhicule",
+          "telegram_token": "Jeton du bot",
+          "telegram_chat_id": "Votre ID de chat (pas celui du bot : envoyez /start au bot, il vous l’indique)",
+          "telegram_detect": "Message lorsqu’un plein est détecté et lorsqu’un ticket manque",
+          "telegram_timing": "Moment du message",
+          "test": "Envoyer un message de test"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "Le numéro du conducteur. Les données d’accès se trouvent dans les paramètres.",
+        "data": {
+          "whatsapp_on": "Canal actif pour ce véhicule",
+          "wa_phone": "Numéro de mobile du conducteur (avec indicatif du pays, p. ex. 491701234567)",
+          "whatsapp_detect": "Message lorsqu’un plein est détecté et lorsqu’un ticket manque",
+          "whatsapp_timing": "Moment du message",
+          "test": "Envoyer un message de test"
+        }
+      },
+      "wallbox": {
+        "title": "Wallbox domestique (facultatif)",
+        "description": "Uniquement pour les véhicules qui se rechargent à domicile. Un capteur de branchement met fin à une charge au débranchement, et non lors d’une simple pause (p. ex. nuages pendant la charge sur excédent solaire).\n\n{home_charging}\n\nLe compteur et la puissance d’une wallbox sans EV Home Charging se saisissent plus tard sous Configurer → Wallbox domestique.",
+        "data": {
+          "plug_entity": "Prise : voiture branchée (capteur, facultatif)"
+        }
+      },
+      "summary": {
+        "title": "Rapport de vérification",
+        "description": "{report}\n\n✅ correct · ⚠️ à vérifier · ℹ️ remarque. Tout peut être modifié plus tard sous Configurer.",
+        "data": {
+          "ok": "Créer le véhicule maintenant (décochez pour revenir au formulaire)"
+        }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "wa_invalid": "Accès WhatsApp refusé par Meta : {detail}",
+      "tg_invalid": "Jeton Telegram non valide : {detail}",
+      "no_odometer": "Kilométrage inconnu : veuillez saisir le relevé du dernier entretien."
+    },
+    "abort": {
+      "no_channel": "Aucun canal n’est encore configuré pour ce véhicule (menu « Messaging »).",
+      "not_loaded": "Le véhicule n’est pas chargé pour le moment.",
+      "not_ready": "Le véhicule n’est pas encore chargé. Veuillez patienter un instant."
+    },
+    "step": {
+      "init": {
+        "menu_options": {
+          "general": "Canaux, source des prix, IA",
+          "price_key": "Clé Tankerkoenig",
+          "whatsapp": "Accès WhatsApp",
+          "basic": "Données du véhicule",
+          "messaging_companion": "Companion app (push)",
+          "messaging_telegram": "Telegram",
+          "messaging_whatsapp": "WhatsApp",
+          "thresholds": "Détection des pleins (réglage fin)",
+          "wallbox": "Wallbox domestique (facultatif, expérimental)",
+          "trips": "Carnet de bord (trajets individuels)",
+          "service": "Entretien (rappel)",
+          "import": "Importer les capteurs de la voiture"
+        }
+      },
+      "general": {
+        "title": "Général",
+        "description": "",
+        "data": {
+          "channels": "Comment Drive Energy Doc doit-il communiquer avec vous ?",
+          "price_provider": "Source des prix des carburants",
+          "electric_price": "Prix de l’électricité €/kWh (VE uniquement, nombre ou entité)",
+          "ai_task_entity": "IA pour lire les tickets (vide = Gemini automatiquement)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Pour les prix en Allemagne. Clé gratuite sur creativecommons.tankerkoenig.de, ou laissez vide (le ticket suffit).",
+        "data": {
+          "tankerkoenig_key": "Clé API Tankerkoenig (gratuite, personnelle)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Identifiants du portail développeur Meta, voir le README. Adresse du webhook : /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Jeton d’accès (permanent)",
+          "wa_phone_id": "ID du numéro de téléphone",
+          "wa_verify": "Jeton de vérification du webhook (au choix)",
+          "wa_secret": "Secret de l’application",
+          "wa_template": "Nom du modèle (modèle WhatsApp avec une variable, pour les messages après 24 h)",
+          "wa_lang": "Code de langue du modèle"
+        }
+      },
+      "basic": {
+        "title": "Données du véhicule",
+        "description": "{plate_preview}\n\n{image_preview}\n\nAprès « OK », vous voyez la plaque dessinée avant que quoi que ce soit ne soit enregistré.",
+        "sections": {
+          "vehicle": {
+            "name": "Véhicule",
+            "data": {
+              "name": "Nom",
+              "energy": "Motorisation",
+              "phev": "Hybride rechargeable (la voiture fait le plein et se branche)",
+              "capacity": "Réservoir / batterie (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Capteurs (facultatif, pour la détection automatique)",
+            "data": {
+              "level_entity": "Niveau de carburant / de charge (%)",
+              "odometer_entity": "Compteur kilométrique",
+              "tracker_entity": "Position GPS (device_tracker)",
+              "power_entity": "Puissance de charge de la voiture (facultatif, pour AC/DC)",
+              "charge_type_entity": "Type de charge de la voiture (facultatif, capteur avec AC/DC)",
+              "max_ac_kw": "Puissance de charge AC maximale de la voiture (kW, 11 par défaut)"
+            }
+          },
+          "look": {
+            "name": "Apparence et langue",
+            "data": {
+              "license_plate": "Plaque d’immatriculation",
+              "plate_country": "Pays de la plaque",
+              "vehicle_type": "Type de véhicule (p. ex. BMW X1 20d)",
+              "language": "Langue de réponse du bot (vide = comme HA)",
+              "image_entity": "Image du véhicule (entité)",
+              "image_upload": "Téléverser une image du véhicule (prioritaire)",
+              "image_remove": "Supprimer l’image téléversée"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Hybride rechargeable",
+        "description": "Hybrides rechargeables uniquement : niveau de la batterie (%) pour détecter la charge, et capacité de la batterie en kWh. Les deux sont facultatifs ; sans capteur, vous enregistrez les charges par ticket, photo ou à la main.",
+        "data": {
+          "level_entity_electric": "Niveau de charge de la batterie (%, facultatif)",
+          "capacity_electric": "Capacité de la batterie (kWh)"
+        }
+      },
+      "thresholds": {
+        "title": "Détection des pleins (réglage fin)",
+        "description": "Les valeurs par défaut conviennent en général.\n\nLe temps de repos met fin à un plein. Une charge (électrique) ne se termine ainsi que lorsque ni un capteur de branchement ni la position ou le compteur kilométrique ne sont connus. Sinon, elle reste ouverte pendant les pauses (p. ex. nuages pendant la charge sur excédent solaire) et se termine au débranchement, au départ de la voiture ou après 48 heures sans hausse. Pour la terminer immédiatement, utilisez le bouton « Terminer la charge maintenant » dans le panneau.",
+        "data": {
+          "min_increase": "Hausse minimale (%)",
+          "settle_seconds": "Temps de repos sans hausse (s), met fin au plein ; charge uniquement sans capteur de branchement/position",
+          "min_distance": "Distance minimale par rapport à la station (m)",
+          "require_distance": "Exiger l’éloignement de la station pour terminer",
+          "grid_co2": "CO₂ par kWh d’électricité (g), pour les capteurs de CO₂"
+        }
+      },
+      "plate_preview": {
+        "title": "Vérifier la plaque",
+        "description": "{plate_preview}\n\n{image_preview}\n\nVoici comment la plaque est dessinée avec le pays choisi. Est-ce correct ?",
+        "data": {
+          "ok": "Correct, enregistrer (décochez pour revenir en arrière et modifier)"
+        }
+      },
+      "messaging_result": {
+        "title": "Résultat du test",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Enregistrer",
+          "msg_again": "Renvoyer",
+          "msg_back": "Retour au formulaire"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Notification push sur votre téléphone ; un appui ouvre le panneau.",
+        "data": {
+          "companion_on": "Canal actif pour ce véhicule",
+          "notify_service": "Service de notification (notify.mobile_app_…)",
+          "push_detect": "Push lorsqu’un plein est détecté et lorsqu’un ticket manque",
+          "push_timing": "Moment du message",
+          "quick_link": "Lien dans le push : un appui ouvre directement la prise de photo (appareil photo)",
+          "test": "Envoyer un message de test"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Bot propre ou conversation propre par véhicule.",
+        "data": {
+          "telegram_on": "Canal actif pour ce véhicule",
+          "telegram_token": "Jeton du bot",
+          "telegram_chat_id": "Votre ID de chat (pas celui du bot : envoyez /start au bot, il vous l’indique)",
+          "telegram_detect": "Message lorsqu’un plein est détecté et lorsqu’un ticket manque",
+          "telegram_timing": "Moment du message",
+          "test": "Envoyer un message de test"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "Le numéro du conducteur. Les données d’accès se trouvent dans les paramètres.",
+        "data": {
+          "whatsapp_on": "Canal actif pour ce véhicule",
+          "wa_phone": "Numéro de mobile du conducteur (avec indicatif du pays, p. ex. 491701234567)",
+          "whatsapp_detect": "Message lorsqu’un plein est détecté et lorsqu’un ticket manque",
+          "whatsapp_timing": "Moment du message",
+          "test": "Envoyer un message de test"
+        }
+      },
+      "wallbox": {
+        "title": "Wallbox domestique (facultatif, expérimental)",
+        "description": "Uniquement pour les véhicules qui se rechargent à domicile. Avec le compteur d’énergie de la wallbox, Drive Energy Doc prend l’énergie réellement fournie (pertes de charge comprises) et en apprend les pertes. Si la voiture a été rechargée ailleurs ou si deux voitures se rechargent en même temps sur la même wallbox, la quantité n’est pas reprise et l’estimation est conservée.",
+        "data": {
+          "wb_energy_entity": "Compteur d’énergie de la wallbox (kWh, n’augmente que pendant la charge) – laissez vide si EV Home Charging pilote la wallbox",
+          "wb_power_entity": "Puissance de charge de la wallbox (facultatif, démarrage plus précis)",
+          "wb_price_entity": "Prix par kWh de la charge (capteur, p. ex. prix mixte ; vide = prix de l’électricité des paramètres)",
+          "wb_solar_entity": "Part solaire de la charge en % (capteur, facultatif)",
+          "plug_entity": "Prise : voiture branchée (capteur, facultatif ; la charge ne se termine alors qu’au débranchement ou au départ de la voiture)"
+        }
+      },
+      "trips": {
+        "title": "Carnet de bord",
+        "description": "Capteur « Est dans la voiture » : un capteur de texte qu’une automatisation Raccourcis définit sur le nom de la voiture (p. ex. « Audi ») lorsque le téléphone se connecte au Bluetooth de la voiture, et qu’elle efface à la déconnexion ; il identifie précisément la voiture. Un interrupteur comme le mode Conduite indique seulement que la personne se trouve dans une voiture quelconque. Avec un rappel d’entretien (Configurer → Entretien), « Révision à prévoir » est ajouté automatiquement au carnet de bord. Carnet de bord : les trajets proviennent du compteur kilométrique et de la position de la voiture, et, sans ces capteurs, du téléphone du conducteur (uniquement les trajets au-dessus d’environ 15 km/h). Par défaut, il n’y a pas de notifications ; vous indiquez dans le panneau qui conduisait et si le trajet était privé ou professionnel. Si vous le souhaitez, une notification avec des boutons pose la question après chaque trajet (Companion app et/ou Telegram). Avec un seul conducteur, la question du conducteur est ignorée. L’adresse de départ et de destination est recherchée via OpenStreetMap (Nominatim) ; la position arrondie à environ 10 m est envoyée.",
+        "data": {
+          "trips_on": "Enregistrer les trajets individuels (carnet de bord)",
+          "trip_drivers": "Conducteurs, p. ex. Alex=device_tracker.alex_phone, Sam (téléphone facultatif)",
+          "trip_gap_min": "Minutes à l’arrêt avant qu’un trajet soit considéré comme terminé",
+          "trip_ask_driver": "Demander qui conduisait après chaque trajet (notification)",
+          "trip_ask_purpose": "Demander privé ou professionnel après chaque trajet (notification)",
+          "trip_default_purpose": "Motif lorsqu’on ne demande pas",
+          "trip_notify_companion": "Envoyer les questions à la Companion app",
+          "trip_notify_telegram": "Envoyer les questions à Telegram",
+          "trip_test": "Envoyer un trajet de test (questions comme en fonctionnement réel ; le trajet de test est supprimé après 30 minutes)",
+          "trip_alert_entities": "Capteurs de la voiture à signaler (avertissement, pression des pneus, niveau d’huile, révision, vitres/portes …) : ajoute une note au carnet de bord ; proposés à partir de l’appareil de la voiture",
+          "trip_car_signals": "Capteur « Est dans la voiture » par conducteur, p. ex. Alex=input_text.alex_in_car, Sam=binary_sensor.sam_driving_focus"
+        }
+      },
+      "service": {
+        "title": "Rappel d’entretien",
+        "description": "Le capteur « Prochain entretien dans » décompte la distance jusqu’au prochain entretien et devient négatif en cas de retard. Un intervalle de 0 désactive le rappel. Après un entretien, cochez « Entretien effectué maintenant » : le compteur kilométrique actuel est alors pris comme relevé d’entretien.",
+        "data": {
+          "service_interval": "Distance jusqu’au prochain entretien",
+          "service_odometer": "Compteur kilométrique au dernier entretien (vide : relevé actuel)",
+          "service_now": "Entretien effectué maintenant (compteur kilométrique actuel)"
+        }
+      },
+      "import": {
+        "title": "Importer les capteurs de la voiture",
+        "description": "Choisissez l’appareil de la voiture dans son intégration (p. ex. Audi Connect, BMW, Tesla). Le compteur kilométrique, la position, le niveau de carburant ou de charge, la puissance de charge et les capteurs d’alerte du carnet de bord (pression des pneus, avertissements, niveau d’huile, révision, vitres …) sont détectés automatiquement. Vous voyez ce qui sera appliqué avant l’enregistrement.",
+        "data": {
+          "device_id": "Appareil de la voiture",
+          "overwrite": "Remplacer les entrées existantes (sinon, seuls les champs vides sont remplis)"
+        }
+      },
+      "import_result": {
+        "title": "Résultat de l’importation",
+        "description": "Ceci sera appliqué (appuyez sur Envoyer pour enregistrer) :\n\n{result}"
+      }
+    }
+  },
+  "exceptions": {
+    "vehicle_not_found": {
+      "message": "Véhicule introuvable"
+    },
+    "no_odometer_service": {
+      "message": "Kilométrage inconnu : veuillez renseigner le champ « kilométrage »."
+    },
+    "bad_trip_range": {
+      "message": "La fin doit être postérieure au début et la distance doit être supérieure à 0."
+    },
+    "channel_failed": {
+      "message": "{channel} : {detail}"
+    }
+  },
+  "selector": {
+    "channels": {
+      "options": {
+        "companion": "Companion app (push, photo dans le panneau Drive Energy Doc)",
+        "telegram": "Telegram",
+        "whatsapp": "WhatsApp"
+      }
+    },
+    "push_timing": {
+      "options": {
+        "auto": "Automatique (carburant : au début, électrique : à la fin)",
+        "start": "Au début du plein / de la charge",
+        "end": "À la fin du plein / de la charge",
+        "none": "Aucune notification"
+      }
+    },
+    "provider": {
+      "options": {
+        "auto": "Automatique selon le pays",
+        "none": "Aucune (ticket uniquement)",
+        "tankerkoenig": "Tankerkoenig (DE, clé)",
+        "econtrol_at": "E-Control (AT, sans clé)",
+        "prix_fr": "prix-carburants (FR, sans clé)",
+        "minetur_es": "MINETUR (ES, sans clé)",
+        "mimit_it": "MIMIT Osservaprezzi (IT, sans clé)"
+      }
+    },
+    "energy": {
+      "options": {
+        "diesel": "Diesel",
+        "e5": "Essence E5",
+        "e10": "Essence E10",
+        "lpg": "GPL (carburant)",
+        "electric": "Électrique"
+      }
+    },
+    "test_channel": {
+      "options": {
+        "whatsapp": "WhatsApp",
+        "telegram": "Telegram",
+        "companion": "Companion app",
+        "all": "Tous les canaux configurés"
+      }
+    },
+    "trip_purpose": {
+      "options": {
+        "none": "Aucun (à définir dans le panneau)",
+        "private": "Privé",
+        "business": "Professionnel"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "État",
+        "state": {
+          "idle": "Inactif",
+          "candidate": "Hausse détectée",
+          "refuelling": "Plein en cours"
+        }
+      },
+      "last_refuel": {
+        "name": "Dernier plein"
+      },
+      "last_price": {
+        "name": "Dernier prix"
+      },
+      "consumption": {
+        "name": "Consommation (moy. des 5 derniers)"
+      },
+      "consumption_electric": {
+        "name": "Consommation électrique (moy. des 5 derniers)"
+      },
+      "cost_12m": {
+        "name": "Coût sur 12 mois"
+      },
+      "odometer": {
+        "name": "Compteur kilométrique"
+      },
+      "cost_100km_12m": {
+        "name": "Coût par 100 km/mi (12 mois)"
+      },
+      "solar_12m": {
+        "name": "Part solaire (12 mois)"
+      },
+      "loss_12m": {
+        "name": "Pertes de charge (12 mois)"
+      },
+      "co2_12m": {
+        "name": "CO₂ (12 mois)"
+      },
+      "co2_km_12m": {
+        "name": "CO₂ par distance (12 mois)"
+      },
+      "next_service": {
+        "name": "Prochain entretien dans"
+      },
+      "live_kwh": {
+        "name": "Énergie de charge"
+      },
+      "live_power": {
+        "name": "Puissance de charge"
+      }
+    },
+    "button": {
+      "simulate_refuel": {
+        "name": "Simuler un plein"
+      },
+      "simulate_charge": {
+        "name": "Simuler une charge"
+      },
+      "simulate_trip": {
+        "name": "Simuler un trajet"
+      }
+    },
+    "binary_sensor": {
+      "charging": {
+        "name": "En charge"
+      }
+    }
+  }
+}

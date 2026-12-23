@@ -24,6 +24,15 @@ CONF_CAPACITY = "capacity"        # Liter bzw. kWh bei 100 %
 CONF_MIN_INCREASE = "min_increase"
 CONF_GRID_CO2 = "grid_co2"             # g CO₂ je kWh Strom (für die CO₂-Sensoren), Standard 380
 CONF_SETTLE = "settle_seconds"
+CONF_TRIPS_ON = "trips_on"             # Einzelfahrten aufzeichnen (Fahrtenbuch)
+CONF_TRIP_SIGNALS = "trip_car_signals"   # je Fahrer ein Sensor, der anzeigt, dass er im Auto sitzt (Kurzbefehl-Automation, Fokus „Fahren“): „Name=entity, Name2=entity“
+CONF_TRIP_DRIVERS = "trip_drivers"      # Fahrer: „Name=device_tracker.handy, Name2“ (Handy optional)
+CONF_TRIP_ASK_DRIVER = "trip_ask_driver"        # nach jeder Fahrt per Mitteilung fragen, wer gefahren ist (Standard: an)
+CONF_TRIP_ASK_PURPOSE = "trip_ask_purpose"      # nach jeder Fahrt fragen, ob privat oder dienstlich (Standard: an)
+CONF_TRIP_DEFAULT_PURPOSE = "trip_default_purpose"   # Zweck, wenn nicht gefragt wird: private | business | leer
+CONF_TRIP_NOTIFY = {"companion": "trip_notify_companion", "telegram": "trip_notify_telegram"}   # je Kanal: Fragen zu Fahrten senden (Standard: an)
+CONF_TRIP_ALERTS = "trip_alert_entities"    # Sensoren des Autos (Warnung, Inspektion …): eine Meldung wird als Zeile ins Fahrtenbuch geschrieben
+CONF_TRIP_GAP = "trip_gap_min"          # Minuten Stillstand, bis eine Fahrt als beendet gilt
 CONF_MIN_DISTANCE = "min_distance"
 CONF_REQUIRE_DISTANCE = "require_distance"
 CONF_TK_KEY = "tankerkoenig_key"

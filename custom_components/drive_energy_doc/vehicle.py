@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import csv
 import json
+import os
 import re
 import io
 import logging
@@ -22,7 +23,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from . import channels as chan
-from . import charge, curve, homecharge, messages, receipt, stats, units, wallbox
+from . import charge, curve, homecharge, messages, receipt, stats, trips, units, wallbox
 from .const import *  # noqa: F403
 from .detector import FuelDetector, haversine_m, known_position, placeholder_position
 from .price import lookup, resolve_provider
@@ -177,6 +178,7 @@ class Vehicle:
 
             self._unsubs.append(async_call_later(self.hass, 90, _start_rescan))
         self._pos = self._read_pos()
+        self._trip_init()
         lvl = self._read_float(o.get(CONF_LEVEL))
         if lvl is not None:
             self.detector.prev_level = lvl
@@ -191,6 +193,8 @@ class Vehicle:
         self._wb_sample()
         self._unsubs.append(async_call_later(self.hass, 25, self._recover_wb_run))   # Beginn einer laufenden Wallbox-Lieferung aus dem Verlauf holen (Neustart, Neukonfigurieren)
         self._unsubs.append(async_track_state_change_event(self.hass, tracked, self._state_changed))
+        if o.get(CONF_TRIP_ALERTS):
+            self._unsubs.append(async_track_state_change_event(self.hass, list(o[CONF_TRIP_ALERTS]), self._alert_changed))
         self._unsubs.append(async_track_time_interval(self.hass, self._tick, CHECK_EVERY))
         if o.get(CONF_TG_TOKEN) and o.get(CONF_TG_CHAT) and o.get(CONF_CH_ON["telegram"], True):
             get_bot(self.hass, o[CONF_TG_TOKEN]).add(o[CONF_TG_CHAT], self.handle_message)
@@ -477,6 +481,8 @@ class Vehicle:
         self._wb_sample()
         self._sample_charge()
         self._curve_sample()
+        self._trip_sample()
+        self._service_alert()
         finished = False
         plugged, odo = self._plugged(), self._read_odo()
         for det in self._detectors():
@@ -1200,6 +1206,9 @@ class Vehicle:
         label = {"whatsapp": "WhatsApp", "telegram": "Telegram", "companion": self.tr("die Companion-App")}[channel]
         return await self.send_channel(channel, self.tr("✅ Testnachricht von Drive Energy Doc ({0}): {1} funktioniert.", self.name, label))
 
+    _trip_t = None   # Fahrtenerkennung (nur wenn eingeschaltet)
+    _phone_t: dict = {}
+
     async def _say(self, text: str, quick: bool = False, phase: str | None = None, el: bool = False) -> None:
         if self._capture is not None:
             self._capture.append(text)
@@ -1237,6 +1246,11 @@ class Vehicle:
         return "\n".join(lines)
 
     async def handle_message(self, msg: dict[str, Any]) -> None:
+        if msg.get("callback_data") is not None:   # Taste unter der Frage „Wer ist gefahren?“
+            answer = await self.trip_action(str(msg["callback_data"]))
+            if msg.get("callback_id") and self.o.get(CONF_TG_TOKEN):
+                await get_bot(self.hass, self.o[CONF_TG_TOKEN]).answer(str(msg["callback_id"]), answer or "")
+            return
         text = (msg.get("text") or msg.get("caption") or "").strip()
         file_id = None
         if msg.get("photo"):
@@ -2396,6 +2410,396 @@ class Vehicle:
             w.writerow([numbers.get(e["id"], ""), self.name, self.plate, self.tr("Zubehör") if e.get("kind") == "extra" else (self.tr("Strom") if (self.electric or e.get("energy") == "electric") else self.tr("Kraftstoff")), e.get("item") or "", t.strftime("%d.%m.%Y"), t.strftime("%H:%M"), n(e.get("odometer"), 0), e.get("station") or "", e.get("address") or "", n(e.get("lat"), 6), n(e.get("lon"), 6), n(e.get("level_from"), 0), n(e.get("level_to"), 0), n(e.get("quantity")), (e.get("unit") or "") if e.get("kind") == "extra" else ("kWh" if el else su["vol"]), n(e.get("unit_price"), 3), n(e.get("total")), e.get("quantity_source") or "", e.get("price_source") or "", "ja" if e.get("receipt") else "nein", n(e.get("consumption")), e.get("note") or ""])
         return buf.getvalue()
 
+    # ---------------------------------------------------------------- Einzelfahrten (Fahrtenbuch)
+    def _trip_init(self) -> None:
+        """Fahrtenerkennung einrichten: Auto-Sensoren (Kilometerstand, Position) bevorzugt, ohne sie das Handy des Fahrers (nur Fahrten ab ~15 km/h)."""
+        self._trip_t: trips.TripTracker | None = None
+        self._phone_t: dict[str, trips.TripTracker] = {}
+        self._signals = trips.parse_drivers(self.o.get(CONF_TRIP_SIGNALS))   # Name → Sensor „sitzt im Auto“
+        self._sig: dict[str, list[str]] = {}
+        self._left: list[str] | None = None   # Fahrer, deren Handy beim Fahrtbeginn gleichzeitig weggegangen ist
+        self._with: dict[str, list[tuple[float, float]]] = {}   # Abstand der Fahrer-Handys zum Auto während der laufenden Fahrt
+        self._drivers = trips.parse_drivers(self.o.get(CONF_TRIP_DRIVERS))
+        if not self.o.get(CONF_TRIPS_ON):
+            return
+        try:
+            gap = max(2.0, float(self.o.get(CONF_TRIP_GAP) or 10)) * 60
+        except (TypeError, ValueError):
+            gap = 600.0
+        if self.o.get(CONF_ODOMETER) or self.o.get(CONF_TRACKER):
+            self._trip_t = trips.TripTracker(gap_s=gap)
+            self._trip_t.restore((self.data.get("trip_state") or {}).get("car"))
+        else:
+            for d in self._drivers:
+                if d["tracker"]:
+                    self._phone_t[d["name"]] = trips.TripTracker(gap_s=gap, min_speed_kmh=15)
+                    self._phone_t[d["name"]].restore(((self.data.get("trip_state") or {}).get("phones") or {}).get(d["name"]))
+
+    def _trip_dump(self) -> dict:
+        return {"car": self._trip_t.dump() if self._trip_t else None, "phones": {n: t.dump() for n, t in self._phone_t.items()}}
+
+    def _tracker_pos(self, entity: str | None) -> tuple[float, float] | None:
+        st = self.hass.states.get(entity or "")
+        lat, lon = (st.attributes.get("latitude"), st.attributes.get("longitude")) if st else (None, None)
+        try:
+            return (float(lat), float(lon)) if lat is not None and lon is not None else None
+        except (TypeError, ValueError):
+            return None
+
+    def _trip_sample(self) -> None:
+        now = time.time()
+        if self._trip_t:
+            done = self._trip_t.feed(now, self._read_odo(), self._pos)
+            if self._trip_t.trip:   # laufende Fahrt: Abstand der Fahrer-Handys zum Auto mitschreiben (zur Fahrer-Erkennung)
+                away = self._car_away()
+                for d in self._drivers:
+                    if not d["tracker"]:
+                        continue
+                    pp = self._tracker_pos(d["tracker"]) if self._pos else None
+                    if pp:
+                        dist = haversine_m(pp[0], pp[1], self._pos[0], self._pos[1])
+                    elif away and self._phone_home(d["tracker"]):
+                        dist = 99999.0   # Auto ist nicht zu Hause, das Handy schon: der Fahrer sitzt nicht im Auto (auch ohne GPS, z. B. Router- oder Bluetooth-Tracker)
+                    else:
+                        continue
+                    s = self._with.setdefault(d["name"], [])
+                    s.append((now, dist))
+                    del s[:-500]
+            if self._trip_t.trip:
+                self._signal_sample()
+            if self._trip_t.trip and self._left is None:   # Fahrt hat gerade begonnen: wessen Handy hat den Ort etwa gleichzeitig verlassen?
+                self._left = self._departed(self._trip_t.trip["start_ts"], 900, 300)
+            if done:
+                late = self._departed(done["start_ts"], 900, 900)   # Router-Tracker melden „weg“ oft erst Minuten später
+                guess = trips.infer_driver(self._drivers, self._with, done["start_ts"], done["end_ts"], departed=sorted(set(self._left or []) | set(late)), signals=self._signal_summary())
+                self._with, self._left, self._sig = {}, None, {}
+                self.hass.async_create_task(self._trip_done(done, None, guess=guess))
+            elif not self._trip_t.trip:
+                self._with, self._left, self._sig = {}, None, {}
+        for name, tr in self._phone_t.items():
+            done = tr.feed(now, None, self._tracker_pos(next((d["tracker"] for d in self._drivers if d["name"] == name), None)))
+            if done:
+                self.hass.async_create_task(self._trip_done(done, name))
+
+    def _car_named(self, text: str) -> str | None:
+        """Gehört der Text (z. B. „Audi“ aus dem Kurzbefehl) zu diesem Fahrzeug („this“), zu einem anderen („other“) oder zu keinem?"""
+        s = re.sub(r"\W", "", text.casefold())
+        if not s:
+            return None
+
+        def hit(name: str, plate: str | None) -> bool:
+            n = re.sub(r"\W", "", (name or "").casefold())
+            first = (name or "").casefold().split(" ")[0]
+            p = re.sub(r"\W", "", (plate or "").casefold())
+            return bool(n) and (s in n or n in s or (len(first) >= 3 and first in text.casefold()) or (p and p == s))
+
+        if hit(self.name, self.plate):
+            return "this"
+        if any(v is not self and hit(v.name, v.plate) for v in self.hass.data.get(DOMAIN, {}).get("vehicles", {}).values()):
+            return "other"
+        return None
+
+    def _signal_sample(self) -> None:
+        """Während der Fahrt: sagt der Sensor eines Fahrers (Kurzbefehl/Fokus), dass er im Auto sitzt, und in welchem?"""
+        for d in self._signals:
+            st = self.hass.states.get(d["tracker"])
+            s = (st.state if st else "").strip()
+            if not st or s.casefold() in ("", "off", "none", "unknown", "unavailable", "home", "not_home", "false", "0", "idle"):
+                continue
+            if s.casefold() in ("on", "true", "driving", "fahren", "fahrt", "automotive"):
+                kind = "car"
+            else:
+                kind = self._car_named(s)
+            if kind:
+                self._sig.setdefault(d["name"], []).append(kind)
+
+    def _signal_summary(self) -> dict[str, str]:
+        """Je Fahrer die vorherrschende Aussage der Sensoren während der Fahrt (mindestens 60 % der Messwerte)."""
+        out = {}
+        for name, kinds in self._sig.items():
+            top = max(set(kinds), key=kinds.count)
+            if kinds.count(top) >= 0.6 * len(kinds) and len(kinds) >= 2:
+                out[name] = top
+        return out
+
+    def _left_at(self, entity: str) -> float | None:
+        """Wann hat das Handy zuletzt „home“ verlassen? None, wenn es zu Hause oder unbekannt ist."""
+        st = self.hass.states.get(entity or "")
+        if not st or st.state in ("home", "unknown", "unavailable", ""):
+            return None
+        return st.last_changed.timestamp()
+
+    def _departed(self, start_ts: float, before_s: float, after_s: float) -> list[str]:
+        """Fahrer, deren Handy zwischen ``before_s`` vor und ``after_s`` nach dem Fahrtbeginn den Ort verlassen hat."""
+        out = []
+        for d in self._drivers:
+            t = self._left_at(d["tracker"]) if d["tracker"] else None
+            if t is not None and start_ts - before_s <= t <= start_ts + after_s:
+                out.append(d["name"])
+        return out
+
+    def _car_away(self) -> bool:
+        """Ist das Auto sicher nicht zu Hause (Tracker des Autos meldet einen anderen Ort als „home“)?"""
+        st = self.hass.states.get(self.o.get(CONF_TRACKER) or "")
+        return bool(st) and st.state not in ("home", "unknown", "unavailable", "")
+
+    def _phone_home(self, entity: str) -> bool:
+        st = self.hass.states.get(entity or "")
+        return bool(st) and st.state == "home"
+
+    async def _trip_done(self, done: dict[str, Any], driver: str | None, test: bool = False, guess: str | None = None) -> dict:
+        """Eine Fahrt ist zu Ende: Anschriften nachschlagen, Fahrer eintragen oder per Mitteilung erfragen (je nach Einstellung)."""
+        sp, ep = done.get("start_pos"), done.get("end_pos")
+        t = {"id": uuid.uuid4().hex[:8], "ts_start": done["start_ts"], "ts_end": done["end_ts"], "km": done["km"], "start_odo": done["start_odo"], "end_odo": done["end_odo"], "source": "test" if test else done["source"], "approx": done["approx"],
+             "start_lat": sp[0] if sp else None, "start_lon": sp[1] if sp else None, "end_lat": ep[0] if ep else None, "end_lon": ep[1] if ep else None, "driver": driver, "start_addr": None, "end_addr": None}
+        if test:
+            t["start_addr"] = t["end_addr"] = self.tr("Testfahrt")
+        else:
+            if sp:
+                t["start_addr"] = await receipt.address_at(self.hass, sp[0], sp[1])
+            if ep:
+                t["end_addr"] = await receipt.address_at(self.hass, ep[0], ep[1])
+        ask_driver = bool(self.o.get(CONF_TRIP_ASK_DRIVER, False))
+        ask = False
+        if not driver:
+            if len(self._drivers) == 1:
+                t["driver"] = self._drivers[0]["name"]
+            elif guess and any(d["name"] == guess for d in self._drivers):
+                t["driver"], t["driver_guess"] = guess, True   # aus den Handys geschlossen (Handy beim Auto oder alle anderen weit weg)
+                ask = ask_driver
+            elif len(self._drivers) > 1:
+                near = [d["name"] for d in self._drivers if ep and (p := self._tracker_pos(d["tracker"])) and haversine_m(p[0], p[1], ep[0], ep[1]) < 300]
+                if len(near) == 1:
+                    t["driver"], t["driver_guess"] = near[0], True   # nur Vorschlag: das Handy dieses Fahrers ist am Ziel
+                ask = ask_driver
+        ask_purpose = bool(self.o.get(CONF_TRIP_ASK_PURPOSE, False))
+        if not ask_purpose and self.o.get(CONF_TRIP_DEFAULT_PURPOSE) in trips.PURPOSES:
+            t["purpose"] = self.o[CONF_TRIP_DEFAULT_PURPOSE]   # nicht fragen: Standard-Zweck
+        self.data.setdefault("trips", []).append(t)
+        del self.data["trips"][:-5000]
+        self._save()
+        if test:   # Testfahrt verschwindet nach einer halben Stunde wieder aus der Liste
+            @callback
+            def _drop(_now) -> None:
+                self.delete_trip(t["id"])
+
+            self._unsubs.append(async_call_later(self.hass, 1800, _drop))
+        if not test:
+            self._open_check()
+        if ask:
+            await self._ask_driver(t)
+        elif ask_purpose:
+            await self._ask_purpose(t)
+        return t
+
+    async def simulate_trip(self) -> dict:
+        """Test für die Fahrten-Fragen: legt eine kurze Testfahrt an und schickt dieselben Fragen wie im Betrieb (Kanäle und Schalter gelten). Die Testfahrt wird nach 30 Minuten gelöscht."""
+        now = time.time()
+        return await self._trip_done({"start_ts": now - 900, "end_ts": now - 60, "start_odo": None, "end_odo": None, "start_pos": None, "end_pos": None, "km": 4.2, "source": "test", "approx": False}, None, test=True)
+
+    def _trip_channels(self) -> list[str]:
+        """Kanäle, über die nach Fahrten gefragt wird (WhatsApp hat keine Tasten)."""
+        return [ch for ch in self.channels() if ch != "whatsapp" and self.o.get(CONF_TRIP_NOTIFY[ch], True)]
+
+    @staticmethod
+    def _is_problem(entity: str, state: str) -> bool:
+        """Meldet dieser Sensor ein Problem? Binärsensoren: „on“; sonst jeder Wert außer den üblichen „alles gut“-Werten."""
+        s = (state or "").strip().lower()
+        if s in ("", "unknown", "unavailable", "none"):
+            return False
+        try:
+            num = float(s)
+            # Zahlenwerte kann das Fahrtenbuch nicht als „abweichend“ beurteilen, außer bei Zählern von Warnungen (Anzahl > 0)
+            return num > 0 and any(w in entity.lower() for w in ("warning", "warnung", "warn", "fault", "error", "störung", "alert"))
+        except ValueError:
+            pass
+        if entity.startswith("binary_sensor."):
+            return s == "on"
+        return not (s in ("off", "ok", "normal", "false", "no", "0", "closed", "clear", "none", "valid", "inactive", "idle", "locked", "unlocked", "not_available", "no_error", "no_fault", "no_warning") or s.startswith(("no_", "no ", "kein", "ok", "normal", "closed", "geschlossen")))
+
+    @staticmethod
+    def _is_opening(entity: str, st: Any) -> bool:
+        """Fenster, Tür, Klappe, Dach? Die zählen erst nach der Fahrt (offen im Stand ist kein Fehler)."""
+        n = (entity + " " + str(st.attributes.get("friendly_name") or "")).lower()
+        return st.attributes.get("device_class") in ("window", "door", "opening", "garage_door") or any(w in n for w in ("window", "fenster", "door", "tür", "tuer", "hood", "haube", "tailgate", "heckklappe", "trunk", "kofferraum", "sunroof", "schiebedach", "roof", "dach"))
+
+    def _trip_event(self, text: str, key: str | None = None) -> dict:
+        """Meldung als Zeile ins Fahrtenbuch (ohne Strecke); ``key`` verhindert Doppeleinträge innerhalb einer Stunde."""
+        now = time.time()
+        if key and any(x.get("event_key") == key and now - x["ts_start"] < 3600 for x in self.data.get("trips", [])):
+            return {}
+        km = self.current_km()
+        t = {"id": uuid.uuid4().hex[:8], "ts_start": now, "ts_end": now, "km": 0.0, "start_odo": km, "end_odo": km, "source": "sensor", "approx": False, "event": text, "event_key": key,
+             "start_lat": None, "start_lon": None, "end_lat": None, "end_lon": None, "driver": None, "start_addr": None, "end_addr": None}
+        self.data.setdefault("trips", []).append(t)
+        del self.data["trips"][:-5000]
+        self._save()
+        return t
+
+    @callback
+    def _alert_changed(self, event: Event) -> None:
+        new, old = event.data.get("new_state"), event.data.get("old_state")
+        self._panel("changed")   # die Problemzeile im Panelkopf aktualisieren
+        if not self.o.get(CONF_TRIPS_ON) or new is None or old is None or old.state in ("unknown", "unavailable"):
+            return   # Fahrtenbuch aus, Start oder Neuladen: keine Meldung
+        eid = event.data["entity_id"]
+        if self._is_opening(eid, new):
+            return   # offene Fenster/Türen zählen erst am Fahrtende (siehe _open_check)
+        if self._is_problem(eid, new.state) and not self._is_problem(eid, old.state):
+            name = new.attributes.get("friendly_name") or eid
+            self._trip_event(f"{name}: {new.state}", key=f"{eid}={new.state}")
+
+    _OPEN = ("on", "open", "opened", "tilted", "intermediate", "offen", "ajar")
+
+    _INFO_WORDS = ("service", "inspection", "inspektion", "oil", "öl", "adblue", "maintenance", "wartung", "memory", "speicher")
+    _STATE_WORDS = {"pending": "steht an", "due": "fällig", "overdue": "überfällig", "required": "fällig"}
+
+    def problems(self) -> list[dict[str, str]]:
+        """Hinweise für die Zeile im Panelkopf: ``k`` = ``warn`` (Warnung des Autos) oder ``info`` (Service, Inspektion, offene Fenster/Türen; freundlich formuliert)."""
+        out: list[dict[str, str]] = []
+        names = [(self.hass.states.get(e).attributes.get("friendly_name") or e) if self.hass.states.get(e) else e for e in self.o.get(CONF_TRIP_ALERTS) or []]
+        pre = os.path.commonprefix(names) if len(names) > 1 else ""
+        pre = pre[: pre.rfind(" ") + 1] if " " in pre else ""   # gemeinsamer Anfang (Fahrzeugname) nur bis zur Wortgrenze abschneiden
+        for eid in self.o.get(CONF_TRIP_ALERTS) or []:
+            st = self.hass.states.get(eid)
+            if not st:
+                continue
+            full = st.attributes.get("friendly_name") or eid
+            name = (full[len(pre):] or full).strip()
+            low = (eid + " " + full).lower()
+            if self._is_opening(eid, st):
+                if st.state.strip().lower() in self._OPEN:
+                    out.append({"k": "info", "t": f"{name} ({self.tr('offen')})"})
+            elif self._is_problem(eid, st.state):
+                state = st.state.strip()
+                info = any(w in low for w in self._INFO_WORDS)
+                word = self._STATE_WORDS.get(state.lower())
+                text = name if eid.startswith("binary_sensor.") else f"{name}: {self.tr(word) if word else state}"
+                out.append({"k": "info" if info else "warn", "t": text})
+        sv = self.service_status()
+        if sv and sv["left"] is not None and sv["left"] <= 0:
+            out.append({"k": "info", "t": self.tr("Inspektion fällig")})
+        seen: set[str] = set()
+        return [x for x in out if not (x["t"] in seen or seen.add(x["t"]))]
+
+    def _open_check(self) -> None:
+        """Fahrtende: Fenster oder Türen, die offen sind, als Zeile ins Fahrtenbuch."""
+        for eid in self.o.get(CONF_TRIP_ALERTS) or []:
+            st = self.hass.states.get(eid)
+            if st and self._is_opening(eid, st) and st.state.strip().lower() in self._OPEN:
+                self._trip_event(self.tr("{0}: offen nach der Fahrt", st.attributes.get("friendly_name") or eid), key=f"open:{eid}")
+
+    def _service_alert(self) -> None:
+        """Inspektion (Wartungs-Erinnerung) fällig: einmal je Wartung als Zeile ins Fahrtenbuch."""
+        if not self.o.get(CONF_TRIPS_ON):
+            return
+        st, sv = self.service_status(), self.data.get("service")
+        if st and sv and st["left"] is not None and st["left"] <= 0 and not sv.get("alerted"):
+            sv["alerted"] = True
+            self._trip_event(self.tr("Inspektion fällig"), key="service")
+
+    def _trip_label(self, t: dict) -> str:
+        a = dt_util.as_local(dt_util.utc_from_timestamp(t["ts_start"]))
+        b = dt_util.as_local(dt_util.utc_from_timestamp(t["ts_end"]))
+        return f"{a.strftime('%d.%m. %H:%M')}–{b.strftime('%H:%M')}"
+
+    async def _ask_driver(self, t: dict) -> None:
+        text = self.tr("🚗 {0}: Fahrt {1}, {2} km, {3} → {4}. Wer ist gefahren?", self.name, self._trip_label(t), self._dec(f"{units.dist(self.units, t['km']):.1f}"), t.get("start_addr") or "?", t.get("end_addr") or "?")
+        if t.get("driver"):
+            text += "\n" + self.tr("Vorschlag: {0}", t["driver"])
+        buttons = trips.driver_buttons(self._drivers, t["id"])
+        for ch in self._trip_channels():
+            await self.chan_send_buttons(ch, text, buttons)
+
+    async def _ask_purpose(self, t: dict) -> None:
+        """Zweite Frage nach der Fahrt: privat oder dienstlich (Tasten in Companion-App und Telegram)."""
+        text = self.tr("🚗 {0}: Fahrt {1}, {2} km. Privat oder dienstlich?", self.name, self._trip_label(t), self._dec(f"{units.dist(self.units, t['km']):.1f}"))
+        buttons = trips.purpose_buttons(t["id"], {"private": self.tr("Privat"), "business": self.tr("Dienstlich")})
+        for ch in self._trip_channels():
+            await self.chan_send_buttons(ch, text, buttons)
+
+    def set_trip_purpose(self, trip_id: str, purpose: str | None) -> dict | None:
+        t = next((x for x in self.data.get("trips", []) if x["id"] == trip_id), None)
+        if t is None or (purpose and purpose not in trips.PURPOSES):
+            return None
+        t["purpose"] = purpose or None
+        self._save()
+        return t
+
+    async def chan_send_buttons(self, channel: str, text: str, buttons: list[dict[str, str]]) -> None:
+        await chan.send(self.hass, self.name, self.entry.entry_id, self.o, get_settings(self.hass), channel, text, False, buttons)
+
+    def set_trip_driver(self, trip_id: str, name: str | None) -> dict | None:
+        """Fahrer einer Fahrt setzen (leer = keiner); gibt die Fahrt zurück oder None, wenn es sie nicht gibt."""
+        t = next((x for x in self.data.get("trips", []) if x["id"] == trip_id), None)
+        if t is None:
+            return None
+        t["driver"] = name or None
+        t.pop("driver_guess", None)
+        self._save()
+        return t
+
+    def add_trip(self, start: float, end: float, km: float, *, start_odo: float | None = None, start_addr: str | None = None, end_addr: str | None = None,
+                 end_pos: tuple[float, float] | None = None, driver: str | None = None, purpose: str | None = None) -> dict:
+        """Fahrt von Hand eintragen (vergessene Fahrt, Nachtrag, Testdaten). ``km`` in km; Kilometerstände nur, wenn ``start_odo`` bekannt ist."""
+        if end < start or km <= 0:
+            raise ValueError("bad_trip")
+        t = {"id": uuid.uuid4().hex[:8], "ts_start": start, "ts_end": end, "km": round(km, 1), "start_odo": start_odo, "end_odo": None if start_odo is None else round(start_odo + km, 1), "source": "manual", "approx": False,
+             "start_lat": None, "start_lon": None, "end_lat": end_pos[0] if end_pos else None, "end_lon": end_pos[1] if end_pos else None, "driver": driver or None, "purpose": purpose if purpose in trips.PURPOSES else None,
+             "start_addr": start_addr or None, "end_addr": end_addr or None}
+        self.data.setdefault("trips", []).append(t)
+        del self.data["trips"][:-5000]
+        self._save()
+        return t
+
+    def delete_trip(self, trip_id: str) -> bool:
+        n = len(self.data.get("trips", []))
+        self.data["trips"] = [x for x in self.data.get("trips", []) if x["id"] != trip_id]
+        if len(self.data["trips"]) != n:
+            self._save()
+        return len(self.data["trips"]) != n
+
+    async def trip_action(self, action: str) -> str | None:
+        """Taste unter der Fahrer-Frage (Companion-App oder Telegram) verarbeiten. Rückgabe: Quittungstext, None wenn die Taste nicht zu diesem Fahrzeug gehört."""
+        pp = trips.parse_purpose(action)
+        if pp:
+            if self.set_trip_purpose(pp[0], pp[1]) is None:
+                return None
+            return "✅ " + self.tr("Privat" if pp[1] == "private" else "Dienstlich")
+        p = trips.parse_button(action)
+        if not p:
+            return None
+        trip_id, idx = p
+        if not any(x["id"] == trip_id for x in self.data.get("trips", [])):
+            return None
+        if idx >= len(self._drivers):
+            return self.tr("Diese Fahrt gibt es nicht mehr")
+        self.set_trip_driver(trip_id, self._drivers[idx]["name"])
+        t = next((x for x in self.data["trips"] if x["id"] == trip_id), None)
+        if t is not None and not t.get("purpose"):
+            self.hass.async_create_task(self._ask_purpose(t))   # nach dem Fahrer die zweite Frage
+        return self.tr("✅ Fahrer: {0}", self._drivers[idx]["name"])
+
+    def trip_list(self) -> list[dict]:
+        return sorted(self.data.get("trips", []), key=lambda x: x["ts_start"], reverse=True)
+
+    def trips_csv(self) -> str:
+        buf = io.StringIO()
+        w = csv.writer(buf, delimiter=";")
+        w.writerow([self.tr(f) for f in ["nr", "fahrzeug", "kennzeichen", "fahrer", "zweck", "datum", "start", "ende", "startadresse", "zieladresse", "ziel_gps", "km_start", "km_ende", "km"]])
+        su = self.units
+        rows = sorted(self.data.get("trips", []), key=lambda x: x["ts_start"])
+        n = lambda v, d=1: "" if v is None else self._dec(f"{units.dist(su, v):.{d}f}")   # noqa: E731  Meilen im imperialen System
+        gps = lambda t, p: f"{t[p + '_lat']:.6f}, {t[p + '_lon']:.6f}" if t.get(p + "_lat") is not None and t.get(p + "_lon") is not None else ""   # noqa: E731  Breite, Länge mit Punkt (Kartenlinks, Tabellenkalkulation)
+        for i, t in enumerate(rows, 1):
+            a = dt_util.as_local(dt_util.utc_from_timestamp(t["ts_start"]))
+            b = dt_util.as_local(dt_util.utc_from_timestamp(t["ts_end"]))
+            if t.get("event"):   # Meldung des Autos: nur Zeit, Kilometerstand und Text
+                w.writerow([i, self.name, self.plate, "", "", a.strftime("%d.%m.%Y"), a.strftime("%H:%M"), "", "", "⚠ " + t["event"], "", n(t.get("end_odo"), 0), n(t.get("end_odo"), 0), ""])
+                continue
+            w.writerow([i, self.name, self.plate, t.get("driver") or "", self.tr({"private": "Privat", "business": "Dienstlich"}.get(t.get("purpose"), "")) if t.get("purpose") else "", a.strftime("%d.%m.%Y"), a.strftime("%H:%M"), b.strftime("%H:%M"), t.get("start_addr") or "", t.get("end_addr") or "", gps(t, "end"), n(t.get("start_odo"), 0), n(t.get("end_odo"), 0), ("ca. " if t.get("approx") else "") + n(t["km"])])
+        return buf.getvalue()
+
     # ---------------------------------------------------------------- Speichern
     def _save(self, panel: bool = True) -> None:
         if panel:
@@ -2408,6 +2812,8 @@ class Vehicle:
         self.data["pending_el"] = self.detector_el.dump() if self.detector_el else None
         self.data["wb_run"] = list(self._wb_run) if self._wb_run else None   # Wallbox liefert seit …: sonst geht die Zeile „Lädt gerade“ beim Neustart oder Neukonfigurieren verloren
         self.data["wb_log"] = [list(x) for x in list(self._wb.s)[-40:]]
+        if getattr(self, "_trip_t", None) or getattr(self, "_phone_t", None):
+            self.data["trip_state"] = self._trip_dump()   # laufende Fahrt übersteht Neustarts
         return self.data
 
     def _notify_entities(self) -> None:

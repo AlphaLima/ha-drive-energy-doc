@@ -1,0 +1,521 @@
+{
+  "config": {
+    "error": {
+      "wa_invalid": "Meta je zavrnila dostop do WhatsApp: {detail}",
+      "tg_invalid": "Žeton Telegram ni veljaven: {detail}"
+    },
+    "abort": {
+      "seed_done": "Vozila se nastavljajo.",
+      "already_configured": "Že konfigurirano."
+    },
+    "step": {
+      "welcome": {
+        "title": "Dobrodošli v Drive Energy Doc",
+        "description": "Pomočnik vas v nekaj korakih vodi skozi nastavitev in na koncu preveri, kaj deluje. Kako naj podatki pridejo v vašo evidenco?",
+        "menu_options": {
+          "mode_sensors": "Iz senzorjev mojega avtomobila (samodejno, priporočeno)",
+          "mode_photo": "Samo s fotografijo in računom (senzorji niso potrebni)"
+        }
+      },
+      "settings": {
+        "title": "Drive Energy Doc: nastavitve",
+        "description": "Korak 1: Velja za vsa vozila. Kanal Companion app ne potrebuje računa, Telegram potrebuje bota, WhatsApp pa poslovni račun Meta. Nato takoj nadaljujemo z vašim prvim vozilom.\n\n{ai_hint}",
+        "data": {
+          "channels": "Kako naj Drive Energy Doc komunicira z vami?",
+          "price_provider": "Vir cen goriva",
+          "electric_price": "Cena elektrike €/kWh (samo EV, število ali entiteta)",
+          "ai_task_entity": "UI za branje računov (prazno = samodejno Gemini)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Za cene v Nemčiji. Brezplačen ključ na creativecommons.tankerkoenig.de ali pustite prazno (račun zadostuje).",
+        "data": {
+          "tankerkoenig_key": "API-ključ Tankerkoenig (brezplačen, osebni)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Poverilnice iz razvijalskega portala Meta, glejte README. Naslov spletnega vtičnika: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Dostopni žeton (trajen)",
+          "wa_phone_id": "ID telefonske številke",
+          "wa_verify": "Žeton za preverjanje spletnega vtičnika (po vaši izbiri)",
+          "wa_secret": "Skrivnost aplikacije",
+          "wa_template": "Ime predloge (predloga WhatsApp z eno spremenljivko, za sporočila po 24 h)",
+          "wa_lang": "Koda jezika predloge"
+        }
+      },
+      "device": {
+        "title": "Prevzemi vozilo iz integracije",
+        "description": "Korak 2: Izberite napravo svojega avtomobila (iz integracije proizvajalca) in Drive Energy Doc predlaga vrsto pogona, raven, števec kilometrov in senzorje lokacije. Vse preverite v naslednjem koraku. Če ni najdeno nič, senzorje tam vnesete ročno.",
+        "data": {
+          "device_id": "Naprava avtomobila (neobvezno)"
+        }
+      },
+      "vehicle": {
+        "title": "Dodaj vozilo",
+        "description": "{plate_preview}\n\n{image_preview}\n\nPo „V redu“ vidite narisano registrsko tablico, preden se karkoli shrani.",
+        "sections": {
+          "vehicle": {
+            "name": "Vozilo",
+            "data": {
+              "name": "Ime",
+              "energy": "Pogon",
+              "phev": "Priključni hibrid (avto se polni z gorivom in elektriko)",
+              "capacity": "Rezervoar / baterija (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Senzorji (neobvezno, za samodejno zaznavanje)",
+            "data": {
+              "level_entity": "Raven goriva / napolnjenosti (%)",
+              "odometer_entity": "Števec kilometrov",
+              "tracker_entity": "Položaj GPS (device_tracker)",
+              "power_entity": "Moč polnjenja avtomobila (neobvezno, za AC/DC)",
+              "charge_type_entity": "Vrsta polnjenja avtomobila (neobvezno, senzor z AC/DC)",
+              "max_ac_kw": "Največja moč polnjenja AC avtomobila (kW, privzeto 11)"
+            }
+          },
+          "look": {
+            "name": "Videz in jezik",
+            "data": {
+              "license_plate": "Registrska tablica",
+              "plate_country": "Država tablice",
+              "vehicle_type": "Vrsta vozila (npr. BMW X1 20d)",
+              "language": "Jezik odgovorov bota (prazno = kot HA)",
+              "image_entity": "Slika vozila (entiteta)",
+              "image_upload": "Naloži sliko vozila (ima prednost)",
+              "image_remove": "Odstrani naloženo sliko"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Priključni hibrid",
+        "description": "Samo za priključne hibride: raven baterije (%) za zaznavanje polnjenja in velikost baterije v kWh. Oboje je neobvezno; brez senzorja polnjenja beležite z računom, fotografijo ali ročno.",
+        "data": {
+          "level_entity_electric": "Raven napolnjenosti baterije (%, neobvezno)",
+          "capacity_electric": "Zmogljivost baterije (kWh)"
+        }
+      },
+      "plate_preview": {
+        "title": "Preverite tablico",
+        "description": "{plate_preview}\n\n{image_preview}\n\nTako je tablica narisana z izbrano državo. Ali ustreza?",
+        "data": {
+          "ok": "Ustreza, shrani (odznačite za vrnitev in spremembo)"
+        }
+      },
+      "messaging_result": {
+        "title": "Rezultat preizkusa",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Shrani",
+          "msg_again": "Pošlji znova",
+          "msg_back": "Nazaj na obrazec"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Potisno sporočilo na vaš telefon, dotik odpre ploščo.",
+        "data": {
+          "companion_on": "Kanal je aktiven za to vozilo",
+          "notify_service": "Storitev obveščanja (notify.mobile_app_…)",
+          "push_detect": "Potisno obvestilo ob zaznanem točenju goriva in ob manjkajočem računu",
+          "push_timing": "Čas sporočila",
+          "quick_link": "Potisna povezava: dotik neposredno odpre zajem fotografije (kamera)",
+          "test": "Pošlji preizkusno sporočilo"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Lastni bot ali lasten klepet za vsako vozilo.",
+        "data": {
+          "telegram_on": "Kanal je aktiven za to vozilo",
+          "telegram_token": "Žeton bota",
+          "telegram_chat_id": "Vaš ID klepeta (ne bota: botu pošljite /start, ta vam ga sporoči)",
+          "telegram_detect": "Sporočilo ob zaznanem točenju goriva in ob manjkajočem računu",
+          "telegram_timing": "Čas sporočila",
+          "test": "Pošlji preizkusno sporočilo"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "Številka voznika. Dostopni podatki so v nastavitvah.",
+        "data": {
+          "whatsapp_on": "Kanal je aktiven za to vozilo",
+          "wa_phone": "Mobilna številka voznika (s klicno kodo države, npr. 491701234567)",
+          "whatsapp_detect": "Sporočilo ob zaznanem točenju goriva in ob manjkajočem računu",
+          "whatsapp_timing": "Čas sporočila",
+          "test": "Pošlji preizkusno sporočilo"
+        }
+      },
+      "wallbox": {
+        "title": "Domača polnilna postaja (neobvezno)",
+        "description": "Samo za vozila, ki se polnijo doma. Senzor vtiča povzroči, da se polnjenje konča ob izklopu, če ni že v premoru (npr. oblaki pri polnjenju s presežki).\n\n{home_charging}\n\nŠtevec in moč polnilne postaje brez EV Home Charging se vnesejo pozneje v Nastavi → Domača polnilna postaja.",
+        "data": {
+          "plug_entity": "Vtič: avtomobil priključen (senzor, neobvezno)"
+        }
+      },
+      "summary": {
+        "title": "Poročilo o preverjanju",
+        "description": "{report}\n\n✅ v redu · ⚠️ preveriti · ℹ️ opomba. Vse je mogoče pozneje spremeniti v Nastavi.",
+        "data": {
+          "ok": "Ustvari vozilo zdaj (odznačite za vrnitev na obrazec)"
+        }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "wa_invalid": "Meta je zavrnila dostop do WhatsApp: {detail}",
+      "tg_invalid": "Žeton Telegram ni veljaven: {detail}",
+      "no_odometer": "Prevoženi kilometri niso znani: vnesite stanje ob zadnjem servisu."
+    },
+    "abort": {
+      "no_channel": "Za to vozilo še ni nastavljen noben kanal (meni »Sporočila«).",
+      "not_loaded": "Vozilo trenutno ni naloženo.",
+      "not_ready": "Vozilo še ni naloženo. Prosimo, počakajte trenutek."
+    },
+    "step": {
+      "init": {
+        "menu_options": {
+          "general": "Kanali, vir cen, UI",
+          "price_key": "Ključ Tankerkoenig",
+          "whatsapp": "Dostop do WhatsApp",
+          "basic": "Podatki o vozilu",
+          "messaging_companion": "Companion app (potisna obvestila)",
+          "messaging_telegram": "Telegram",
+          "messaging_whatsapp": "WhatsApp",
+          "thresholds": "Zaznavanje točenja goriva (fina nastavitev)",
+          "wallbox": "Domača polnilna postaja (neobvezno, eksperimentalno)",
+          "trips": "Evidenca voženj (posamezne vožnje)",
+          "service": "Servis (opomnik)",
+          "import": "Uvoz senzorjev avtomobila"
+        }
+      },
+      "general": {
+        "title": "Splošno",
+        "description": "",
+        "data": {
+          "channels": "Kako naj Drive Energy Doc komunicira z vami?",
+          "price_provider": "Vir cen goriva",
+          "electric_price": "Cena elektrike €/kWh (samo EV, število ali entiteta)",
+          "ai_task_entity": "UI za branje računov (prazno = samodejno Gemini)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Za cene v Nemčiji. Brezplačen ključ na creativecommons.tankerkoenig.de ali pustite prazno (račun zadostuje).",
+        "data": {
+          "tankerkoenig_key": "API-ključ Tankerkoenig (brezplačen, osebni)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Poverilnice iz razvijalskega portala Meta, glejte README. Naslov spletnega vtičnika: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Dostopni žeton (trajen)",
+          "wa_phone_id": "ID telefonske številke",
+          "wa_verify": "Žeton za preverjanje spletnega vtičnika (po vaši izbiri)",
+          "wa_secret": "Skrivnost aplikacije",
+          "wa_template": "Ime predloge (predloga WhatsApp z eno spremenljivko, za sporočila po 24 h)",
+          "wa_lang": "Koda jezika predloge"
+        }
+      },
+      "basic": {
+        "title": "Podatki o vozilu",
+        "description": "{plate_preview}\n\n{image_preview}\n\nPo „V redu“ vidite narisano registrsko tablico, preden se karkoli shrani.",
+        "sections": {
+          "vehicle": {
+            "name": "Vozilo",
+            "data": {
+              "name": "Ime",
+              "energy": "Pogon",
+              "phev": "Priključni hibrid (avto se polni z gorivom in elektriko)",
+              "capacity": "Rezervoar / baterija (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Senzorji (neobvezno, za samodejno zaznavanje)",
+            "data": {
+              "level_entity": "Raven goriva / napolnjenosti (%)",
+              "odometer_entity": "Števec kilometrov",
+              "tracker_entity": "Položaj GPS (device_tracker)",
+              "power_entity": "Moč polnjenja avtomobila (neobvezno, za AC/DC)",
+              "charge_type_entity": "Vrsta polnjenja avtomobila (neobvezno, senzor z AC/DC)",
+              "max_ac_kw": "Največja moč polnjenja AC avtomobila (kW, privzeto 11)"
+            }
+          },
+          "look": {
+            "name": "Videz in jezik",
+            "data": {
+              "license_plate": "Registrska tablica",
+              "plate_country": "Država tablice",
+              "vehicle_type": "Vrsta vozila (npr. BMW X1 20d)",
+              "language": "Jezik odgovorov bota (prazno = kot HA)",
+              "image_entity": "Slika vozila (entiteta)",
+              "image_upload": "Naloži sliko vozila (ima prednost)",
+              "image_remove": "Odstrani naloženo sliko"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Priključni hibrid",
+        "description": "Samo za priključne hibride: raven baterije (%) za zaznavanje polnjenja in velikost baterije v kWh. Oboje je neobvezno; brez senzorja polnjenja beležite z računom, fotografijo ali ročno.",
+        "data": {
+          "level_entity_electric": "Raven napolnjenosti baterije (%, neobvezno)",
+          "capacity_electric": "Zmogljivost baterije (kWh)"
+        }
+      },
+      "thresholds": {
+        "title": "Zaznavanje točenja goriva (fina nastavitev)",
+        "description": "Privzete vrednosti običajno ustrezajo.\n\nČas mirovanja konča točenje goriva. Polnjenje (električno) se z njim konča le, če ni znan niti senzor vtiča niti položaj niti števec kilometrov. Sicer ostane odprto tudi med premori (npr. oblaki pri polnjenju s presežki) in se konča ob izklopu, ko avtomobil odpelje ali po 48 urah brez porasta. Za takojšnji konec uporabite gumb »Zaključi polnjenje zdaj« na plošči.",
+        "data": {
+          "min_increase": "Najmanjši porast (%)",
+          "settle_seconds": "Čas mirovanja brez porasta (s), konča točenje goriva; polnjenje samo brez senzorja vtiča/položaja",
+          "min_distance": "Najmanjša razdalja od bencinskega servisa (m)",
+          "require_distance": "Za zaključek zahtevaj razdaljo od bencinskega servisa",
+          "grid_co2": "CO₂ na kWh elektrike (g), za senzorje CO₂"
+        }
+      },
+      "plate_preview": {
+        "title": "Preverite tablico",
+        "description": "{plate_preview}\n\n{image_preview}\n\nTako je tablica narisana z izbrano državo. Ali ustreza?",
+        "data": {
+          "ok": "Ustreza, shrani (odznačite za vrnitev in spremembo)"
+        }
+      },
+      "messaging_result": {
+        "title": "Rezultat preizkusa",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Shrani",
+          "msg_again": "Pošlji znova",
+          "msg_back": "Nazaj na obrazec"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Potisno sporočilo na vaš telefon, dotik odpre ploščo.",
+        "data": {
+          "companion_on": "Kanal je aktiven za to vozilo",
+          "notify_service": "Storitev obveščanja (notify.mobile_app_…)",
+          "push_detect": "Potisno obvestilo ob zaznanem točenju goriva in ob manjkajočem računu",
+          "push_timing": "Čas sporočila",
+          "quick_link": "Potisna povezava: dotik neposredno odpre zajem fotografije (kamera)",
+          "test": "Pošlji preizkusno sporočilo"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Lastni bot ali lasten klepet za vsako vozilo.",
+        "data": {
+          "telegram_on": "Kanal je aktiven za to vozilo",
+          "telegram_token": "Žeton bota",
+          "telegram_chat_id": "Vaš ID klepeta (ne bota: botu pošljite /start, ta vam ga sporoči)",
+          "telegram_detect": "Sporočilo ob zaznanem točenju goriva in ob manjkajočem računu",
+          "telegram_timing": "Čas sporočila",
+          "test": "Pošlji preizkusno sporočilo"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "Številka voznika. Dostopni podatki so v nastavitvah.",
+        "data": {
+          "whatsapp_on": "Kanal je aktiven za to vozilo",
+          "wa_phone": "Mobilna številka voznika (s klicno kodo države, npr. 491701234567)",
+          "whatsapp_detect": "Sporočilo ob zaznanem točenju goriva in ob manjkajočem računu",
+          "whatsapp_timing": "Čas sporočila",
+          "test": "Pošlji preizkusno sporočilo"
+        }
+      },
+      "wallbox": {
+        "title": "Domača polnilna postaja (neobvezno, eksperimentalno)",
+        "description": "Samo za vozila, ki se polnijo doma. Z merilnikom energije polnilne postaje Drive Energy Doc prevzame dejansko dobavljeno energijo (vključno z izgubami pri polnjenju) in iz nje izračuna izgube. Če se je avtomobil polnil drugje ali se dva avtomobila hkrati polnita na isti postaji, se količina ne prevzame in ostane ocena.",
+        "data": {
+          "wb_energy_entity": "Merilnik energije polnilne postaje (kWh, narašča samo med polnjenjem) – pustite prazno, če polnilno postajo upravlja EV Home Charging",
+          "wb_power_entity": "Moč polnjenja polnilne postaje (neobvezno, natančnejši začetek)",
+          "wb_price_entity": "Cena na kWh polnjenja (senzor, npr. mešana cena; prazno = cena elektrike iz nastavitev)",
+          "wb_solar_entity": "Delež sončne energije pri polnjenju v % (senzor, neobvezno)",
+          "plug_entity": "Vtič: avtomobil priključen (senzor, neobvezno; polnjenje se potem konča le ob izklopu ali odhodu)"
+        }
+      },
+      "trips": {
+        "title": "Evidenca voženj",
+        "description": "Senzor »Je v avtomobilu«: besedilni senzor, ki ga avtomatizacija v aplikaciji Bližnjice nastavi na ime avtomobila (npr. »Audi«), ko se telefon poveže z Bluetoothom avtomobila, in ga ob prekinitvi povezave izbriše, avtomobil prepozna natančno. Stikalo, kot je fokus Vožnja, pove le, da je oseba v nekem avtomobilu. Z opomnikom za servis (Nastavi → Servis) se v evidenco voženj samodejno doda »Pregled je zapadel«. Evidenca voženj: vožnje se prevzamejo iz števca kilometrov in položaja avtomobila, brez teh senzorjev iz telefona voznika (samo vožnje nad približno 15 km/h). Privzeto ni obvestil; kdo je vozil in ali je šlo za zasebno ali službeno vožnjo, nastavite na plošči. Po želji obvestilo z gumbi vpraša po vsaki vožnji (Companion app in/ali Telegram). Pri samo enem vozniku se vprašanje o vozniku preskoči. Naslov začetka in cilja se poišče prek OpenStreetMap (Nominatim); pošlje se položaj, zaokrožen na približno 10 m.",
+        "data": {
+          "trips_on": "Beleži posamezne vožnje (evidenca voženj)",
+          "trip_drivers": "Vozniki, npr. Alex=device_tracker.alex_phone, Sam (telefon neobvezen)",
+          "trip_gap_min": "Minute mirovanja, preden se vožnja šteje za končano",
+          "trip_ask_driver": "Po vsaki vožnji vprašaj, kdo je vozil (obvestilo)",
+          "trip_ask_purpose": "Po vsaki vožnji vprašaj, ali je bila zasebna ali službena (obvestilo)",
+          "trip_default_purpose": "Namen, kadar se ne sprašuje",
+          "trip_notify_companion": "Pošlji vprašanja v Companion app",
+          "trip_notify_telegram": "Pošlji vprašanja v Telegram",
+          "trip_test": "Pošlji preizkusno vožnjo (vprašanja kot v obratovanju; preizkusna vožnja se po 30 minutah izbriše)",
+          "trip_alert_entities": "Senzorji avtomobila za poročanje (opozorilo, tlak v pnevmatikah, nivo olja, pregled, okna/vrata …): v evidenco voženj dodajo opombo; predlagani iz naprave avtomobila",
+          "trip_car_signals": "Senzor »Je v avtomobilu« za vsakega voznika, npr. Alex=input_text.alex_in_car, Sam=binary_sensor.sam_driving_focus"
+        }
+      },
+      "service": {
+        "title": "Opomnik za servis",
+        "description": "Senzor »Naslednji servis čez« odšteva razdaljo do naslednjega servisa in postane negativen, ko je rok presežen. Interval 0 opomnik izklopi. Po servisu označite »Servis opravljen zdaj«: trenutno stanje števca kilometrov se nato šteje za stanje ob servisu.",
+        "data": {
+          "service_interval": "Razdalja do naslednjega servisa",
+          "service_odometer": "Stanje števca kilometrov ob zadnjem servisu (prazno: trenutno stanje)",
+          "service_now": "Servis opravljen zdaj (trenutno stanje števca kilometrov)"
+        }
+      },
+      "import": {
+        "title": "Uvoz senzorjev avtomobila",
+        "description": "Izberite napravo avtomobila iz njegove integracije (npr. Audi Connect, BMW, Tesla). Števec kilometrov, položaj, raven goriva ali napolnjenosti, moč polnjenja in opozorilni senzorji evidence voženj (tlak v pnevmatikah, opozorila, nivo olja, pregled, okna …) se zaznajo samodejno. Pred shranjevanjem vidite, kaj bo uporabljeno.",
+        "data": {
+          "device_id": "Naprava avtomobila",
+          "overwrite": "Zamenjaj obstoječe vnose (sicer se izpolnijo samo prazna polja)"
+        }
+      },
+      "import_result": {
+        "title": "Rezultat uvoza",
+        "description": "To bo uporabljeno (za shranjevanje pritisnite Pošlji):\n\n{result}"
+      }
+    }
+  },
+  "exceptions": {
+    "vehicle_not_found": {
+      "message": "Vozila ni mogoče najti"
+    },
+    "no_odometer_service": {
+      "message": "Prevoženi kilometri niso znani: navedite polje »kilometri«."
+    },
+    "bad_trip_range": {
+      "message": "Konec mora biti po začetku, razdalja pa mora biti večja od 0."
+    },
+    "channel_failed": {
+      "message": "{channel}: {detail}"
+    }
+  },
+  "selector": {
+    "channels": {
+      "options": {
+        "companion": "Companion app (potisna obvestila, fotografija na plošči Drive Energy Doc)",
+        "telegram": "Telegram",
+        "whatsapp": "WhatsApp"
+      }
+    },
+    "push_timing": {
+      "options": {
+        "auto": "Samodejno (gorivo: na začetku, električno: na koncu)",
+        "start": "Na začetku točenja goriva / polnjenja",
+        "end": "Na koncu točenja goriva / polnjenja",
+        "none": "Brez obvestila"
+      }
+    },
+    "provider": {
+      "options": {
+        "auto": "Samodejno glede na državo",
+        "none": "Brez (samo račun)",
+        "tankerkoenig": "Tankerkoenig (DE, ključ)",
+        "econtrol_at": "E-Control (AT, brez ključa)",
+        "prix_fr": "prix-carburants (FR, brez ključa)",
+        "minetur_es": "MINETUR (ES, brez ključa)",
+        "mimit_it": "MIMIT Osservaprezzi (IT, brez ključa)"
+      }
+    },
+    "energy": {
+      "options": {
+        "diesel": "Dizel",
+        "e5": "Bencin E5",
+        "e10": "Bencin E10",
+        "lpg": "LPG (avtoplin)",
+        "electric": "Električno"
+      }
+    },
+    "test_channel": {
+      "options": {
+        "whatsapp": "WhatsApp",
+        "telegram": "Telegram",
+        "companion": "Companion app",
+        "all": "Vsi nastavljeni kanali"
+      }
+    },
+    "trip_purpose": {
+      "options": {
+        "none": "Brez (nastavi se na plošči)",
+        "private": "Zasebno",
+        "business": "Službeno"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Stanje",
+        "state": {
+          "idle": "Mirovanje",
+          "candidate": "Zaznan porast",
+          "refuelling": "Točenje goriva"
+        }
+      },
+      "last_refuel": {
+        "name": "Zadnje točenje goriva"
+      },
+      "last_price": {
+        "name": "Zadnja cena"
+      },
+      "consumption": {
+        "name": "Poraba (povprečje zadnjih 5)"
+      },
+      "consumption_electric": {
+        "name": "Poraba elektrike (povprečje zadnjih 5)"
+      },
+      "cost_12m": {
+        "name": "Stroški 12 mesecev"
+      },
+      "odometer": {
+        "name": "Števec kilometrov"
+      },
+      "cost_100km_12m": {
+        "name": "Stroški na 100 enot razdalje (12 mesecev)"
+      },
+      "solar_12m": {
+        "name": "Delež sončne energije (12 mesecev)"
+      },
+      "loss_12m": {
+        "name": "Izgube pri polnjenju (12 mesecev)"
+      },
+      "co2_12m": {
+        "name": "CO₂ (12 mesecev)"
+      },
+      "co2_km_12m": {
+        "name": "CO₂ na razdaljo (12 mesecev)"
+      },
+      "next_service": {
+        "name": "Naslednji servis čez"
+      },
+      "live_kwh": {
+        "name": "Energija polnjenja"
+      },
+      "live_power": {
+        "name": "Moč polnjenja"
+      }
+    },
+    "button": {
+      "simulate_refuel": {
+        "name": "Simuliraj točenje goriva"
+      },
+      "simulate_charge": {
+        "name": "Simuliraj polnjenje"
+      },
+      "simulate_trip": {
+        "name": "Simuliraj vožnjo"
+      }
+    },
+    "binary_sensor": {
+      "charging": {
+        "name": "Polnjenje"
+      }
+    }
+  }
+}

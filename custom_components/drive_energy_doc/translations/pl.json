@@ -1,0 +1,521 @@
+{
+  "config": {
+    "error": {
+      "wa_invalid": "Meta odrzuciła dostęp do WhatsApp: {detail}",
+      "tg_invalid": "Nieprawidłowy token Telegram: {detail}"
+    },
+    "abort": {
+      "seed_done": "Pojazdy są konfigurowane.",
+      "already_configured": "Już skonfigurowano."
+    },
+    "step": {
+      "welcome": {
+        "title": "Witamy w Drive Energy Doc",
+        "description": "Asystent przeprowadzi Cię przez konfigurację w kilku krokach, a na końcu sprawdzi, co działa. W jaki sposób dane mają trafiać do Twojego dziennika?",
+        "menu_options": {
+          "mode_sensors": "Z czujników mojego samochodu (automatycznie, zalecane)",
+          "mode_photo": "Tylko przez zdjęcie i paragon (czujniki niepotrzebne)"
+        }
+      },
+      "settings": {
+        "title": "Drive Energy Doc: ustawienia",
+        "description": "Krok 1: Dotyczy wszystkich pojazdów. Kanał Companion app nie wymaga konta, Telegram wymaga bota, WhatsApp konta firmowego Meta. Potem od razu przechodzimy do Twojego pierwszego pojazdu.\n\n{ai_hint}",
+        "data": {
+          "channels": "Jak Drive Energy Doc ma się z Tobą komunikować?",
+          "price_provider": "Źródło cen paliw",
+          "electric_price": "Cena prądu €/kWh (tylko EV, liczba lub encja)",
+          "ai_task_entity": "AI do odczytu paragonów (puste = automatycznie Gemini)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Dla cen w Niemczech. Bezpłatny klucz na creativecommons.tankerkoenig.de lub zostaw puste (wystarczy paragon).",
+        "data": {
+          "tankerkoenig_key": "Klucz API Tankerkoenig (bezpłatny, osobisty)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Dane dostępowe z portalu deweloperów Meta, zobacz README. Adres webhooka: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Token dostępu (stały)",
+          "wa_phone_id": "ID numeru telefonu",
+          "wa_verify": "Token weryfikacji webhooka (do wyboru)",
+          "wa_secret": "Sekret aplikacji",
+          "wa_template": "Nazwa szablonu (szablon WhatsApp z jedną zmienną, dla wiadomości po 24 h)",
+          "wa_lang": "Kod języka szablonu"
+        }
+      },
+      "device": {
+        "title": "Przejmij pojazd z integracji",
+        "description": "Krok 2: Wybierz urządzenie swojego samochodu (z integracji producenta), a Drive Energy Doc zaproponuje czujniki rodzaju napędu, poziomu, licznika przebiegu i położenia. Wszystko sprawdzisz w następnym kroku. Jeśli nic nie zostanie znalezione, czujniki wpiszesz tam ręcznie.",
+        "data": {
+          "device_id": "Urządzenie samochodu (opcjonalnie)"
+        }
+      },
+      "vehicle": {
+        "title": "Dodaj pojazd",
+        "description": "{plate_preview}\n\n{image_preview}\n\nPo kliknięciu „OK” zobaczysz narysowaną tablicę, zanim cokolwiek zostanie zapisane.",
+        "sections": {
+          "vehicle": {
+            "name": "Pojazd",
+            "data": {
+              "name": "Nazwa",
+              "energy": "Napęd",
+              "phev": "Hybryda plug-in (samochód jest zarówno tankowany, jak i ładowany)",
+              "capacity": "Zbiornik / akumulator (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Czujniki (opcjonalnie, do automatycznego wykrywania)",
+            "data": {
+              "level_entity": "Poziom paliwa / naładowania (%)",
+              "odometer_entity": "Licznik przebiegu",
+              "tracker_entity": "Pozycja GPS (device_tracker)",
+              "power_entity": "Moc ładowania samochodu (opcjonalnie, dla AC/DC)",
+              "charge_type_entity": "Rodzaj ładowania samochodu (opcjonalnie, czujnik z AC/DC)",
+              "max_ac_kw": "Maksymalna moc ładowania AC samochodu (kW, domyślnie 11)"
+            }
+          },
+          "look": {
+            "name": "Wygląd i język",
+            "data": {
+              "license_plate": "Tablica rejestracyjna",
+              "plate_country": "Kraj tablicy",
+              "vehicle_type": "Typ pojazdu (np. BMW X1 20d)",
+              "language": "Język odpowiedzi bota (puste = jak w HA)",
+              "image_entity": "Zdjęcie pojazdu (encja)",
+              "image_upload": "Prześlij zdjęcie pojazdu (ma pierwszeństwo)",
+              "image_remove": "Usuń przesłane zdjęcie"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Hybryda plug-in",
+        "description": "Tylko dla hybryd plug-in: poziom naładowania akumulatora (%), aby wykrywać ładowanie, oraz pojemność akumulatora w kWh. Oba pola są opcjonalne; bez czujnika ładowanie rejestrujesz paragonem, zdjęciem lub ręcznie.",
+        "data": {
+          "level_entity_electric": "Poziom naładowania akumulatora (%, opcjonalnie)",
+          "capacity_electric": "Pojemność akumulatora (kWh)"
+        }
+      },
+      "plate_preview": {
+        "title": "Sprawdź tablicę",
+        "description": "{plate_preview}\n\n{image_preview}\n\nTak tablica jest rysowana dla wybranego kraju. Czy pasuje?",
+        "data": {
+          "ok": "Pasuje, zapisz (odznacz, aby wrócić i zmienić)"
+        }
+      },
+      "messaging_result": {
+        "title": "Wynik testu",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Zapisz",
+          "msg_again": "Wyślij ponownie",
+          "msg_back": "Wróć do formularza"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Powiadomienie push na telefon, dotknięcie otwiera panel.",
+        "data": {
+          "companion_on": "Kanał aktywny dla tego pojazdu",
+          "notify_service": "Usługa powiadomień (notify.mobile_app_…)",
+          "push_detect": "Push, gdy wykryto tankowanie i gdy brakuje paragonu",
+          "push_timing": "Moment wysłania wiadomości",
+          "quick_link": "Link w powiadomieniu push: dotknięcie od razu otwiera robienie zdjęcia (aparat)",
+          "test": "Wyślij wiadomość testową"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Własny bot lub własny czat dla każdego pojazdu.",
+        "data": {
+          "telegram_on": "Kanał aktywny dla tego pojazdu",
+          "telegram_token": "Token bota",
+          "telegram_chat_id": "Twoje ID czatu (nie bota: wyślij botowi /start, on Ci je poda)",
+          "telegram_detect": "Wiadomość, gdy wykryto tankowanie i gdy brakuje paragonu",
+          "telegram_timing": "Moment wysłania wiadomości",
+          "test": "Wyślij wiadomość testową"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "Numer kierowcy. Dane dostępowe znajdują się w ustawieniach.",
+        "data": {
+          "whatsapp_on": "Kanał aktywny dla tego pojazdu",
+          "wa_phone": "Numer komórkowy kierowcy (z numerem kierunkowym kraju, np. 491701234567)",
+          "whatsapp_detect": "Wiadomość, gdy wykryto tankowanie i gdy brakuje paragonu",
+          "whatsapp_timing": "Moment wysłania wiadomości",
+          "test": "Wyślij wiadomość testową"
+        }
+      },
+      "wallbox": {
+        "title": "Domowy wallbox (opcjonalnie)",
+        "description": "Tylko dla pojazdów ładowanych w domu. Czujnik wtyczki kończy ładowanie po odłączeniu kabla, jeśli nie ma już przerwy (np. chmury przy ładowaniu nadwyżką).\n\n{home_charging}\n\nLicznik i moc wallboxa bez EV Home Charging wpisujesz później w Konfiguruj → Domowy wallbox.",
+        "data": {
+          "plug_entity": "Wtyczka: samochód podłączony (czujnik, opcjonalnie)"
+        }
+      },
+      "summary": {
+        "title": "Sprawdź raport",
+        "description": "{report}\n\n✅ w porządku · ⚠️ sprawdź · ℹ️ uwaga. Wszystko można później zmienić w Konfiguruj.",
+        "data": {
+          "ok": "Utwórz pojazd teraz (odznacz, aby wrócić do formularza)"
+        }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "wa_invalid": "Meta odrzuciła dostęp do WhatsApp: {detail}",
+      "tg_invalid": "Nieprawidłowy token Telegram: {detail}",
+      "no_odometer": "Brak informacji o przebiegu: podaj stan licznika z ostatniego przeglądu."
+    },
+    "abort": {
+      "no_channel": "Dla tego pojazdu nie skonfigurowano jeszcze kanału (menu „Wiadomości”).",
+      "not_loaded": "Pojazd nie jest teraz załadowany.",
+      "not_ready": "Pojazd nie jest jeszcze załadowany. Poczekaj chwilę."
+    },
+    "step": {
+      "init": {
+        "menu_options": {
+          "general": "Kanały, źródło cen, AI",
+          "price_key": "Klucz Tankerkoenig",
+          "whatsapp": "Dostęp do WhatsApp",
+          "basic": "Dane pojazdu",
+          "messaging_companion": "Companion app (push)",
+          "messaging_telegram": "Telegram",
+          "messaging_whatsapp": "WhatsApp",
+          "thresholds": "Wykrywanie tankowania (dostrajanie)",
+          "wallbox": "Domowy wallbox (opcjonalnie, eksperymentalnie)",
+          "trips": "Dziennik przejazdów (pojedyncze przejazdy)",
+          "service": "Serwis (przypomnienie)",
+          "import": "Importuj czujniki samochodu"
+        }
+      },
+      "general": {
+        "title": "Ogólne",
+        "description": "",
+        "data": {
+          "channels": "Jak Drive Energy Doc ma się z Tobą komunikować?",
+          "price_provider": "Źródło cen paliw",
+          "electric_price": "Cena prądu €/kWh (tylko EV, liczba lub encja)",
+          "ai_task_entity": "AI do odczytu paragonów (puste = automatycznie Gemini)"
+        }
+      },
+      "price_key": {
+        "title": "Tankerkoenig",
+        "description": "Dla cen w Niemczech. Bezpłatny klucz na creativecommons.tankerkoenig.de lub zostaw puste (wystarczy paragon).",
+        "data": {
+          "tankerkoenig_key": "Klucz API Tankerkoenig (bezpłatny, osobisty)"
+        }
+      },
+      "whatsapp": {
+        "title": "WhatsApp Cloud API",
+        "description": "Dane dostępowe z portalu deweloperów Meta, zobacz README. Adres webhooka: /api/drive_energy_doc/whatsapp",
+        "data": {
+          "wa_token": "Token dostępu (stały)",
+          "wa_phone_id": "ID numeru telefonu",
+          "wa_verify": "Token weryfikacji webhooka (do wyboru)",
+          "wa_secret": "Sekret aplikacji",
+          "wa_template": "Nazwa szablonu (szablon WhatsApp z jedną zmienną, dla wiadomości po 24 h)",
+          "wa_lang": "Kod języka szablonu"
+        }
+      },
+      "basic": {
+        "title": "Dane pojazdu",
+        "description": "{plate_preview}\n\n{image_preview}\n\nPo kliknięciu „OK” zobaczysz narysowaną tablicę, zanim cokolwiek zostanie zapisane.",
+        "sections": {
+          "vehicle": {
+            "name": "Pojazd",
+            "data": {
+              "name": "Nazwa",
+              "energy": "Napęd",
+              "phev": "Hybryda plug-in (samochód jest zarówno tankowany, jak i ładowany)",
+              "capacity": "Zbiornik / akumulator (l / kWh)"
+            }
+          },
+          "sensors": {
+            "name": "Czujniki (opcjonalnie, do automatycznego wykrywania)",
+            "data": {
+              "level_entity": "Poziom paliwa / naładowania (%)",
+              "odometer_entity": "Licznik przebiegu",
+              "tracker_entity": "Pozycja GPS (device_tracker)",
+              "power_entity": "Moc ładowania samochodu (opcjonalnie, dla AC/DC)",
+              "charge_type_entity": "Rodzaj ładowania samochodu (opcjonalnie, czujnik z AC/DC)",
+              "max_ac_kw": "Maksymalna moc ładowania AC samochodu (kW, domyślnie 11)"
+            }
+          },
+          "look": {
+            "name": "Wygląd i język",
+            "data": {
+              "license_plate": "Tablica rejestracyjna",
+              "plate_country": "Kraj tablicy",
+              "vehicle_type": "Typ pojazdu (np. BMW X1 20d)",
+              "language": "Język odpowiedzi bota (puste = jak w HA)",
+              "image_entity": "Zdjęcie pojazdu (encja)",
+              "image_upload": "Prześlij zdjęcie pojazdu (ma pierwszeństwo)",
+              "image_remove": "Usuń przesłane zdjęcie"
+            }
+          }
+        }
+      },
+      "phev": {
+        "title": "Hybryda plug-in",
+        "description": "Tylko dla hybryd plug-in: poziom naładowania akumulatora (%), aby wykrywać ładowanie, oraz pojemność akumulatora w kWh. Oba pola są opcjonalne; bez czujnika ładowanie rejestrujesz paragonem, zdjęciem lub ręcznie.",
+        "data": {
+          "level_entity_electric": "Poziom naładowania akumulatora (%, opcjonalnie)",
+          "capacity_electric": "Pojemność akumulatora (kWh)"
+        }
+      },
+      "thresholds": {
+        "title": "Wykrywanie tankowania (dostrajanie)",
+        "description": "Wartości domyślne zwykle są odpowiednie.\n\nCzas bezczynności kończy tankowanie. Ładowanie (elektryczne) kończy się nim tylko wtedy, gdy nie jest znany ani czujnik wtyczki, ani pozycja, ani licznik przebiegu. W przeciwnym razie pozostaje otwarte przez przerwy (np. chmury przy ładowaniu nadwyżką) i kończy się po odłączeniu kabla, po odjechaniu samochodu lub po 48 godzinach bez wzrostu. Aby zakończyć je od razu, użyj przycisku „Zakończ ładowanie teraz” w panelu.",
+        "data": {
+          "min_increase": "Minimalny wzrost (%)",
+          "settle_seconds": "Czas bezczynności bez wzrostu (s), kończy tankowanie; ładowanie tylko bez czujnika wtyczki/pozycji",
+          "min_distance": "Minimalna odległość od stacji paliw (m)",
+          "require_distance": "Wymagaj odległości od stacji paliw, aby zakończyć",
+          "grid_co2": "CO₂ na kWh prądu (g), dla czujników CO₂"
+        }
+      },
+      "plate_preview": {
+        "title": "Sprawdź tablicę",
+        "description": "{plate_preview}\n\n{image_preview}\n\nTak tablica jest rysowana dla wybranego kraju. Czy pasuje?",
+        "data": {
+          "ok": "Pasuje, zapisz (odznacz, aby wrócić i zmienić)"
+        }
+      },
+      "messaging_result": {
+        "title": "Wynik testu",
+        "description": "{result}",
+        "menu_options": {
+          "msg_save": "Zapisz",
+          "msg_again": "Wyślij ponownie",
+          "msg_back": "Wróć do formularza"
+        }
+      },
+      "messaging_companion": {
+        "title": "Companion app",
+        "description": "Powiadomienie push na telefon, dotknięcie otwiera panel.",
+        "data": {
+          "companion_on": "Kanał aktywny dla tego pojazdu",
+          "notify_service": "Usługa powiadomień (notify.mobile_app_…)",
+          "push_detect": "Push, gdy wykryto tankowanie i gdy brakuje paragonu",
+          "push_timing": "Moment wysłania wiadomości",
+          "quick_link": "Link w powiadomieniu push: dotknięcie od razu otwiera robienie zdjęcia (aparat)",
+          "test": "Wyślij wiadomość testową"
+        }
+      },
+      "messaging_telegram": {
+        "title": "Telegram",
+        "description": "Własny bot lub własny czat dla każdego pojazdu.",
+        "data": {
+          "telegram_on": "Kanał aktywny dla tego pojazdu",
+          "telegram_token": "Token bota",
+          "telegram_chat_id": "Twoje ID czatu (nie bota: wyślij botowi /start, on Ci je poda)",
+          "telegram_detect": "Wiadomość, gdy wykryto tankowanie i gdy brakuje paragonu",
+          "telegram_timing": "Moment wysłania wiadomości",
+          "test": "Wyślij wiadomość testową"
+        }
+      },
+      "messaging_whatsapp": {
+        "title": "WhatsApp",
+        "description": "Numer kierowcy. Dane dostępowe znajdują się w ustawieniach.",
+        "data": {
+          "whatsapp_on": "Kanał aktywny dla tego pojazdu",
+          "wa_phone": "Numer komórkowy kierowcy (z numerem kierunkowym kraju, np. 491701234567)",
+          "whatsapp_detect": "Wiadomość, gdy wykryto tankowanie i gdy brakuje paragonu",
+          "whatsapp_timing": "Moment wysłania wiadomości",
+          "test": "Wyślij wiadomość testową"
+        }
+      },
+      "wallbox": {
+        "title": "Domowy wallbox (opcjonalnie, eksperymentalnie)",
+        "description": "Tylko dla pojazdów ładowanych w domu. Dzięki licznikowi energii wallboxa Drive Energy Doc przyjmuje energię faktycznie dostarczoną (wraz ze stratami ładowania) i uczy się z niej strat. Jeśli samochód był ładowany gdzie indziej lub dwa samochody ładują się jednocześnie na tym samym wallboxie, ilość nie jest przejmowana i pozostaje szacunek.",
+        "data": {
+          "wb_energy_entity": "Licznik energii wallboxa (kWh, rośnie tylko podczas ładowania) – zostaw puste, jeśli wallboxem steruje EV Home Charging",
+          "wb_power_entity": "Moc ładowania wallboxa (opcjonalnie, dokładniejszy początek)",
+          "wb_price_entity": "Cena za kWh ładowania (czujnik, np. cena mieszana; puste = cena prądu z ustawień)",
+          "wb_solar_entity": "Udział energii słonecznej w ładowaniu w % (czujnik, opcjonalnie)",
+          "plug_entity": "Wtyczka: samochód podłączony (czujnik, opcjonalnie; ładowanie kończy się wtedy tylko po odłączeniu lub odjechaniu)"
+        }
+      },
+      "trips": {
+        "title": "Dziennik przejazdów",
+        "description": "Czujnik „Jest w samochodzie”: czujnik tekstowy, który automatyzacja Skrótów ustawia na nazwę samochodu (np. „Audi”), gdy telefon łączy się z Bluetooth samochodu, i czyści po rozłączeniu, dokładnie identyfikuje samochód. Przełącznik, taki jak tryb skupienia Jazda, informuje tylko, że osoba jest w jakimś samochodzie. Przy przypomnieniu o serwisie (Konfiguruj → Serwis) „Przegląd wymagany” jest automatycznie dodawany do dziennika przejazdów. Dziennik przejazdów: przejazdy pochodzą z licznika przebiegu i pozycji samochodu, bez tych czujników z telefonu kierowcy (tylko przejazdy powyżej ok. 15 km/h). Domyślnie nie ma powiadomień; kto jechał oraz prywatnie czy służbowo, ustawiasz w panelu. Jeśli chcesz, powiadomienie z przyciskami pyta po każdym przejeździe (Companion app i/lub Telegram). Przy tylko jednym kierowcy pytanie o kierowcę jest pomijane. Adres startu i celu jest wyszukiwany przez OpenStreetMap (Nominatim); wysyłana jest pozycja zaokrąglona do ok. 10 m.",
+        "data": {
+          "trips_on": "Rejestruj pojedyncze przejazdy (dziennik przejazdów)",
+          "trip_drivers": "Kierowcy, np. Alex=device_tracker.alex_phone, Sam (telefon opcjonalny)",
+          "trip_gap_min": "Minuty postoju, po których przejazd uznaje się za zakończony",
+          "trip_ask_driver": "Pytaj po każdym przejeździe, kto jechał (powiadomienie)",
+          "trip_ask_purpose": "Pytaj po każdym przejeździe, czy prywatnie czy służbowo (powiadomienie)",
+          "trip_default_purpose": "Cel, gdy nie pytasz",
+          "trip_notify_companion": "Wysyłaj pytania do Companion app",
+          "trip_notify_telegram": "Wysyłaj pytania do Telegram",
+          "trip_test": "Wyślij przejazd testowy (pytania jak w normalnym działaniu; przejazd testowy zostanie usunięty po 30 minutach)",
+          "trip_alert_entities": "Czujniki samochodu do zgłaszania (ostrzeżenie, ciśnienie w oponach, poziom oleju, przegląd, okna/drzwi …): dodaj notatkę do dziennika przejazdów; sugerowane z urządzenia samochodu",
+          "trip_car_signals": "Czujnik „Jest w samochodzie” dla każdego kierowcy, np. Alex=input_text.alex_in_car, Sam=binary_sensor.sam_driving_focus"
+        }
+      },
+      "service": {
+        "title": "Przypomnienie o serwisie",
+        "description": "Czujnik „Następny serwis za” odlicza dystans do następnego serwisu i staje się ujemny, gdy serwis jest zaległy. Interwał 0 wyłącza przypomnienie. Po serwisie zaznacz „Serwis wykonany teraz”: bieżący stan licznika przebiegu jest wtedy uznawany za stan serwisowy.",
+        "data": {
+          "service_interval": "Dystans do następnego serwisu",
+          "service_odometer": "Stan licznika przy ostatnim serwisie (puste: bieżący odczyt)",
+          "service_now": "Serwis wykonany teraz (bieżący licznik przebiegu)"
+        }
+      },
+      "import": {
+        "title": "Importuj czujniki samochodu",
+        "description": "Wybierz urządzenie samochodu z jego integracji (np. Audi Connect, BMW, Tesla). Licznik przebiegu, pozycja, poziom paliwa lub naładowania, moc ładowania oraz czujniki ostrzeżeń dziennika przejazdów (ciśnienie w oponach, ostrzeżenia, poziom oleju, przegląd, okna …) są wykrywane automatycznie. Przed zapisaniem zobaczysz, co zostanie zastosowane.",
+        "data": {
+          "device_id": "Urządzenie samochodu",
+          "overwrite": "Zastąp istniejące wpisy (w przeciwnym razie wypełniane są tylko puste pola)"
+        }
+      },
+      "import_result": {
+        "title": "Wynik importu",
+        "description": "To zostanie zastosowane (naciśnij Wyślij, aby zapisać):\n\n{result}"
+      }
+    }
+  },
+  "exceptions": {
+    "vehicle_not_found": {
+      "message": "Nie znaleziono pojazdu"
+    },
+    "no_odometer_service": {
+      "message": "Brak informacji o przebiegu: podaj pole „przebieg”."
+    },
+    "bad_trip_range": {
+      "message": "Koniec musi być po początku, a dystans musi być większy niż 0."
+    },
+    "channel_failed": {
+      "message": "{channel}: {detail}"
+    }
+  },
+  "selector": {
+    "channels": {
+      "options": {
+        "companion": "Companion app (push, zdjęcie w panelu Drive Energy Doc)",
+        "telegram": "Telegram",
+        "whatsapp": "WhatsApp"
+      }
+    },
+    "push_timing": {
+      "options": {
+        "auto": "Automatycznie (paliwo: na początku, elektryczny: na końcu)",
+        "start": "Na początku tankowania / ładowania",
+        "end": "Na końcu tankowania / ładowania",
+        "none": "Brak powiadomienia"
+      }
+    },
+    "provider": {
+      "options": {
+        "auto": "Automatycznie wg kraju",
+        "none": "Brak (tylko paragon)",
+        "tankerkoenig": "Tankerkoenig (DE, klucz)",
+        "econtrol_at": "E-Control (AT, bez klucza)",
+        "prix_fr": "prix-carburants (FR, bez klucza)",
+        "minetur_es": "MINETUR (ES, bez klucza)",
+        "mimit_it": "MIMIT Osservaprezzi (IT, bez klucza)"
+      }
+    },
+    "energy": {
+      "options": {
+        "diesel": "Diesel",
+        "e5": "Benzyna E5",
+        "e10": "Benzyna E10",
+        "lpg": "LPG (autogaz)",
+        "electric": "Elektryczny"
+      }
+    },
+    "test_channel": {
+      "options": {
+        "whatsapp": "WhatsApp",
+        "telegram": "Telegram",
+        "companion": "Companion app",
+        "all": "Wszystkie skonfigurowane kanały"
+      }
+    },
+    "trip_purpose": {
+      "options": {
+        "none": "Brak (ustaw w panelu)",
+        "private": "Prywatnie",
+        "business": "Służbowo"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "idle": "Bezczynny",
+          "candidate": "Wykryto wzrost",
+          "refuelling": "Tankowanie"
+        }
+      },
+      "last_refuel": {
+        "name": "Ostatnie tankowanie"
+      },
+      "last_price": {
+        "name": "Ostatnia cena"
+      },
+      "consumption": {
+        "name": "Zużycie (śr. ostatnich 5)"
+      },
+      "consumption_electric": {
+        "name": "Zużycie prądu (śr. ostatnich 5)"
+      },
+      "cost_12m": {
+        "name": "Koszt 12 miesięcy"
+      },
+      "odometer": {
+        "name": "Licznik przebiegu"
+      },
+      "cost_100km_12m": {
+        "name": "Koszt na 100 jednostek dystansu (12 miesięcy)"
+      },
+      "solar_12m": {
+        "name": "Udział energii słonecznej (12 miesięcy)"
+      },
+      "loss_12m": {
+        "name": "Strata ładowania (12 miesięcy)"
+      },
+      "co2_12m": {
+        "name": "CO₂ (12 miesięcy)"
+      },
+      "co2_km_12m": {
+        "name": "CO₂ na jednostkę dystansu (12 miesięcy)"
+      },
+      "next_service": {
+        "name": "Następny serwis za"
+      },
+      "live_kwh": {
+        "name": "Energia ładowania"
+      },
+      "live_power": {
+        "name": "Moc ładowania"
+      }
+    },
+    "button": {
+      "simulate_refuel": {
+        "name": "Symuluj tankowanie"
+      },
+      "simulate_charge": {
+        "name": "Symuluj ładowanie"
+      },
+      "simulate_trip": {
+        "name": "Symuluj przejazd"
+      }
+    },
+    "binary_sensor": {
+      "charging": {
+        "name": "Ładowanie"
+      }
+    }
+  }
+}

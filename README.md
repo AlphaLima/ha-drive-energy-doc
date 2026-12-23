@@ -34,16 +34,17 @@ Everything ends up in one list in the sidebar (with CSV and PDF printing).
 8. [How consumption is calculated](#how-consumption-is-calculated)
 9. [Electric vehicles](#electric-vehicles) · [Home charging with a home wallbox](#home-charging-with-a-home-wallbox-optional-experimental)
 10. [The panel](#the-panel) · [Example printout](#example-printout)
-11. [Sensors, event and services](#sensors-event-and-services)
-12. [Installation and setup](#installation-and-setup)
-13. [Setting up the AI for receipt reading](#setting-up-the-ai-for-receipt-reading)
-14. [Setting up Telegram](#setting-up-telegram)
-15. [Setting up WhatsApp (Meta's official Cloud API)](#setting-up-whatsapp-metas-official-cloud-api)
-16. [Languages](#languages)
-17. [Data and privacy](#data-and-privacy)
-18. [Limits](#limits)
-19. [Tests](#tests)
-20. [License](#license)
+11. [Logbook (trip log)](#logbook-trip-log)
+12. [Sensors, event and services](#sensors-event-and-services)
+13. [Installation and setup](#installation-and-setup)
+14. [Setting up the AI for receipt reading](#setting-up-the-ai-for-receipt-reading)
+15. [Setting up Telegram](#setting-up-telegram)
+16. [Setting up WhatsApp (Meta's official Cloud API)](#setting-up-whatsapp-metas-official-cloud-api)
+17. [Languages](#languages)
+18. [Data and privacy](#data-and-privacy)
+19. [Limits](#limits)
+20. [Tests](#tests)
+21. [License](#license)
 
 ---
 
@@ -322,11 +323,41 @@ The print (button "Print" in the panel) produces a list of all entries and, if w
 
 The complete example (15 pages) as PDF: [docs/beispiel-ausdruck.pdf](docs/beispiel-ausdruck.pdf).
 
+## Logbook (trip log)
+
+Besides the refuelling log the panel can keep a **logbook with every individual trip**, for example as proof for the tax office or for a company car. It is off by default and is switched on per vehicle under **Configure → Logbook (individual trips)**.
+
+**Settings:** *Record individual trips*, the *drivers* (e.g. `Alex=device_tracker.alex_phone, Sam`; the phone is optional), the *standstill in minutes* after which a trip counts as ended (default 10), the questions after a trip (see below) and *car sensors to report*.
+
+**How trips are recorded**
+- A trip starts when the odometer rises or the car's position moves, and ends after that standstill. The distance comes from the odometer (otherwise from the positions). Without any sensor in the car, the driver's phone (location tracker of the Companion app) records the trips instead; only movement above about 15 km/h counts, so walking and cycling are ignored.
+- Each trip stores date, times, start and destination address, the GPS position of the destination, the odometer readings at start and end, the distance, the driver and the purpose (private or business). The addresses are looked up with OpenStreetMap (Nominatim); only the position rounded to about 10 m is sent.
+- A forgotten trip can be entered by hand with the service `drive_energy_doc.add_trip` (start, end, distance; optional start odometer, addresses, destination position, driver, purpose).
+
+**Driver and purpose**
+- By default **nothing is sent to your phone**: you set the driver and the purpose (private/business) in the trip list. With a single driver that driver is entered automatically. With several drivers whose phones you entered (`Alex=device_tracker.alex_phone, Sam`), the distance between each phone and the car is recorded during the trip: the driver whose phone stayed with the car is entered; if the others' phones stayed far away, the one remaining driver is entered even without a phone (elimination). Such entries are marked with a “?” as a suggestion and can be changed. Also without GPS, a driver whose phone leaves home at about the same time as the car (within a few minutes, router and Bluetooth trackers work too) is entered. And if the car is not at home while a driver's phone (even a router or Bluetooth tracker) is at home, that driver did not drive. GPS positions (the Companion app's tracker or a person with GPS) are needed only for the distance check.
+- If you prefer notifications, switch on *ask who drove* and/or *ask private or business* (with one button per answer; the Companion app shows up to three buttons). You choose whether the questions go to the Companion app, to Telegram, or to both. If you do not ask, *Purpose when not asking* can fill in a standard purpose for every trip.
+- The option **Send a test trip** sends the same questions for a short test trip (it disappears from the list after 30 minutes); the diagnostic button **Simulate trip** and the service `drive_energy_doc.simulate_trip` do the same.
+
+**Which car is the driver in? (Shortcuts or Focus)** The best signal is the phone's own connection to the car. For each driver, under *“Is in the car” sensor* enter a sensor (`Alex=input_text.alex_in_car, Sam=binary_sensor.sam_driving_focus`):
+- *Exact, with the car:* create a text helper (`input_text.alex_in_car`), then on the iPhone a Shortcuts automation “When Bluetooth connects → car's name” (one per car) that calls the action `input_text.set_value` with the car's name (e.g. `Audi`), and one for “disconnects” that sets an empty text. The text must contain the vehicle name or plate as in Drive Energy Doc; a name that belongs to another vehicle excludes this one.
+- *Without the car:* the iPhone switches on the *Driving* focus when it connects to CarPlay or the car's Bluetooth; the Companion app shows it as a Focus sensor. It says only that the driver is in some car.
+
+These signals count together with the other evidence (phone distance, leaving home together); the Shortcuts name wins over everything else.
+
+**Problems in the panel header:** the sensors you pick (and an overdue service) also show as a line of amber chips under the vehicle name as long as they report a problem; open windows and doors show there too.
+
+**Notes from the car:** under *car sensors to report* you can pick sensors (tyre pressure, warnings, oil level, inspection, windows and doors …). When you pick the car's device during setup, matching sensors are found automatically; in the options dialog they are suggested from the device of your odometer or level sensor, and you check the list. The menu item **Configure → Import car sensors** does this at any time: pick the car's device, check the list of what will be filled in (empty fields only, or everything with *Replace existing*), and save. Only binary sensors and text sensors count (numbers cannot be judged as abnormal). Windows and doors are only reported when they are still open after a trip. When one of them reports a problem (a binary sensor turns *on*, any other sensor changes to a value other than OK/off/normal), a row such as "⚠ Engine warning: on" with the odometer reading is added to the logbook. If you set up the **service reminder** (see below), "Inspection due" is added automatically when the service is overdue.
+
+**The list, sorting and export**
+- The **Trips** button in the panel shows the trips and notes. Click a column header to sort (click again to reverse), and filter by driver, purpose and month; sums per driver and purpose, print and PDF follow the filter. Driver and purpose can be changed per row, a trip can be deleted.
+- **CSV** (with the GPS position of the destination) and **Print/PDF** export the logbook.
+
 ## Sensors, event and services
 
-Per vehicle: **status**, **last refuelling**, **last price**, **consumption** (average of the last 5, full-to-full), **cost 12 months**, **odometer**, **cost per 100 km (12 months)**, **CO₂ (12 months)** and **CO₂ per km** (fuel litres × 2.65 kg diesel / 2.32 kg petrol / 1.66 kg LPG, electricity × the grid factor you set under *Configure → Refuel detection (fine tuning)*, default 380 g/kWh; solar electricity counts 0), the optional **Next service in** (see below) and, for electric and plug-in hybrid vehicles, **solar share (12 months)**, **charging loss (12 months)**, the **energy and power of the running charge** and a **Charging** binary sensor. The *last refuelling* sensor also carries a `recent` attribute with the last 5 entries (newest first) for dashboard cards; it is not stored in the recorder history. On every detected refuelling the event `drive_energy_doc_refuel` is fired (for your own automations). Services: `drive_energy_doc.export_csv` (writes `config/drive_energy_doc/<name>.csv`), `drive_energy_doc.submit_text` (feed text in like a message), `drive_energy_doc.test_message` and `drive_energy_doc.log_service`.
+Per vehicle: **status**, **last refuelling**, **last price**, **consumption** (average of the last 5, full-to-full), **cost 12 months**, **odometer**, **cost per 100 km (12 months)**, **CO₂ (12 months)** and **CO₂ per km** (fuel litres × 2.65 kg diesel / 2.32 kg petrol / 1.66 kg LPG, electricity × the grid factor you set under *Configure → Refuel detection (fine tuning)*, default 380 g/kWh; solar electricity counts 0), the optional **Next service in** (see below) and, for electric and plug-in hybrid vehicles, **solar share (12 months)**, **charging loss (12 months)**, the **energy and power of the running charge** and a **Charging** binary sensor. The *last refuelling* sensor also carries a `recent` attribute with the last 5 entries (newest first) for dashboard cards; it is not stored in the recorder history. On every detected refuelling the event `drive_energy_doc_refuel` is fired (for your own automations). Services: `drive_energy_doc.export_csv` (writes `config/drive_energy_doc/<name>.csv`), `drive_energy_doc.submit_text` (feed text in like a message), `drive_energy_doc.test_message`, `drive_energy_doc.log_service`, `drive_energy_doc.add_trip` and `drive_energy_doc.simulate_trip`.
 
-**Service reminder:** call `drive_energy_doc.log_service` with `config_entry` and `interval` (distance to the next service, e.g. 15000) once after a service; the odometer defaults to the current reading (or give `odometer`). The sensor **Next service in** then counts the distance down and turns negative when overdue (attributes `due_at`, `interval`, `overdue`). `interval: 0` switches it off. Example automation: trigger *numeric state* of that sensor *below 500*, action a notification.
+**Service reminder:** set it under **Configure → Service (reminder)** (distance to the next service, odometer at the last service, or tick *Service done now* to take the current reading), or call `drive_energy_doc.log_service` with `config_entry` and `interval` (distance to the next service, e.g. 15000) once after a service; the odometer defaults to the current reading (or give `odometer`). The sensor **Next service in** then counts the distance down and turns negative when overdue (attributes `due_at`, `interval`, `overdue`). `interval: 0` switches it off. Example automation: trigger *numeric state* of that sensor *below 500*, action a notification.
 
 **Diagnostics:** *Settings → Devices & services → Drive Energy Doc → ⋮ → Download diagnostics* gives the settings, the state of the configured sensors, the detection state and the last entries for a bug report. License plate, positions, addresses, stations, keys, phone numbers and notes are replaced by `**REDACTED**`.
 
@@ -412,7 +443,7 @@ The panel and the bot speak **36 languages**: German, English, French, Spanish, 
 
 ## Data and privacy
 - All entries and photos are stored **locally** in your HA installation (`.storage` and `config/drive_energy_doc/`). There is no server run by the author.
-- Only the following leave your system: the price query (position ≈ surroundings of a station, sent to the price service), messages to Telegram/WhatsApp, and receipt photos to the AI you chose (`ai_task`). OpenStreetMap (Nominatim) receives a rounded position to find the country of a receipt, and the address you type into the edit dialog.
+- Only the following leave your system (with the trip log switched on also the rounded start and destination positions, to OpenStreetMap, to find the addresses): the price query (position ≈ surroundings of a station, sent to the price service), messages to Telegram/WhatsApp, and receipt photos to the AI you chose (`ai_task`). OpenStreetMap (Nominatim) receives a rounded position to find the country of a receipt, and the address you type into the edit dialog.
 - Tokens and keys are stored in the integration's configuration; do not share diagnostics or backups without checking them.
 
 ## Limits

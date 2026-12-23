@@ -37,11 +37,12 @@ Alles landet in einer Liste im Seitenmenü (mit CSV- und PDF-Druck).
 4. [Beleg, Zubehör und Tacho per Nachricht](#beleg-zubehör-und-tacho-per-nachricht)
 5. [Wie der Verbrauch berechnet wird](#wie-der-verbrauch-berechnet-wird) · [Elektrofahrzeuge](#elektrofahrzeuge) · [Heimladen mit Heim-Wallbox](#heimladen-mit-heim-wallbox-optional-experimentell)
 6. [Das Panel](#das-panel)
-7. [Sensoren, Ereignis und Dienste](#sensoren-ereignis-und-dienste)
-8. [Installation und Einrichtung](#installation-und-einrichtung) · [KI einrichten](#ki-für-die-belegerkennung-einrichten)
-9. [Telegram einrichten](#telegram-einrichten) · [WhatsApp einrichten](#whatsapp-einrichten-offizielle-cloud-api-von-meta)
-10. [Daten und Datenschutz](#daten-und-datenschutz)
-11. [Grenzen](#grenzen) · [Tests](#tests) · [Lizenz](#lizenz)
+7. [Fahrtenbuch (Einzelfahrten)](#fahrtenbuch-einzelfahrten)
+8. [Sensoren, Ereignis und Dienste](#sensoren-ereignis-und-dienste)
+9. [Installation und Einrichtung](#installation-und-einrichtung) · [KI einrichten](#ki-für-die-belegerkennung-einrichten)
+10. [Telegram einrichten](#telegram-einrichten) · [WhatsApp einrichten](#whatsapp-einrichten-offizielle-cloud-api-von-meta)
+11. [Daten und Datenschutz](#daten-und-datenschutz)
+12. [Grenzen](#grenzen) · [Tests](#tests) · [Lizenz](#lizenz)
 
 ---
 
@@ -353,14 +354,44 @@ Der Druck (Knopf „Drucken“ im Panel) erzeugt eine Liste aller Einträge und,
 
 Das ganze Beispiel (15 Seiten) als PDF: [docs/beispiel-ausdruck.pdf](docs/beispiel-ausdruck.pdf).
 
+## Fahrtenbuch (Einzelfahrten)
+
+Neben dem Tank- und Ladebuch kann das Panel ein **Fahrtenbuch mit jeder einzelnen Fahrt** führen, zum Beispiel als Nachweis für das Finanzamt oder für einen Dienstwagen. Es ist standardmäßig aus und wird je Fahrzeug unter **Konfigurieren → Fahrtenbuch (Einzelfahrten)** eingeschaltet.
+
+**Einstellungen:** *Einzelfahrten aufzeichnen*, die *Fahrer* (z. B. `Anna=device_tracker.handy_anna, Ben`; das Handy ist optional), die *Stillstand-Minuten*, nach denen eine Fahrt als beendet gilt (Standard 10), die Fragen nach einer Fahrt (siehe unten) und *Sensoren des Autos melden*.
+
+**So werden Fahrten aufgezeichnet**
+- Eine Fahrt beginnt, wenn der Kilometerstand steigt oder sich die Position des Autos bewegt, und endet nach dem Stillstand. Die Strecke kommt aus dem Kilometerstand, sonst aus den Positionen. Hat das Auto keinen Sensor, zeichnet stattdessen das Handy des Fahrers (Standort-Tracker der Companion-App) die Fahrten auf; nur Bewegung ab etwa 15 km/h zählt, Gehen und Radfahren werden ignoriert.
+- Je Fahrt werden Datum, Zeiten, Start- und Zielanschrift, die GPS-Position des Ziels, die Kilometerstände bei Start und Ende, die Strecke, der Fahrer und der Zweck (privat oder dienstlich) gespeichert. Die Anschriften werden über OpenStreetMap (Nominatim) ermittelt; gesendet wird nur die auf etwa 10 m gerundete Position.
+- Eine vergessene Fahrt trägt man von Hand mit dem Dienst `drive_energy_doc.add_trip` ein (Start, Ende, Strecke; optional Start-Kilometerstand, Anschriften, Zielposition, Fahrer, Zweck).
+
+**Fahrer und Zweck**
+- Standardmäßig wird **nichts aufs Handy geschickt**: Fahrer und Zweck (privat/dienstlich) trägst du in der Fahrtenliste ein. Bei nur einem Fahrer wird er automatisch eingetragen. Bei mehreren Fahrern, deren Handys du eingetragen hast (`Anna=device_tracker.handy_anna, Ben`), wird während der Fahrt der Abstand jedes Handys zum Auto mitgeschrieben: Eingetragen wird der Fahrer, dessen Handy beim Auto blieb; blieben die Handys der anderen weit weg, wird der übrige Fahrer auch ohne Handy eingetragen (Ausschlussverfahren). Solche Einträge tragen ein „?“ als Vorschlag und lassen sich ändern. Auch ohne GPS wird der Fahrer eingetragen, dessen Handy etwa zur selben Zeit wie das Auto das Haus verlässt (innerhalb weniger Minuten, auch Router- und Bluetooth-Tracker gehen). Und ist das Auto nicht zu Hause, aber das Handy eines Fahrers (auch ein Router- oder Bluetooth-Tracker) schon, ist dieser Fahrer nicht gefahren. GPS-Positionen (Tracker der Companion-App oder eine Person mit GPS) braucht nur die Abstandsprüfung.
+- Wer Mitteilungen möchte, schaltet *Nach jeder Fahrt fragen, wer gefahren ist* und/oder *… ob privat oder dienstlich* ein (mit einer Taste je Antwort; die Companion-App zeigt bis zu drei Tasten). Ob die Fragen an die Companion-App, an Telegram oder an beide gehen, stellst du ein. Wird nicht gefragt, kann *Zweck, wenn nicht gefragt wird* jede Fahrt mit einem Standard-Zweck versehen.
+- Die Option **Testfahrt senden** schickt dieselben Fragen für eine kurze Testfahrt (sie verschwindet nach 30 Minuten wieder aus der Liste); die Diagnose-Taste **Einzelfahrt simulieren** und der Dienst `drive_energy_doc.simulate_trip` machen dasselbe.
+
+**In welchem Auto sitzt der Fahrer? (Kurzbefehle oder Fokus)** Das beste Signal ist die Verbindung des Handys mit dem Auto. Trag je Fahrer unter *Sensor „sitzt im Auto“* einen Sensor ein (`Anna=input_text.anna_im_auto, Ben=binary_sensor.ben_fokus_fahren`):
+- *Genau, mit Auto:* Lege einen Text-Helfer an (`input_text.anna_im_auto`). Auf dem iPhone legst du je Auto eine Kurzbefehl-Automation „Wenn Bluetooth verbunden → Gerät des Autos“ an, die die Aktion `input_text.set_value` mit dem Namen des Autos aufruft (z. B. `Audi`), und eine für „getrennt“, die einen leeren Text setzt. Der Text muss den Fahrzeugnamen oder das Kennzeichen wie in Drive Energy Doc enthalten; ein Name, der zu einem anderen Fahrzeug gehört, schließt dieses aus.
+- *Ohne Auto:* Das iPhone schaltet den Fokus *Fahren* ein, sobald es mit CarPlay oder dem Bluetooth des Autos verbunden ist; die Companion-App zeigt ihn als Fokus-Sensor. Er sagt nur, dass der Fahrer in irgendeinem Auto sitzt.
+
+Diese Signale zählen zusammen mit den übrigen Hinweisen (Abstand des Handys, gemeinsames Verlassen des Hauses); der Name aus dem Kurzbefehl hat Vorrang.
+
+**Probleme im Panelkopf:** Die gewählten Sensoren (und eine überfällige Wartung) erscheinen außerdem als Zeile aus gelben Hinweisen unter dem Fahrzeugnamen, solange sie ein Problem melden; offene Fenster und Türen stehen dort ebenfalls.
+
+**Meldungen vom Auto:** unter *Sensoren des Autos melden* wählst du Sensoren aus (Reifendruck, Warnungen, Ölstand, Inspektion, Fenster und Türen …). Wählst du bei der Einrichtung das Gerät des Autos, werden passende Sensoren automatisch gefunden; im Optionsdialog werden sie aus dem Gerät deines Kilometerstand- oder Füllstand-Sensors vorgeschlagen, du prüfst die Liste. Das Menü **Konfigurieren → Auto-Sensoren importieren** macht das jederzeit: Gerät des Autos wählen, die Liste prüfen, was eingetragen wird (nur leere Felder, oder alles mit *Vorhandene ersetzen*), und speichern. Es zählen nur Binärsensoren und Textsensoren (Zahlenwerte lassen sich nicht als abweichend beurteilen). Fenster und Türen werden nur gemeldet, wenn sie nach einer Fahrt noch offen sind. Meldet einer davon ein Problem (ein Binärsensor geht auf *an*, ein anderer Sensor wechselt auf einen Wert außer OK/aus/normal), steht im Fahrtenbuch eine Zeile wie „⚠ Motorwarnung: on“ mit dem Kilometerstand. Ist die **Wartungs-Erinnerung** eingerichtet (siehe unten), kommt „Inspektion fällig“ automatisch dazu, sobald die Wartung überfällig ist.
+
+**Liste, Sortierung und Export**
+- Die Taste **Fahrten** im Panel zeigt Fahrten und Meldungen. Ein Klick auf den Spaltenkopf sortiert (nochmal klicken kehrt um), gefiltert wird nach Fahrer, Zweck und Monat; Summen je Fahrer und Zweck, Druck und PDF folgen dem Filter. Fahrer und Zweck lassen sich je Zeile ändern, eine Fahrt kann gelöscht werden.
+- **CSV** (mit der GPS-Position des Ziels) und **Drucken/PDF** geben das Fahrtenbuch aus.
+
 ## Sensoren, Ereignis und Dienste
 
 Je Fahrzeug: **Status**, **letztes Tanken**, **letzter Preis**, **Verbrauch** (Ø der letzten 5, Voll-zu-Voll), **Kosten 12 Monate**, **CO₂ (12 Monate)** und **CO₂ je km** (Kraftstoff-Liter × 2,65 kg Diesel / 2,32 kg Benzin / 1,66 kg LPG, Strom × Netzfaktor, einstellbar unter *Konfigurieren → Tankerkennung (Feintuning)*, Standard 380 g/kWh; Solarstrom zählt 0) sowie auf Wunsch **Nächste Wartung in**.
 Bei jedem erkannten Tanken wird das Ereignis `drive_energy_doc_refuel` ausgelöst (für eigene Automationen).
 Dienste: `drive_energy_doc.export_csv` (schreibt `config/drive_energy_doc/<Name>.csv`), `drive_energy_doc.submit_text` (Text wie eine
-Nachricht einspeisen), `drive_energy_doc.test_message` und `drive_energy_doc.log_service`.
+Nachricht einspeisen), `drive_energy_doc.test_message`, `drive_energy_doc.log_service`, `drive_energy_doc.add_trip` und `drive_energy_doc.simulate_trip`.
 
-**Wartungs-Erinnerung:** Nach einer Wartung einmal `drive_energy_doc.log_service` aufrufen mit `config_entry` und `interval` (Strecke bis zur nächsten, z. B. 15000); der Kilometerstand ist der aktuelle Stand, oder `odometer` angeben. Der Sensor **Nächste Wartung in** zählt dann herunter und wird negativ, wenn sie überfällig ist (Attribute `due_at`, `interval`, `overdue`). `interval: 0` schaltet ab. Beispiel: Automation mit Auslöser *numerischer Zustand* dieses Sensors *unter 500* und einer Benachrichtigung.
+**Wartungs-Erinnerung:** unter **Konfigurieren → Wartung (Erinnerung)** einstellen (Abstand bis zur nächsten Wartung, Kilometerstand bei der letzten Wartung oder *Wartung jetzt erledigt* für den aktuellen Stand) oder nach einer Wartung einmal `drive_energy_doc.log_service` aufrufen mit `config_entry` und `interval` (Strecke bis zur nächsten, z. B. 15000); der Kilometerstand ist der aktuelle Stand, oder `odometer` angeben. Der Sensor **Nächste Wartung in** zählt dann herunter und wird negativ, wenn sie überfällig ist (Attribute `due_at`, `interval`, `overdue`). `interval: 0` schaltet ab. Beispiel: Automation mit Auslöser *numerischer Zustand* dieses Sensors *unter 500* und einer Benachrichtigung.
 
 **Diagnose:** *Einstellungen → Geräte & Dienste → Drive Energy Doc → ⋮ → Diagnose herunterladen* liefert Einstellungen, Zustand der konfigurierten Sensoren, Erkennungsstand und letzte Einträge für eine Fehlermeldung. Kennzeichen, Positionen, Adressen, Tankstellen, Schlüssel, Telefonnummern und Notizen sind durch `**REDACTED**` ersetzt.
 
@@ -450,7 +481,7 @@ Panel und Bot sprechen **36 Sprachen**: Deutsch, Englisch, Französisch, Spanisc
 ## Daten und Datenschutz
 - Alle Einträge und Fotos liegen **lokal** in deiner HA-Installation (`.storage` und `config/drive_energy_doc/`). Es gibt keinen Server des Autors.
 - Nach außen gehen nur: die Preisabfrage (Position ≈ Tankstellen-Umkreis an den Preisdienst), Nachrichten an Telegram/WhatsApp, und Belegfotos an die
-  von dir gewählte KI (`ai_task`). OpenStreetMap (Nominatim) erhält eine gerundete Position, um das Land eines Belegs zu bestimmen, sowie die Adresse, die du im Bearbeiten-Dialog eintippst.
+  von dir gewählte KI (`ai_task`). OpenStreetMap (Nominatim) erhält eine gerundete Position, um das Land eines Belegs zu bestimmen (bei eingeschaltetem Fahrtenbuch auch die auf etwa 10 m gerundete Start- und Zielposition, um die Anschriften zu finden), sowie die Adresse, die du im Bearbeiten-Dialog eintippst.
 - Tokens und Schlüssel stehen in der Konfiguration der Integration; teile Diagnosen oder Backups nicht ungeprüft.
 
 ## Grenzen
