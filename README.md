@@ -327,6 +327,8 @@ The complete example (15 pages) as PDF: [docs/beispiel-ausdruck.pdf](docs/beispi
 
 Besides the refuelling log the panel can keep a **logbook with every individual trip**, for example as proof for the tax office or for a company car. It is off by default and is switched on per vehicle under **Configure → Logbook (individual trips)**.
 
+<p align="center"><img src="docs/panel-fahrtenbuch.png" alt="The logbook in the panel with sample data" width="720"></p>
+
 **Settings:** *Record individual trips*, the *drivers* (e.g. `Alex=device_tracker.alex_phone, Sam`; the phone is optional), the *standstill in minutes* after which a trip counts as ended (default 10), the questions after a trip (see below) and *car sensors to report*.
 
 **How trips are recorded**
@@ -350,8 +352,19 @@ These signals count together with the other evidence (phone distance, leaving ho
 **Notes from the car:** under *car sensors to report* you can pick sensors (tyre pressure, warnings, oil level, inspection, windows and doors …). When you pick the car's device during setup, matching sensors are found automatically; in the options dialog they are suggested from the device of your odometer or level sensor, and you check the list. The menu item **Configure → Import car sensors** does this at any time: pick the car's device, check the list of what will be filled in (empty fields only, or everything with *Replace existing*), and save. Only binary sensors and text sensors count (numbers cannot be judged as abnormal). Windows and doors are only reported when they are still open after a trip. When one of them reports a problem (a binary sensor turns *on*, any other sensor changes to a value other than OK/off/normal), a row such as "⚠ Engine warning: on" with the odometer reading is added to the logbook. If you set up the **service reminder** (see below), "Inspection due" is added automatically when the service is overdue.
 
 **The list, sorting and export**
-- The **Trips** button in the panel shows the trips and notes. Click a column header to sort (click again to reverse), and filter by driver, purpose and month; sums per driver and purpose, print and PDF follow the filter. Driver and purpose can be changed per row, a trip can be deleted.
-- **CSV** (with the GPS position of the destination) and **Print/PDF** export the logbook.
+- The button with the **car icon** in the panel shows the trips and notes. The columns are date, time, driver, purpose, destination, odometer and distance (icons in the headers, the name is in the tooltip).
+- Click a column header to sort (click again to reverse), and filter by driver, purpose and month. Sums per driver and purpose follow the filter. Driver and purpose can be changed per row, a trip can be deleted.
+- **Move columns:** drag a header. **Choose columns:** the columns button; it also switches the **start location** (off by default) and the **GPS position** below the addresses on or off. The choice is kept per vehicle.
+- Rows are **tinted by driver**; the colour button switches that off. On phones each trip is a compact card.
+
+**Statistics**
+- In the logbook the chart button shows the distance or the number of trips per **day, week, month or year**, split by driver or purpose, with a table below. The daily chart shows the last 31 days.
+
+**Printing and export**
+- **Print/PDF** prints the list in the chosen column order with the driver colours; with the statistics switched on, the chart and the summary table come first.
+- **CSV** contains all details, including the start address and the GPS position of the destination.
+
+**Limitation:** if a car reports its position late or rarely (for example only the last parking place), the destination and time of a trip can be wrong. The distance from the odometer is still right.
 
 ## Sensors, event and services
 

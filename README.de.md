@@ -358,6 +358,8 @@ Das ganze Beispiel (15 Seiten) als PDF: [docs/beispiel-ausdruck.pdf](docs/beispi
 
 Neben dem Tank- und Ladebuch kann das Panel ein **Fahrtenbuch mit jeder einzelnen Fahrt** führen, zum Beispiel als Nachweis für das Finanzamt oder für einen Dienstwagen. Es ist standardmäßig aus und wird je Fahrzeug unter **Konfigurieren → Fahrtenbuch (Einzelfahrten)** eingeschaltet.
 
+<p align="center"><img src="docs/panel-fahrtenbuch.png" alt="Das Fahrtenbuch im Panel mit Beispieldaten" width="720"></p>
+
 **Einstellungen:** *Einzelfahrten aufzeichnen*, die *Fahrer* (z. B. `Anna=device_tracker.handy_anna, Ben`; das Handy ist optional), die *Stillstand-Minuten*, nach denen eine Fahrt als beendet gilt (Standard 10), die Fragen nach einer Fahrt (siehe unten) und *Sensoren des Autos melden*.
 
 **So werden Fahrten aufgezeichnet**
@@ -381,8 +383,19 @@ Diese Signale zählen zusammen mit den übrigen Hinweisen (Abstand des Handys, g
 **Meldungen vom Auto:** unter *Sensoren des Autos melden* wählst du Sensoren aus (Reifendruck, Warnungen, Ölstand, Inspektion, Fenster und Türen …). Wählst du bei der Einrichtung das Gerät des Autos, werden passende Sensoren automatisch gefunden; im Optionsdialog werden sie aus dem Gerät deines Kilometerstand- oder Füllstand-Sensors vorgeschlagen, du prüfst die Liste. Das Menü **Konfigurieren → Auto-Sensoren importieren** macht das jederzeit: Gerät des Autos wählen, die Liste prüfen, was eingetragen wird (nur leere Felder, oder alles mit *Vorhandene ersetzen*), und speichern. Es zählen nur Binärsensoren und Textsensoren (Zahlenwerte lassen sich nicht als abweichend beurteilen). Fenster und Türen werden nur gemeldet, wenn sie nach einer Fahrt noch offen sind. Meldet einer davon ein Problem (ein Binärsensor geht auf *an*, ein anderer Sensor wechselt auf einen Wert außer OK/aus/normal), steht im Fahrtenbuch eine Zeile wie „⚠ Motorwarnung: on“ mit dem Kilometerstand. Ist die **Wartungs-Erinnerung** eingerichtet (siehe unten), kommt „Inspektion fällig“ automatisch dazu, sobald die Wartung überfällig ist.
 
 **Liste, Sortierung und Export**
-- Die Taste **Fahrten** im Panel zeigt Fahrten und Meldungen. Ein Klick auf den Spaltenkopf sortiert (nochmal klicken kehrt um), gefiltert wird nach Fahrer, Zweck und Monat; Summen je Fahrer und Zweck, Druck und PDF folgen dem Filter. Fahrer und Zweck lassen sich je Zeile ändern, eine Fahrt kann gelöscht werden.
-- **CSV** (mit der GPS-Position des Ziels) und **Drucken/PDF** geben das Fahrtenbuch aus.
+- Die Taste mit dem **Auto-Symbol** im Panel zeigt die Fahrten und Meldungen. Die Spalten sind Datum, Zeit, Fahrer, Zweck, Ziel, Kilometerstand und Strecke (in den Köpfen als Symbole, der Name steht im Tooltip).
+- Ein Klick auf einen Spaltenkopf sortiert (nochmal klicken kehrt um), gefiltert wird nach Fahrer, Zweck und Monat. Summen je Fahrer und Zweck folgen dem Filter. Fahrer und Zweck lassen sich je Zeile ändern, eine Fahrt kann gelöscht werden.
+- **Spalten verschieben:** den Spaltenkopf ziehen. **Spalten wählen:** die Spalten-Taste; dort lassen sich auch der **Startort** (standardmäßig aus) und die **GPS-Position** unter den Anschriften ein- oder ausschalten. Die Einstellungen werden je Fahrzeug gemerkt.
+- Die Zeilen sind **nach Fahrer eingefärbt**, die Farbtaste schaltet das ab. Auf dem Handy steht jede Fahrt als kompakte Karte.
+
+**Statistik**
+- Die Diagramm-Taste zeigt im Fahrtenbuch die Strecke oder die Anzahl der Fahrten je **Tag, Woche, Monat oder Jahr**, aufgeteilt nach Fahrer oder Zweck, mit Tabelle darunter. Das Tagesdiagramm zeigt die letzten 31 Tage.
+
+**Drucken und Export**
+- **Drucken/PDF** gibt die Liste in der gewählten Spaltenfolge und mit den Fahrerfarben aus; ist die Statistik eingeschaltet, stehen Diagramm und Summentabelle davor.
+- **CSV** enthält alle Angaben, auch die Startanschrift und die GPS-Position des Ziels.
+
+**Grenze:** Meldet das Auto seine Position spät oder selten (zum Beispiel nur den letzten Parkplatz), können Ziel und Uhrzeit einer Fahrt falsch sein. Die Strecke aus dem Kilometerstand stimmt trotzdem.
 
 ## Sensoren, Ereignis und Dienste
 
