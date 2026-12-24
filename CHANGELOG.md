@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0 (2026-12-24)
+Stable release with everything from 0.1.92b1, 0.2.0b1 and 0.2.0b2. A Home Assistant restart is needed after the update.
+
+- **Trip log** (new, optional, under Configure → Logbook): trips from the odometer and position, driver detection and questions by Companion app or Telegram, private/business, trip list with filters, movable and hideable columns, driver colours, statistics per day, week, month or year, CSV and print export, compact view on phones.
+- **Setup assistant**: guided setup, sensor suggestions from the car's device, check report, diagnostics download.
+- **Car information**: CO₂ sensors, service reminder, warnings of the car in the panel header.
+- **Languages**: dialogs and error messages in 36 languages (machine translated, not yet reviewed by native speakers).
+- **Known limitation**: cars whose integration reports the position late or rarely (for example only the last parking place) can show a wrong destination and a single point in time for a trip; the distance from the odometer is still right.
+
 ## 0.2.0b2 (2026-12-24)
 - Printing the trip log with the chart switched on includes the chart and the summary table above the list.
 - Trip log rows are tinted by driver, in the same colours as the chart; the colour button switches it off.
