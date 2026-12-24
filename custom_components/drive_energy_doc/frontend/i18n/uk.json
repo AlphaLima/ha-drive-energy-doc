@@ -311,5 +311,7 @@
  "fällig": "час",
  "überfällig": "прострочено",
  "Fahrzeug nicht gefunden": "Автомобіль не знайдено",
- "Fahrer nicht in der Liste": "Водія немає в списку"
+ "Fahrer nicht in der Liste": "Водія немає в списку",
+"GPS-Position": "Позиція GPS",
+"Tag": "День"
 }

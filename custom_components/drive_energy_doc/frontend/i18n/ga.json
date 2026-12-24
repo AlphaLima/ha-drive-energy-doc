@@ -309,5 +309,7 @@
  "fällig": "dlite",
  "überfällig": "thar téarma",
  "Fahrzeug nicht gefunden": "Níor aimsíodh an fheithicil",
- "Fahrer nicht in der Liste": "Níl an tiománaí ar an liosta"
+ "Fahrer nicht in der Liste": "Níl an tiománaí ar an liosta",
+"GPS-Position": "Suíomh GPS",
+"Tag": "Lá"
 }

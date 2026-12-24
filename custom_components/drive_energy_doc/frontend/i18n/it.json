@@ -309,5 +309,7 @@
  "fällig": "in scadenza",
  "überfällig": "scaduto",
  "Fahrzeug nicht gefunden": "Veicolo non trovato",
- "Fahrer nicht in der Liste": "Il conducente non è nell’elenco"
+ "Fahrer nicht in der Liste": "Il conducente non è nell’elenco",
+"GPS-Position": "Posizione GPS",
+"Tag": "Giorno"
 }

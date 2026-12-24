@@ -309,5 +309,7 @@
  "fällig": "tähtaeg käes",
  "überfällig": "üle tähtaja",
  "Fahrzeug nicht gefunden": "Sõidukit ei leitud",
- "Fahrer nicht in der Liste": "Juht ei ole nimekirjas"
+ "Fahrer nicht in der Liste": "Juht ei ole nimekirjas",
+"GPS-Position": "GPS-asukoht",
+"Tag": "Päev"
 }

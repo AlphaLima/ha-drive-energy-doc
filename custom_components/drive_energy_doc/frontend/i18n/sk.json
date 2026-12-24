@@ -309,5 +309,7 @@
  "fällig": "treba",
  "überfällig": "po termíne",
  "Fahrzeug nicht gefunden": "Vozidlo sa nenašlo",
- "Fahrer nicht in der Liste": "Vodič nie je v zozname"
+ "Fahrer nicht in der Liste": "Vodič nie je v zozname",
+"GPS-Position": "Poloha GPS",
+"Tag": "Deň"
 }

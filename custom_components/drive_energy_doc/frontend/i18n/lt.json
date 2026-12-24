@@ -309,5 +309,7 @@
  "fällig": "reikia",
  "überfällig": "pavėluota",
  "Fahrzeug nicht gefunden": "Transporto priemonė nerasta",
- "Fahrer nicht in der Liste": "Vairuotojo nėra sąraše"
+ "Fahrer nicht in der Liste": "Vairuotojo nėra sąraše",
+"GPS-Position": "GPS padėtis",
+"Tag": "Diena"
 }

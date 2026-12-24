@@ -309,5 +309,7 @@
  "fällig": "esedékes",
  "überfällig": "lejárt",
  "Fahrzeug nicht gefunden": "A jármű nem található",
- "Fahrer nicht in der Liste": "A vezető nincs a listán"
+ "Fahrer nicht in der Liste": "A vezető nincs a listán",
+"GPS-Position": "GPS-pozíció",
+"Tag": "Nap"
 }

@@ -309,5 +309,7 @@
  "fällig": "scadent",
  "überfällig": "depășit",
  "Fahrzeug nicht gefunden": "Vehiculul nu a fost găsit",
- "Fahrer nicht in der Liste": "Șoferul nu se află în listă"
+ "Fahrer nicht in der Liste": "Șoferul nu se află în listă",
+"GPS-Position": "Poziție GPS",
+"Tag": "Zi"
 }

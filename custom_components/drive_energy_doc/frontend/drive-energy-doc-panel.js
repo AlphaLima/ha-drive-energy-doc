@@ -5,7 +5,7 @@ const FUEL_GRADES = { diesel: "Diesel", diesel_premium: "Diesel Premium", e10: "
 const COLS = ["nr", "date", "start", "end", "lfrom", "lto", "km", "station", "qty", "ctype", "kcar", "kwb", "pavg", "ppk", "price", "total", "cons", "sol", "loss", "receipt", "note", "act"];
 const DEF_HIDE = ["start", "end", "lfrom", "lto", "ctype", "kcar", "kwb", "pavg", "ppk"];   // Laden von / bis: vorhanden, aber zunächst ausgeblendet
 
-const VERSION = "0.2.0b1";
+const VERSION = "0.2.0b2";
 
 class DriveEnergyDocPanel extends HTMLElement {
   set hass(h) {
@@ -198,6 +198,7 @@ class DriveEnergyDocPanel extends HTMLElement {
       this.attachShadow({ mode: "open" });
       // ShadowRoot kennt kein onclick: echten Listener setzen
       this.shadowRoot.addEventListener("click", ev => { if (ev.composedPath().includes(this._mb)) return; if (this._cur) this._click(ev, this._cur); });   // Menü-Button öffnet nur die Seitenleiste, nicht die Fahrzeugwahl
+      this.shadowRoot.addEventListener("change", ev => { if (ev.target && ev.target.id === "tview") { this._tview = ev.target.value; try { localStorage.setItem("deTView", this._tview); } catch (e) { /* ignore */ } this._sig = null; this._render(); } });
       this.shadowRoot.addEventListener("change", ev => { if (ev.target && ev.target.id === "agg") { this._agg = ev.target.value; try { localStorage.setItem("deAgg", this._agg); } catch (e) { /* ignore */ } this._render(); return; } if (ev.target && ev.target.id === "aggc") { this._aggCol = ev.target.value === "-" ? "" : ev.target.value; try { localStorage.setItem("deAggChart", this._aggCol); } catch (e) { /* ignore */ } this._sig = null; this._render(); return; } if (ev.target && ev.target.dataset && ev.target.dataset.tf) { (this._tf = this._tf || { d: "", p: "", m: "" })[ev.target.dataset.tf] = ev.target.value; this._sig = null; this._render(); return; } if (ev.target && ev.target.dataset && ev.target.dataset.tpur) { const v = this._cur; if (v) this._hass.callWS({ type: "drive_energy_doc/set_trip_purpose", vehicle: v.id, trip: ev.target.dataset.tpur, purpose: ev.target.value }).then(() => { this._sig = null; this._load(); }); return; } if (ev.target && ev.target.dataset && ev.target.dataset.tdrv) { const v = this._cur; if (v) this._hass.callWS({ type: "drive_energy_doc/set_trip_driver", vehicle: v.id, trip: ev.target.dataset.tdrv, driver: ev.target.value }).then(() => { this._sig = null; this._load(); }); return; } if (ev.target && ev.target.id === "flt") { this._flt = ev.target.value; this._selId = null; this._render(); } });   // Filter der Liste
       document.addEventListener("keydown", ev => { if (this.isConnected) this._keys(ev); });
       this.shadowRoot.addEventListener("pointerdown", ev => this._rsStart(ev));
@@ -237,6 +238,13 @@ class DriveEnergyDocPanel extends HTMLElement {
       // Reihenfolge wie im Device Inventory: Überschrift auf eine andere ziehen
       this.shadowRoot.addEventListener("mousedown", ev => { if (ev.target.classList && ev.target.classList.contains("rs")) ev.preventDefault(); });
       this.shadowRoot.addEventListener("dragstart", ev => {
+        const tt = ev.target.closest ? ev.target.closest("th[data-tc]") : null;
+        if (tt) {   // Fahrtenliste
+          this._dragTrip = tt.dataset.tc;
+          ev.dataTransfer.effectAllowed = "move";
+          try { ev.dataTransfer.setData("text/plain", this._dragTrip); } catch (e) { /* ignore */ }
+          return;
+        }
         const th = ev.target.closest ? ev.target.closest("th[data-c]") : null;
         if (!th || th.dataset.c === "act") { ev.preventDefault(); return; }
         this._dragCol = th.dataset.c;
@@ -244,6 +252,13 @@ class DriveEnergyDocPanel extends HTMLElement {
         try { ev.dataTransfer.setData("text/plain", this._dragCol); } catch (e) { /* ignore */ }
       });
       this.shadowRoot.addEventListener("dragover", ev => {
+        const tt = ev.target.closest ? ev.target.closest("th[data-tc]") : null;
+        if (this._dragTrip && tt) {
+          ev.preventDefault();
+          this.shadowRoot.querySelectorAll("th.dropt").forEach(x => { if (x !== tt) x.classList.remove("dropt"); });
+          tt.classList.add("dropt");
+          return;
+        }
         const th = ev.target.closest ? ev.target.closest("th[data-c]") : null;
         if (!this._dragCol || !th || th.dataset.c === "act") return;
         ev.preventDefault();
@@ -251,6 +266,18 @@ class DriveEnergyDocPanel extends HTMLElement {
         th.classList.add("dropt");
       });
       this.shadowRoot.addEventListener("drop", ev => {
+        if (this._dragTrip) {
+          const tt = ev.target.closest ? ev.target.closest("th[data-tc]") : null, d = this._dragTrip;
+          this._dragTrip = null;
+          if (tt && tt.dataset.tc !== d) {
+            ev.preventDefault();
+            const o = this._tripOrder(), from = o.indexOf(d), to = o.indexOf(tt.dataset.tc);
+            o.splice(from, 1); o.splice(to, 0, d);
+            this._tco = o;
+            try { localStorage.setItem(this._ck("deTco"), JSON.stringify(o)); } catch (e) { /* ignore */ }
+          }
+          this._sig = null; this._render(); return;
+        }
         const th = ev.target.closest ? ev.target.closest("th[data-c]") : null;
         const d = this._dragCol; this._dragCol = null;
         if (!d || !th || th.dataset.c === "act" || th.dataset.c === d) { this._render(); return; }
@@ -261,7 +288,7 @@ class DriveEnergyDocPanel extends HTMLElement {
         try { localStorage.setItem(this._ck("deCo"), JSON.stringify(o)); } catch (e) { /* ignore */ }
         this._render();
       });
-      this.shadowRoot.addEventListener("dragend", () => { this._dragCol = null; this.shadowRoot.querySelectorAll("th.dropt").forEach(x => x.classList.remove("dropt")); });
+      this.shadowRoot.addEventListener("dragend", () => { this._dragCol = null; this._dragTrip = null; this.shadowRoot.querySelectorAll("th.dropt").forEach(x => x.classList.remove("dropt")); });
     }
     this._tab = 0;
     this._hide = [];
@@ -281,6 +308,7 @@ class DriveEnergyDocPanel extends HTMLElement {
     try { if (localStorage.getItem("deCwV") !== "2") { this._cw = {}; localStorage.setItem("deCw", "{}"); localStorage.setItem("deCwV", "2"); } } catch (e) { /* ignore */ }   // einmalig: alte feste Breiten verwerfen (kompakte Spalten)
     this._ori = "portrait";
     this._rcp = true;
+    try { this._tview = localStorage.getItem("deTView") || "drv"; } catch (e) { /* ignore */ }
     try { if (localStorage.getItem("deRcp") === "0") this._rcp = false; } catch (e) { /* ignore */ }
     this._clr = true;   // Zeilenfarben wie in den Diagrammen: Laden grün, je nach Solaranteil bis gelb, Tanken rotorange, Zubehör blau
     try { if (localStorage.getItem("deClr") === "0") this._clr = false; } catch (e) { /* ignore */ }
@@ -837,6 +865,8 @@ class DriveEnergyDocPanel extends HTMLElement {
     const rd = (k, dflt) => { try { const s = localStorage.getItem(this._ck(k)); return s != null ? JSON.parse(s) : dflt; } catch (e) { return dflt; } };
     this._hide = rd("deHide", [...g.hide]) || [...DEF_HIDE];
     this._co = rd("deCo", g.co);
+    this._tco = rd("deTco", null);
+    this._thide = rd("deThide", []) || [];
     this._cw = rd("deCw", { ...g.cw }) || {};
   }
   _saveCw() {
@@ -948,6 +978,10 @@ class DriveEnergyDocPanel extends HTMLElement {
       warn: '<path d="M12 3.5 2.5 20h19z"/><path d="M12 10v5M12 17.6v.4"/>',
       help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.6a2.6 2.6 0 1 1 3.7 2.3c-.8.4-1.2 1-1.2 2M12 17v.4"/>',
       close: '<path d="M6 6l12 12M18 6L6 18"/>',
+      person: '<circle cx="12" cy="8" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',
+      from: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/>',
+      target: '<circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/>',
+      work: '<rect x="3" y="7.5" width="18" height="12" rx="2"/><path d="M9 7.5V5h6v2.5M3 12.5h18"/>',
       cal: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
       road: '<path d="M8 3 5 21M16 3l3 18M12 4v3M12 10.5v3M12 17v3"/>',
       pin: '<path d="M12 21s-6-6.2-6-11a6 6 0 0 1 12 0c0 4.8-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/>',
@@ -979,7 +1013,7 @@ class DriveEnergyDocPanel extends HTMLElement {
 
   _render() {
     this._render0();
-    if (this._agg === "power") this._lossChart();
+    if (this._agg === "power" && this.shadowRoot.getElementById("lossv")) this._lossChart();
     else if (this._agg && this._agg !== "list") this._aggChart();
     if (this._liveEl && this._liveEl.childElementCount) this._liveWrap();   // Hinweis/Meldung nach dem Neuzeichnen wieder einhängen
   }
@@ -1006,7 +1040,7 @@ class DriveEnergyDocPanel extends HTMLElement {
       .vopic{margin-left:auto;height:34px;max-width:30%;object-fit:contain;flex:none}
       .vo{display:flex;align-items:center;gap:14px;padding:10px 12px;border-radius:10px;cursor:pointer;border:2px solid transparent}.vo:hover{background:var(--secondary-background-color,#0001)}.vo.on{border-color:var(--primary-color)}.vo .nm{font-size:13px;color:var(--secondary-text-color)}.vo .tt{font-size:16px}
       .vsel{display:inline-flex;align-items:center;gap:10px;cursor:pointer;opacity:.55;transition:opacity .15s;padding:4px 6px;border-radius:10px}.vsel:hover{opacity:.85}.vsel.on{opacity:1}
-      table.trips{width:100%;border-collapse:collapse}table.trips th,table.trips td{padding:6px 8px;border-bottom:1px solid var(--divider-color);text-align:left;vertical-align:top}table.trips .n{text-align:right;white-space:nowrap}table.trips tfoot td{font-weight:600}table.trips tr.ev td{background:rgba(255,160,0,.12)}table.trips th[data-tsort]{cursor:pointer;user-select:none;white-space:nowrap}.tfil{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.tfil select{font:inherit;color:inherit;background:var(--card-background-color,transparent);border:1px solid var(--divider-color);border-radius:8px;padding:5px 8px}table.trips select{font:inherit;color:inherit;background:var(--card-background-color,transparent);border:1px solid var(--divider-color);border-radius:6px;padding:3px}
+      table.trips{width:100%;border-collapse:collapse}table.trips th,table.trips td{padding:6px 8px;border-bottom:1px solid var(--divider-color);text-align:left;vertical-align:top}table.trips .n{text-align:right;white-space:nowrap}table.trips tfoot td{font-weight:600}table.trips tr.dc{background:color-mix(in srgb,var(--dc) 18%,var(--card-background-color,#fff))}table.trips tr.ev td{background:rgba(255,160,0,.12)}table.trips th[data-tsort]{cursor:pointer;user-select:none;white-space:nowrap}.tfil{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.tfil select{font:inherit;color:inherit;background:var(--card-background-color,transparent);border:1px solid var(--divider-color);border-radius:8px;padding:5px 8px}table.trips select{font:inherit;color:inherit;background:var(--card-background-color,transparent);border:1px solid var(--divider-color);border-radius:6px;padding:3px}
       .tabplate{height:34px;border-radius:7px}.vsel.on .tabplate{outline:3px solid var(--primary-color);outline-offset:2px}
       .vtype{font-size:15px}.vsel.on .vtype{font-weight:600}
       .plate{display:inline-flex;align-items:stretch;border:2px solid #111;border-radius:6px;background:#fff;color:#111;font:600 16px/1.5 Arial,sans-serif;letter-spacing:1px;overflow:hidden}
@@ -1173,6 +1207,23 @@ class DriveEnergyDocPanel extends HTMLElement {
         td[data-c=receipt] .thumb{height:24px;width:24px}
         td[data-c=act]{grid-area:act;justify-self:end;padding-top:2px;white-space:nowrap}
         td[data-c=act] button{padding:2px 6px}td[data-c=act] .ico{width:16px;height:16px}
+        /* Fahrtenbuch: je Fahrt eine kleine Karte: Zeit und Strecke, Start, Ziel, darunter Fahrer, Zweck, Kilometerstand */
+        table.trips tr{grid-template-columns:auto auto minmax(0,1fr) auto;gap:1px 8px;padding:5px 10px;grid-template-areas:"date time time km" "from from from from" "to to to to" "drv pur odo del"}
+        table.trips tr.ev{grid-template-areas:"date time time time" "ev ev ev ev" ". . odo del"}
+        table.trips td{font-size:13px;line-height:1.25}
+        table.trips td[data-t=date]{grid-area:date;font-weight:600}
+        table.trips td[data-t=time]{grid-area:time;color:var(--secondary-text-color)}
+        table.trips td[data-t=km]{grid-area:km;text-align:right;font-size:15px;font-weight:600;white-space:nowrap}
+        table.trips td[data-t=from]{grid-area:from}table.trips td[data-t=to]{grid-area:to}table.trips td[data-t=ev]{grid-area:ev}
+        table.trips td[data-t=from] div:first-child,table.trips td[data-t=to] div:first-child{white-space:nowrap;overflow:hidden!important;text-overflow:ellipsis!important}
+        table.trips td[data-t=to] div:first-child:not(:empty)::before{content:"→ ";color:var(--secondary-text-color)}
+        table.trips .gps{display:none}
+        table.trips td[data-t=drv]{grid-area:drv;white-space:nowrap}table.trips td[data-t=pur]{grid-area:pur}
+        table.trips td[data-t=odo]{grid-area:odo;text-align:right;font-size:11px;color:var(--secondary-text-color);white-space:nowrap}
+        table.trips td[data-t=del]{grid-area:del;justify-self:end}
+        table.trips select{padding:1px 2px;font-size:12px;max-width:110px}
+        table.trips td[data-t=del] button{padding:1px 5px}table.trips td[data-t=del] .ico{width:16px;height:16px}
+        table.trips tfoot{display:block}table.trips tfoot tr{display:flex;justify-content:space-between;gap:10px}table.trips tfoot td:last-child{display:none}
       }
     `;
     this._pvHide();
@@ -1214,11 +1265,12 @@ class DriveEnergyDocPanel extends HTMLElement {
       .filter(([k]) => k === "all" || (k === "both" ? cnt.fuel && cnt.electric : cnt[k]));   // nur Gruppen, zu denen es Einträge gibt
     let flt = FLT.some(x => x[0] === this._flt) ? this._flt : "all";
     const shown = flt === "all" ? list : list.filter(e => flt === "extra" ? e.kind === "extra" : flt === "both" ? e.kind !== "extra" : flt === "home" ? isHome(e) : catOf(e) === flt);
-    const AGG = [["week", this.T("Woche")], ["month", this.T("Monat")], ["year", this.T("Jahr")], ...(v.energy === "electric" || v.phev ? [["power", this.T("Verlust nach Leistung")]] : [])];
-    const agg = AGG.some(x => x[0] === this._agg) ? this._agg : "list";   // Statistik über den eigenen Button, die Auswahl nur für den Zeitraum
-    const aggSel = agg === "list" ? "" : `<select id="agg" class="flt" title="${this.T("Summen")}" aria-label="${this.T("Summen")}">${AGG.map(([k, l]) => `<option value="${k}"${k === agg ? " selected" : ""}>${this._esc(l)}</option>`).join("")}</select>`;
-    const tripsHtml = this._trips && v.trips_on ? this._tripsHtml(v) : "";
-    const aggHtml = agg === "list" ? "" : agg === "power" ? this._lossHtml(v, shown) : this._aggHtml(v, shown, agg);
+    const AGG = [...(this._trips && v.trips_on ? [["day", this.T("Tag")]] : []), ["week", this.T("Woche")], ["month", this.T("Monat")], ["year", this.T("Jahr")], ...(v.energy === "electric" || v.phev ? [["power", this.T("Verlust nach Leistung")]] : [])];
+    const agg = AGG.some(x => x[0] === this._agg) ? this._agg : this._agg === "day" ? "week" : "list";   // „Tag“ gibt es nur im Fahrtenbuch   // Statistik über den eigenen Button, die Auswahl nur für den Zeitraum
+    const aggSel = agg === "list" ? "" : `<select id="agg" class="flt" title="${this.T("Summen")}" aria-label="${this.T("Summen")}">${AGG.filter(x => !(this._trips && v.trips_on && x[0] === "power")).map(([k, l]) => `<option value="${k}"${k === agg ? " selected" : ""}>${this._esc(l)}</option>`).join("")}</select>`;
+    const tripsOn = !!(this._trips && v.trips_on);
+    const tripsHtml = !tripsOn ? "" : agg === "list" ? this._tripsHtml(v) : this._tripAggHtml(v, agg === "power" ? "week" : agg);   // Diagramm-Knopf im Fahrtenbuch: Statistik der Fahrten
+    const aggHtml = agg === "list" || tripsOn ? "" : agg === "power" ? this._lossHtml(v, shown) : this._aggHtml(v, shown, agg);
     const fltSel = FLT.length < 2 ? "" : `<select id="flt" class="flt" title="${this.T("Filter")}" aria-label="${this.T("Filter")}">${FLT.map(([k, l]) => `<option value="${k}"${k === flt ? " selected" : ""}>${this._esc(l)}${k === "all" ? "" : " (" + (cnt[k] || 0) + ")"}</option>`).join("")}</select>`;
     this._shownIds = flt === "all" ? null : new Set(shown.map(e => e.id)); this._fltLabel = (FLT.find(x => x[0] === flt) || [])[1] || "";   // der Ausdruck übernimmt den Filter
     const rows = shown.map(e => {
@@ -1262,7 +1314,7 @@ class DriveEnergyDocPanel extends HTMLElement {
         <button class="shoot" data-act="shoot" title="${this.T("Beleg fotografieren oder hochladen")}" aria-label="${this.T("Beleg fotografieren")}">${this._ico("camera")}<span>${this.T("Beleg / km Stand fotografieren")}</span></button>
         <button class="shoot addb" data-act="add" title="${this.T("Eintrag von Hand hinzufügen")}" aria-label="${this.T("Eintrag von Hand")}">${this._ico("plus")}</button>
       </div>
-      <div class="bar">${v.trips_on ? `<button data-act="trips" title="${this.T("Fahrten")}" aria-label="${this.T("Fahrten")}" aria-pressed="${!!this._trips}">${this._ico("car")}</button>` : ""}<button data-act="csv" title="${this.T("CSV-Export")}" aria-label="${this.T("CSV-Export")}">${this._ico("csv")}</button><button data-act="print" title="${this.T("Drucken / PDF")}" aria-label="${this.T("Drucken")}">${this._ico("print")}</button><button data-act="ori" title="${this._ori === "portrait" ? this.T("Hochformat") : this.T("Querformat")} (${this.T("zum Wechseln klicken")})" aria-label="${this.T("Seitenformat")}">${this._ico(this._ori)}</button><button data-act="rcp" title="${this._agg !== "list" ? this.T("Diagramm") : this.T("Belege im Druck")}: ${this._rcp ? this.T("mit") : this.T("ohne")} (${this.T("zum Wechseln klicken")})" aria-label="${this._agg !== "list" ? this.T("Diagramm") : this.T("Belege im Druck")}" aria-pressed="${this._rcp}">${this._ico(this._rcp ? "photo" : "photoOff")}</button><button data-act="clr" title="${this.T("Zeilenfarben")}: ${this._clr ? this.T("an") : this.T("aus")} (${this.T("zum Wechseln klicken")})" aria-label="${this.T("Zeilenfarben")}" aria-pressed="${this._clr}">${this._ico(this._clr ? "palette" : "paletteOff")}</button><button data-act="cols" title="${this.T("Spalten")}" aria-label="${this.T("Spalten")}">${this._ico("cols")}</button>${v.units && v.units.sys !== "metric" ? `<button data-act="si" class="unitbtn" title="${this.T("Einheiten: national oder SI (zum Wechseln klicken)")}" aria-label="${this.T("Einheiten: national oder SI (zum Wechseln klicken)")}" aria-pressed="${!!this._si}">${this._si ? "SI" : v.units.sys === "uk" ? "UK" : "US"}</button>` : ""}<button data-act="stats" title="${this.T("Statistik")}" aria-label="${this.T("Statistik")}" aria-pressed="${agg !== "list"}">${this._ico("chart")}</button>${aggSel}${fltSel}${(() => { const c = (s.correction || {}); return ["electric", "fuel"].filter(k => c[k] && c[k].all && c[k].all.factor).map(k => { const row = c[k], tip = ["all", "ac", "dc"].filter(g => row[g]).map(g => (g === "all" ? "" : g.toUpperCase() + " ") + (row[g].factor ? "×" + this._fmt(row[g].factor, 2) : "–") + " (" + row[g].n + " " + this.T("Einträge") + ")").join(" · "); return `<span class="stat" title="${this._esc(tip)}"><b>×${this._fmt(row.all.factor, 2)}</b><span>${this.T("Korrektur")} ${this.T(k === "electric" ? "Strom" : "Kraftstoff")}</span></span>`; }).join(""); })()}<span class="stat"><b>${this._trips && v.trips_on ? this._tripsList(v).length : s.count}</b><span>${this.T(this._trips && v.trips_on ? "Fahrten" : "Einträge")}</span></span><span class="stat"><b>${this.T(s.status === "refuelling" && (v.energy === "electric" || s.live) ? "Lädt gerade" : { idle: "Bereit", candidate: "Anstieg erkannt", refuelling: "Tankt" }[s.status])}</b><span>${this.T("Status")}</span></span><input type="file" id="cam" accept="image/*" capture="environment" hidden><input type="file" id="pic" accept="image/*" multiple hidden></div>
+      <div class="bar"><button data-act="csv" title="${this.T("CSV-Export")}" aria-label="${this.T("CSV-Export")}">${this._ico("csv")}</button><button data-act="print" title="${this.T("Drucken / PDF")}" aria-label="${this.T("Drucken")}">${this._ico("print")}</button><button data-act="ori" title="${this._ori === "portrait" ? this.T("Hochformat") : this.T("Querformat")} (${this.T("zum Wechseln klicken")})" aria-label="${this.T("Seitenformat")}">${this._ico(this._ori)}</button><button data-act="rcp" title="${this._agg !== "list" ? this.T("Diagramm") : this.T("Belege im Druck")}: ${this._rcp ? this.T("mit") : this.T("ohne")} (${this.T("zum Wechseln klicken")})" aria-label="${this._agg !== "list" ? this.T("Diagramm") : this.T("Belege im Druck")}" aria-pressed="${this._rcp}">${this._ico(this._rcp ? "photo" : "photoOff")}</button><button data-act="clr" title="${this.T("Zeilenfarben")}: ${this._clr ? this.T("an") : this.T("aus")} (${this.T("zum Wechseln klicken")})" aria-label="${this.T("Zeilenfarben")}" aria-pressed="${this._clr}">${this._ico(this._clr ? "palette" : "paletteOff")}</button><button data-act="cols" title="${this.T("Spalten")}" aria-label="${this.T("Spalten")}">${this._ico("cols")}</button>${v.units && v.units.sys !== "metric" ? `<button data-act="si" class="unitbtn" title="${this.T("Einheiten: national oder SI (zum Wechseln klicken)")}" aria-label="${this.T("Einheiten: national oder SI (zum Wechseln klicken)")}" aria-pressed="${!!this._si}">${this._si ? "SI" : v.units.sys === "uk" ? "UK" : "US"}</button>` : ""}<button data-act="stats" title="${this.T("Statistik")}" aria-label="${this.T("Statistik")}" aria-pressed="${agg !== "list"}">${this._ico("chart")}</button>${v.trips_on ? `<button data-act="trips" title="${this.T("Fahrten")}" aria-label="${this.T("Fahrten")}" aria-pressed="${!!this._trips}">${this._ico("car")}</button>` : ""}${aggSel}${tripsOn ? "" : fltSel}${(() => { const c = (s.correction || {}); return ["electric", "fuel"].filter(k => c[k] && c[k].all && c[k].all.factor).map(k => { const row = c[k], tip = ["all", "ac", "dc"].filter(g => row[g]).map(g => (g === "all" ? "" : g.toUpperCase() + " ") + (row[g].factor ? "×" + this._fmt(row[g].factor, 2) : "–") + " (" + row[g].n + " " + this.T("Einträge") + ")").join(" · "); return `<span class="stat" title="${this._esc(tip)}"><b>×${this._fmt(row.all.factor, 2)}</b><span>${this.T("Korrektur")} ${this.T(k === "electric" ? "Strom" : "Kraftstoff")}</span></span>`; }).join(""); })()}<span class="stat"><b>${this._trips && v.trips_on ? this._tripsList(v).length : s.count}</b><span>${this.T(this._trips && v.trips_on ? "Fahrten" : "Einträge")}</span></span><span class="stat"><b>${this.T(s.status === "refuelling" && (v.energy === "electric" || s.live) ? "Lädt gerade" : { idle: "Bereit", candidate: "Anstieg erkannt", refuelling: "Tankt" }[s.status])}</b><span>${this.T("Status")}</span></span><input type="file" id="cam" accept="image/*" capture="environment" hidden><input type="file" id="pic" accept="image/*" multiple hidden></div>
       ${tripsHtml || aggHtml || `<div class="wrap"><table class="${fixed ? "fx" : ""}" ${fixed ? `style="width:${sumW}px"` : ""}><colgroup>${order.map(c => `<col data-c="${c}" ${cw[c] || (fixed && DEFW[c]) ? `style="width:${cw[c] || DEFW[c]}px"` : ""}>`).join("")}</colgroup><thead><tr>${order.map(c => { const sym = (ic, txt, un) => `${this._ico(ic)}${un ? `<span class="hu">/${this._esc(un)}</span>` : ""}<span class="sr">${this._esc(txt)}</span>`; const H = { nr: ["#", "n"], date: [sym("cal", this.T("Datum")), ""], km: [this._esc(this._dl(v)), "n"], station: [v.phev ? `${this._ico("pump")}${this._ico("pumpEl")}<span class="sr">${this._esc(this.T("Tankstelle"))}</span>` : sym(v.energy === "electric" ? "pumpEl" : "pump", this.T("Tankstelle")), ""], qty: [this._esc(v.energy === "electric" ? "kWh" : `${this.T(u === "gal" ? "Gallonen" : "Liter")}/${this.T(u)}`), "n"], price: [`${this._sym}/${u}`, "n"], total: [`<span title="${this._esc(this.T("Betrag"))}">Σ</span>/${this._esc(this._sym)}`, "n"], cons: [this._esc(this._cl(v, v.unit)), "n"], sol: [sym("sun", this.T("Solaranteil"), "%"), "ctr"], start: [sym("clock", this.T("Laden von")), ""], end: [sym("clockEnd", this.T("Laden bis")), ""], lfrom: [sym("battLow", this.T("Ladestand von"), "%"), "n"], lto: [sym("battFull", this.T("Ladestand bis"), "%"), "n"], ctype: [sym("plug", this.T("Ladeart")), "ctr"], kcar: [sym("car", this.T("Akku") + " kWh", "kWh"), "n"], kwb: [sym("wbox", "Wallbox kWh", "kWh"), "n"], pavg: [sym("pwr", this.T("Ø Ladeleistung"), "kW"), "n"], ppk: [sym("pwrPk", this.T("Spitzenleistung"), "kW"), "n"], loss: [sym("loss", this.T("Ladeverlust"), "%"), "n"], receipt: [sym("bon", this.T("Beleg")), ""], note: [sym("note", this.T("Notiz")), ""], act: ["", ""] }[c]; return `<th data-c="${c}" class="${H[1]}${c === "act" ? "" : " sortable"}" ${sk && sk.c === c ? `aria-sort="${sk.dir > 0 ? "ascending" : "descending"}"` : ""} ${c === "act" ? "" : `draggable="true" title="${this._esc(this._colName(c, u))} · ${this.T("Auf eine andere Überschrift ziehen: Reihenfolge ändern")}"`}>${H[0]}${sk && sk.c === c ? `<span class="si">${sk.dir > 0 ? "▲" : "▼"}</span>` : ""}<span class="rs" data-c="${c}" title="${this.T("Ziehen: Spaltenbreite ändern · Doppelklick: Breiten und Reihenfolge zurücksetzen")}"></span></th>`; }).join("")}</tr></thead><tbody>${liveRow}${rows}</tbody></table></div>`}
       <div class="ver">Drive Energy Doc ${VERSION}</div>`;
     this._menu();
@@ -1441,6 +1493,7 @@ class DriveEnergyDocPanel extends HTMLElement {
   }
 
   _colsDlg(v) {
+    if (this._trips && v.trips_on) return this._tripColsDlg(v);
     // Spalten ein- und ausblenden (pro Browser gemerkt); die Knöpfe ganz rechts bleiben immer. Nur Spalten, die es beim Fahrzeug gibt.
     this._pvHide();
     const u = this.T(v.unit), el = v.energy === "electric" || !!v.phev;
@@ -1691,35 +1744,184 @@ class DriveEnergyDocPanel extends HTMLElement {
     return out.sort((a, b) => { const p = val(a), q = val(b); if (p == null || p === "") return q == null || q === "" ? 0 : 1; if (q == null || q === "") return -1; return (p < q ? -1 : p > q ? 1 : a.ts_start - b.ts_start) * s.dir; });   // leere Werte immer unten
   }
 
-  _tripsHtml(v) {   // Einzelfahrten (Fahrtenbuch): Tabelle mit Fahrer-Auswahl je Fahrt
-    const e = this._esc.bind(this), all = v.trips || [], tr = this._tripsList(v), drv = v.trip_drivers || [];
-    if (!all.length) return `<div class="wrap"><p style="padding:16px">${this.T("Noch keine Fahrten aufgezeichnet")}</p></div>`;
-    const f = this._tf, s = this._tsort;
+  _tripOrder() {   // gespeicherte Reihenfolge der Fahrtenspalten (Löschen bleibt immer rechts)
+    const all = ["date", "time", "driver", "purpose", "start", "end", "odo", "km"];
+    const o = Array.isArray(this._tco) ? this._tco.filter(c => all.includes(c)) : [];
+    all.forEach(c => { if (!o.includes(c)) { const i = c === "start" ? o.indexOf("end") : -1; if (i >= 0) o.splice(i, 0, c); else o.push(c); } });   // Start steht vor dem Ziel
+    return o;
+  }
+
+  _tripCols() {   // sichtbare Fahrtenspalten in der gewählten Reihenfolge
+    const h = this._thide || [];
+    return this._tripOrder().filter(c => c === "start" ? h.includes("+start") : !h.includes(c));   // Startort nur auf Wunsch (meist das vorige Ziel)
+  }
+
+  _tripColsDlg(v) {   // Spalten des Fahrtenbuchs ein- und ausblenden (pro Fahrzeug gemerkt)
+    this._pvHide();
+    const names = { date: "Datum", time: "Zeit", driver: "Fahrer", purpose: "Zweck", start: "Start", end: "Ziel", odo: "Kilometerstand", km: "Strecke", gps: "GPS-Position" };
+    const icons = { date: "cal", time: "clock", driver: "person", purpose: "work", start: "from", end: "pin", odo: "gauge", km: "road", gps: "target" };
+    const dlg = document.createElement("div");
+    dlg.className = "dlg cols";
+    const on = c => { const h = this._thide || []; return c === "start" ? h.includes("+start") : c === "gps" ? !h.includes("gps") : !h.includes(c); };
+    const set = (c, v) => { const key = c === "start" ? "+start" : c, add = c === "start" ? v : !v; this._thide = (this._thide || []).filter(x => x !== key); if (add) this._thide.push(key); };
+    const list = () => [...this._tripOrder(), "gps"].map(c => `<label class="ck"><input type="checkbox" data-col="${c}" ${on(c) ? "checked" : ""}>${this._ico(icons[c])}<span>${this._esc(this.T(names[c]))}</span></label>`).join("");
+    dlg.innerHTML = `<div class="card"><div class="dh">${this.T("Spalten")}</div><div class="bd">${list()}</div><div class="df"><button data-d="def">${this.T("Standard")}</button><button data-d="ok" class="pri">OK</button></div></div>`;
+    this.shadowRoot.appendChild(dlg);
+    this._dlg = dlg;
+    const save = () => { try { localStorage.setItem(this._ck("deThide"), JSON.stringify(this._thide)); } catch (e) { /* ignore */ } };
+    const done = () => { dlg.remove(); this._dlg = null; this._sig = null; this._render(); };
+    dlg.onchange = ev => {
+      const cb = ev.target.closest("[data-col]");
+      if (!cb) return;
+      set(cb.dataset.col, cb.checked);
+      if (!this._tripCols().length) { set(cb.dataset.col, true); cb.checked = true; }   // mindestens eine Spalte bleibt
+      save();
+    };
+    dlg.onclick = ev => {
+      ev.stopPropagation();
+      if (ev.target.closest("[data-d=def]")) { this._thide = []; this._tco = null; save(); try { localStorage.removeItem(this._ck("deTco")); } catch (e) { /* ignore */ } dlg.querySelector(".bd").innerHTML = list(); return; }   // Standard: alle Spalten, ursprüngliche Reihenfolge
+      if (ev.target === dlg || ev.target.closest("[data-d=ok]")) done();
+    };
+    dlg.onkeydown = ev => { if (ev.key === "Escape" || ev.key === "Enter") done(); };
+    dlg.querySelector("[data-d=ok]").focus();
+  }
+
+  _tripFilt(v) {   // Filter der Fahrten: Fahrer, Zweck, Monat
+    const e = this._esc.bind(this), all = v.trips || [], f = this._tf, drv = v.trip_drivers || [];
     const months = [...new Set(all.map(x => this._tripMonth(x)))].sort().reverse(), loc = this._locale || "de-DE";
     const opt = (val, label, cur) => `<option value="${e(val)}"${cur === val ? " selected" : ""}>${e(label)}</option>`;
     const names = [...new Set([...drv, ...all.map(x => x.driver).filter(Boolean)])];
     const filt = `<div class="tfil"><select data-tf="d" aria-label="${this.T("Fahrer")}">${opt("", this.T("Fahrer") + ": " + this.T("Alle"), f.d)}${names.map(n => opt(n, n, f.d)).join("")}${opt("-", "–", f.d)}</select><select data-tf="p" aria-label="${this.T("Zweck")}">${opt("", this.T("Zweck") + ": " + this.T("Alle"), f.p)}${opt("private", this.T("Privat"), f.p)}${opt("business", this.T("Dienstlich"), f.p)}${opt("-", "–", f.p)}</select><select data-tf="m" aria-label="${this.T("Monat")}">${opt("", this.T("Monat") + ": " + this.T("Alle"), f.m)}${months.map(m => opt(m, new Date(m + "-15").toLocaleDateString(loc, { month: "long", year: "numeric" }), f.m)).join("")}</select></div>`;
+    return filt;
+  }
+
+  _drvColor(v, name) {   // feste Farbe je Fahrer (Liste, Ausdruck und Diagramm gleich); ohne Fahrer keine
+    if (!name || name === "–") return null;
+    const COL = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#4a3aa7", "#e87ba4"];
+    const all = [...new Set([...(v.trip_drivers || []), ...(v.trips || []).map(x => x.driver).filter(Boolean).sort()])];
+    return COL[Math.max(0, all.indexOf(name)) % COL.length];
+  }
+
+  _tripAggHtml(v, mode) {   // Statistik des Fahrtenbuchs: Strecke bzw. Fahrten je Woche, Monat oder Jahr, aufgeteilt nach Fahrer oder Zweck
+    const e = this._esc.bind(this), tr = this._tripsList(v).filter(x => !x.event);
+    this._aggChartData = null;
+    if (!(v.trips || []).length) return `<div class="wrap"><p style="padding:16px">${this.T("Noch keine Fahrten aufgezeichnet")}</p></div>`;
+    const loc = this._locale || "de-DE";
+    const key = ts => {
+      const d = new Date(ts * 1000);
+      if (mode === "day") return [`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`, d.toLocaleDateString(loc, { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" }), d.toLocaleDateString(loc, { day: "2-digit", month: "2-digit" })];
+      if (mode === "year") return [String(d.getFullYear()), String(d.getFullYear()), String(d.getFullYear())];
+      if (mode === "month") return [`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, d.toLocaleDateString(loc, { month: "long", year: "numeric" }), d.toLocaleDateString(loc, { month: "short", year: "2-digit" })];
+      const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), wd = x.getUTCDay() || 7;   // ISO-Kalenderwoche
+      x.setUTCDate(x.getUTCDate() + 4 - wd);
+      const y = x.getUTCFullYear(), w = Math.ceil(((x - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7);
+      return [`${y}-${String(w).padStart(2, "0")}`, `${this.T("KW")} ${w} ${y}`, `${this.T("KW")} ${w}`];
+    };
+    const groups = new Map();
+    tr.forEach(x => {
+      const [k, label, short] = key(x.ts_start);
+      if (!groups.has(k)) groups.set(k, { label, short, n: 0, km: 0, drv: {}, pur: {} });
+      const g = groups.get(k), d = x.driver || "–", p = x.purpose || "–";
+      g.n++; g.km += x.km; g.drv[d] = (g.drv[d] || 0) + x.km; g.pur[p] = (g.pur[p] || 0) + x.km;
+    });
+    let chrono = [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(x => x[1]);
+    const drivers = [...new Set([...(v.trip_drivers || []), ...tr.map(x => x.driver || "–")])].filter(d => tr.some(x => (x.driver || "–") === d));
+    const COL = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#4a3aa7", "#e87ba4"], GREY = "#9e9e9e";
+    const byDrv = drivers.map(d => ({ name: d, color: this._drvColor(v, d) || GREY, of: g => g.drv[d] || 0 }));
+    const byPur = [["private", this.T("Privat"), COL[0]], ["business", this.T("Dienstlich"), COL[1]], ["–", "–", GREY]].filter(([k]) => tr.some(x => (x.purpose || "–") === k)).map(([k, name, color]) => ({ name, color, of: g => g.pur[k] || 0 }));
+    const views = [["drv", `${this.T("Strecke")} · ${this.T("Fahrer")}`], ["pur", `${this.T("Strecke")} · ${this.T("Zweck")}`], ["n", this.T("Fahrten")]];
+    const view = views.some(x => x[0] === this._tview) ? this._tview : "drv";
+    const dist = x => this._fmt(this._dk(v, x), 0);
+    const all = chrono;
+    if (mode === "day" && chrono.length > 31) chrono = chrono.slice(-31);   // Diagramm: höchstens die letzten 31 Tage, die Tabelle zeigt alle
+    if (chrono.length) {
+      const parts = view === "drv" ? byDrv : view === "pur" ? byPur : [];
+      this._aggChartData = { title: view === "n" ? this.T("Fahrten") : `${views.find(x => x[0] === view)[1]} (${this._dl(v)})`, cats: chrono.map(g => g.short), labels: chrono.map(g => g.label), dec: view === "n" ? 0 : 1, color: COL[0],
+        vals: chrono.map(g => view === "n" ? g.n : this._dk(v, g.km)), stack: parts.map(s => ({ name: s.name, color: s.color, vals: chrono.map(g => this._dk(v, s.of(g))) })), kmLab: mode === "week" || mode === "day" ? null : y => this._fmt(y, 0) };
+    }
+    const csel = `<label class="aggcl">${e(this.T("Diagramm"))} <select id="tview" class="flt">${views.map(([k, l]) => `<option value="${k}"${k === view ? " selected" : ""}>${e(l)}</option>`).join("")}</select></label>`;
+    const cols = [...byDrv, ...(byPur.some(s => s.name !== "–") ? byPur.filter(s => s.name !== "–") : [])];
+    const row = (g, lab, tag) => `<tr><${tag}>${e(lab)}</${tag}><${tag} class="n">${g.n}</${tag}><${tag} class="n">${dist(g.km)}</${tag}>${cols.map(s => `<${tag} class="n">${s.of(g) ? dist(s.of(g)) : "–"}</${tag}>`).join("")}</tr>`;
+    const sum = { n: 0, km: 0, drv: {}, pur: {} };
+    all.forEach(g => { sum.n += g.n; sum.km += g.km; for (const k of ["drv", "pur"]) Object.entries(g[k]).forEach(([a, b]) => { sum[k][a] = (sum[k][a] || 0) + b; }); });
+    const table = `<div class="wrap"><table class="agg"><thead><tr><th>${this.T("Zeitraum")}</th><th class="n">${this.T("Fahrten")}</th><th class="n">${this.T("Strecke")} (${this._dl(v)})</th>${cols.map(s => `<th class="n">${e(s.name)}</th>`).join("")}</tr></thead><tbody>${[...all].reverse().map(g => row(g, g.label, "td")).join("")}</tbody><tfoot>${row(sum, this.T("Summe"), "td")}</tfoot></table></div>`;
+    return `${this._tripFilt(v)}${this._rcp ? csel + `<div class="aggv" id="aggv"></div>` : ""}${table}`;
+  }
+
+  _tripsHtml(v) {   // Einzelfahrten (Fahrtenbuch): Tabelle mit Fahrer-Auswahl je Fahrt
+    const e = this._esc.bind(this), all = v.trips || [], tr = this._tripsList(v), drv = v.trip_drivers || [];
+    if (!all.length) return `<div class="wrap"><p style="padding:16px">${this.T("Noch keine Fahrten aufgezeichnet")}</p></div>`;
+    const f = this._tf, s = this._tsort;
+    const filt = this._tripFilt(v);
     if (!tr.length) return `${filt}<div class="wrap"><p style="padding:16px">–</p></div>`;
     const km = x => this._fmt(this._dk(v, x), 1), tot = tr.reduce((a, x) => a + x.km, 0);
     const per = {}; tr.filter(x => !x.event).forEach(x => { const k = x.driver || "–"; per[k] = (per[k] || 0) + x.km; });
     const sel = x => `<select data-tdrv="${x.id}" aria-label="${this.T("Fahrer")}">${[""].concat(drv, x.driver && !drv.includes(x.driver) ? [x.driver] : []).map(n => `<option value="${e(n)}"${(x.driver || "") === n ? " selected" : ""}>${n ? e(n) : "–"}</option>`).join("")}</select>${x.driver_guess ? ` <span class="src" title="${e(this.T("Vorschlag: {0}", x.driver || ""))}">?</span>` : ""}`;
     const pur = x => `<select data-tpur="${x.id}" aria-label="${this.T("Zweck")}">${[["", "–"], ["private", this.T("Privat")], ["business", this.T("Dienstlich")]].map(([k, n]) => `<option value="${k}"${(x.purpose || "") === k ? " selected" : ""}>${e(n)}</option>`).join("")}</select>`;
     const pn = { private: this.T("Privat"), business: this.T("Dienstlich") }, perP = {}; tr.filter(x => !x.event).forEach(x => { if (x.purpose) perP[x.purpose] = (perP[x.purpose] || 0) + x.km; });
-    const th = (c, label, cls = "") => `<th data-tsort="${c}"${cls ? ` class="${cls}"` : ""} role="button" aria-sort="${s.c === c ? (s.dir > 0 ? "ascending" : "descending") : "none"}">${label}${s.c === c ? (s.dir > 0 ? " ▲" : " ▼") : ""}</th>`;
-    const rows = tr.map(x => x.event ? `<tr class="ev" data-trip="${x.id}"><td class="n">${this._d(x.ts_start)}</td><td class="n">${this._tm(x.ts_start)}</td><td colspan="4">⚠ ${e(x.event)}</td><td class="n">${x.end_odo != null ? this._fmt(this._dk(v, x.end_odo), 0) : ""}</td><td></td><td><button data-act="tdel" data-trip="${x.id}" title="${this.T("Löschen")}" aria-label="${this.T("Löschen")}">${this._ico("trash")}</button></td></tr>` : `<tr data-trip="${x.id}"><td class="n">${this._d(x.ts_start)}</td><td class="n">${this._tm(x.ts_start)}–${this._tm(x.ts_end)}</td><td>${sel(x)}</td><td>${pur(x)}</td><td>${e(x.start_addr || "")}</td><td><div>${e(x.end_addr || "")}</div>${x.end_lat != null ? `<div class="src gps">${this._gps({ lat: x.end_lat, lon: x.end_lon })}</div>` : ""}</td><td class="n">${x.start_odo != null ? this._fmt(this._dk(v, x.start_odo), 0) : ""}${x.end_odo != null ? " → " + this._fmt(this._dk(v, x.end_odo), 0) : ""}</td><td class="n">${x.approx ? this.T("ca.") + " " : ""}${km(x.km)}${this._u(this._dl(v))}</td><td><button data-act="tdel" data-trip="${x.id}" title="${this.T("Löschen")}" aria-label="${this.T("Löschen")}">${this._ico("trash")}</button></td></tr>`).join("");
+    const order = this._tripCols(), gps = !(this._thide || []).includes("gps");
+    const th = (c, label, cls = "") => `<th data-tsort="${c}" data-tc="${c}" draggable="true"${cls ? ` class="${cls}"` : ""} role="button" aria-sort="${s.c === c ? (s.dir > 0 ? "ascending" : "descending") : "none"}">${label}${s.c === c ? (s.dir > 0 ? " ▲" : " ▼") : ""}</th>`;
+    const hi = (ic, txt, un) => `<span title="${e(txt)}">${this._ico(ic)}${un ? `<span class="hu">/${e(un)}</span>` : ""}<span class="sr">${e(txt)}</span></span>`;   // Symbol statt Wort, Text als Tooltip und für Vorleseprogramme
+    const heads = { date: th("date", hi("cal", this.T("Datum"))), time: th("time", hi("clock", this.T("Zeit"))), driver: th("driver", hi("person", this.T("Fahrer"))), purpose: th("purpose", hi("work", this.T("Zweck"))), start: th("start", hi("from", this.T("Start"))), end: th("end", hi("pin", this.T("Ziel"))), odo: th("odo", hi("gauge", this.T("Kilometerstand"))), km: th("km", hi("road", this.T("Strecke"), this._dl(v)), "n") };
+    const del = x => `<td data-t="del"><button data-act="tdel" data-trip="${x.id}" title="${this.T("Löschen")}" aria-label="${this.T("Löschen")}">${this._ico("trash")}</button></td>`;
+    const evAt = order.find(c => ["driver", "purpose", "start", "end"].includes(c)) || order[0];   // Text eines Hinweises steht in der ersten dieser Spalten
+    const rows = tr.map(x => {
+      const c = { date: `<td class="n" data-t="date">${this._d(x.ts_start)}</td>`, time: `<td class="n" data-t="time">${this._tm(x.ts_start)}${x.event ? "" : "–" + this._tm(x.ts_end)}</td>` };
+      if (x.event) {
+        order.forEach(k => { if (!c[k]) c[k] = "<td></td>"; });
+        c.odo = `<td class="n" data-t="odo">${x.end_odo != null ? this._fmt(this._dk(v, x.end_odo), 0) : ""}</td>`;
+        c[evAt] = `<td data-t="ev">⚠ ${e(x.event)}</td>`;
+        return `<tr class="ev" data-trip="${x.id}">${order.map(k => c[k]).join("")}${del(x)}</tr>`;
+      }
+      c.driver = `<td data-t="drv">${sel(x)}</td>`;
+      c.purpose = `<td data-t="pur">${pur(x)}</td>`;
+      const pos = (la, lo) => gps && la != null ? `<div class="src gps">${this._gps({ lat: la, lon: lo })}</div>` : "";
+      c.start = `<td data-t="from"><div>${e(x.start_addr || "")}</div>${pos(x.start_lat, x.start_lon)}</td>`;
+      c.end = `<td data-t="to"><div>${e(x.end_addr || "")}</div>${pos(x.end_lat, x.end_lon)}</td>`;
+      c.odo = `<td class="n" data-t="odo">${x.start_odo != null ? this._fmt(this._dk(v, x.start_odo), 0) : ""}${x.end_odo != null ? " → " + this._fmt(this._dk(v, x.end_odo), 0) : ""}</td>`;
+      c.km = `<td class="n" data-t="km">${x.approx ? this.T("ca.") + " " : ""}${km(x.km)}${this._u(this._dl(v))}</td>`;
+      const dc = this._clr && this._drvColor(v, x.driver);
+      return `<tr data-trip="${x.id}"${dc ? ` class="dc" style="--dc:${dc}"` : ""}>${order.map(k => c[k]).join("")}${del(x)}</tr>`;
+    }).join("");
     const foot = [...(Object.keys(per).length > 1 ? Object.entries(per).map(([k, n]) => `${e(k)}: ${km(n)}`) : []), ...Object.entries(perP).map(([k, n]) => `${e(pn[k])}: ${km(n)}`)].join(" · ");
-    return `${filt}<div class="wrap"><table class="trips"><thead><tr>${th("date", this.T("Datum"))}${th("time", this.T("Zeit"))}${th("driver", this.T("Fahrer"))}${th("purpose", this.T("Zweck"))}${th("start", this.T("Start"))}${th("end", this.T("Ziel"))}${th("odo", this.T("Kilometerstand"))}${th("km", this.T("Strecke"), "n")}<th></th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="7">${this.T("Summe")}${tr.length < all.length ? ` (${tr.length}/${all.length})` : ""}${foot ? " · " + foot : ""}</td><td class="n">${km(tot)}${this._u(this._dl(v))}</td><td></td></tr></tfoot></table></div>`;
+    const sum = `${this.T("Summe")}${tr.length < all.length ? ` (${tr.length}/${all.length})` : ""}${foot ? " · " + foot : ""}`, total = `<td class="n">${km(tot)}${this._u(this._dl(v))}</td>`;
+    const ki = order.indexOf("km"), rest = order.length - ki;   // die Summe steht unter „Strecke“, egal wo die Spalte liegt
+    const ftr = ki < 0 ? `<td colspan="${order.length}">${sum} · ${km(tot)}${this._u(this._dl(v))}</td><td></td>` : ki > 0 ? `<td colspan="${ki}">${sum}</td>${total}${"<td></td>".repeat(rest)}` : `${total}${order.length > 1 ? `<td colspan="${order.length - 1}">${sum}</td>` : ""}<td></td>`;
+    return `${filt}<div class="wrap"><table class="trips"><thead><tr>${order.map(c => heads[c]).join("")}<th></th></tr></thead><tbody>${rows}</tbody><tfoot><tr>${ftr}</tr></tfoot></table></div>`;
   }
 
   _printTrips(v, orient = this._ori) {
     const e = this._esc.bind(this), tr = this._tripsList(v), km = x => this._fmt(this._dk(v, x), 1);
-    const g = (la, lo) => la != null && lo != null ? `<br><small>${Number(la).toFixed(5)}, ${Number(lo).toFixed(5)}</small>` : "";   // Position unter der Anschrift
-    const rows = tr.map(x => x.event ? `<tr><td class="d">${this._d(x.ts_start)}</td><td class="d">${this._tm(x.ts_start)}</td><td colspan="4">⚠ ${e(x.event)}</td><td class="n">${x.end_odo != null ? this._fmt(this._dk(v, x.end_odo), 0) : ""}</td><td></td><td></td></tr>` : `<tr><td class="d">${this._d(x.ts_start)}</td><td class="d">${this._tm(x.ts_start)}–${this._tm(x.ts_end)}</td><td>${e(x.driver || "")}</td><td>${x.purpose ? e(this.T(x.purpose === "private" ? "Privat" : "Dienstlich")) : ""}</td><td>${e(x.start_addr || "")}</td><td>${e(x.end_addr || "")}${g(x.end_lat, x.end_lon)}</td><td class="n">${x.start_odo != null ? this._fmt(this._dk(v, x.start_odo), 0) : ""}</td><td class="n">${x.end_odo != null ? this._fmt(this._dk(v, x.end_odo), 0) : ""}</td><td class="n">${x.approx ? this.T("ca.") + " " : ""}${km(x.km)}</td></tr>`).join("");
+    const g = (la, lo) => !(this._thide || []).includes("gps") && la != null && lo != null ? `<br><small>${Number(la).toFixed(5)}, ${Number(lo).toFixed(5)}</small>` : "";   // Position unter der Anschrift
+    // ist das Diagramm eingeschaltet, stehen es und die Summentabelle vor der Fahrtenliste
+    const chart = this._agg && this._agg !== "list" && this.shadowRoot ? [...this.shadowRoot.querySelectorAll("#aggv .cbox, table.agg")].map(n => { const c = n.cloneNode(true); c.querySelectorAll(".tip, .xh").forEach(x => x.remove()); return c.outerHTML; }).join("") : "";
+    const order = this._tripCols(), dist = x => this._fmt(this._dk(v, x), 0);
+    const odoHead = k => `<th class="n">${this.T("Kilometerstand")} ${this.T(k)}</th>`;
+    const heads = { date: `<th>${this.T("Datum")}</th>`, time: `<th>${this.T("Zeit")}</th>`, driver: `<th>${this.T("Fahrer")}</th>`, purpose: `<th>${this.T("Zweck")}</th>`, start: `<th>${this.T("Start")}</th>`, end: `<th>${this.T("Ziel")}</th>`, odo: odoHead("Start") + odoHead("Ziel"), km: `<th class="n">${this.T("Strecke")} (${this._dl(v)})</th>` };
+    const evAt = order.find(c => ["driver", "purpose", "start", "end"].includes(c)) || order[0];
+    const rows = tr.map(x => {
+      const c = { date: `<td class="d">${this._d(x.ts_start)}</td>`, time: `<td class="d">${this._tm(x.ts_start)}${x.event ? "" : "–" + this._tm(x.ts_end)}</td>`,
+        driver: `<td>${e(x.driver || "")}</td>`, purpose: `<td>${x.purpose ? e(this.T(x.purpose === "private" ? "Privat" : "Dienstlich")) : ""}</td>`,
+        start: `<td>${e(x.start_addr || "")}${g(x.start_lat, x.start_lon)}</td>`,
+        end: `<td>${e(x.end_addr || "")}${g(x.end_lat, x.end_lon)}</td>`,
+        odo: `<td class="n">${x.start_odo != null ? dist(x.start_odo) : ""}</td><td class="n">${x.end_odo != null ? dist(x.end_odo) : ""}</td>`,
+        km: `<td class="n">${x.approx ? this.T("ca.") + " " : ""}${km(x.km)}</td>` };
+      if (x.event) {
+        c.driver = c.purpose = c.start = c.end = c.km = "<td></td>";
+        c.odo = `<td></td><td class="n">${x.end_odo != null ? dist(x.end_odo) : ""}</td>`;
+        c[evAt] = `<td>⚠ ${e(x.event)}</td>`;
+      }
+      const dc = this._clr && !x.event && this._drvColor(v, x.driver);
+      return `<tr${dc ? ` style="background:${dc}2e"` : ""}>${order.map(k => c[k]).join("")}</tr>`;
+    }).join("");
+    const width = k => k === "odo" ? 2 : 1, before = order.slice(0, order.indexOf("km")).reduce((a, k) => a + width(k), 0), after = order.slice(order.indexOf("km") + 1).reduce((a, k) => a + width(k), 0);
+    const total = `<td class="n">${km(tr.reduce((a, x) => a + x.km, 0))}</td>`;
+    const ftr = !order.includes("km") ? `<td colspan="${order.reduce((a, k) => a + width(k), 0)}">${this.T("Summe")}: ${km(tr.reduce((a, x) => a + x.km, 0))}</td>` : before ? `<td colspan="${before}">${this.T("Summe")}</td>${total}${"<td></td>".repeat(after)}` : `${total}${after ? `<td colspan="${after}">${this.T("Summe")}</td>` : ""}`;
     const html = `<!doctype html><meta charset="utf-8"><title>${e(this.T("Fahrten"))} ${e(v.name)}${v.plate ? " " + e(v.plate) : ""}</title><style>
       @page{size:A4 ${orient};margin:${orient === "portrait" ? "10mm" : "12mm"}}body{font:${orient === "portrait" ? "9.5px" : "11px"}/1.35 Arial,sans-serif;color:#000}h1{font-size:16px;margin:0 0 4px}.sub{color:#555;margin-bottom:8px}
-      table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #bbb;padding:3px 5px;text-align:left;vertical-align:top}th{border-bottom:2px solid #000}.n,.d{white-space:nowrap}.n{text-align:right}tfoot td{font-weight:bold;border-top:2px solid #000}</style>
+      table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #bbb;padding:3px 5px;text-align:left;vertical-align:top}th{border-bottom:2px solid #000}.n,.d{white-space:nowrap}.n{text-align:right}tfoot td{font-weight:bold;border-top:2px solid #000}tr{-webkit-print-color-adjust:exact;print-color-adjust:exact}.cbox{margin:6px 0 12px;break-inside:avoid}.cbox .ttl{font-weight:bold;margin-bottom:2px}.cbox .lg{display:flex;gap:14px;margin-bottom:2px}.cbox .lg i{display:inline-block;width:14px;height:3px;margin-right:5px;vertical-align:middle}.chart{width:100%;max-height:80mm;display:block;font-size:11px}.chart .ax{fill:#555}.chart .gl{stroke:#ccc;stroke-width:1}.chart .ln{fill:none;stroke-width:2}.chart .dt{stroke:#fff;stroke-width:2}table.agg{margin-bottom:12px}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}${this._clr ? "" : "svg,.lg{filter:grayscale(1)}"}</style>
       <h1>${e(this.T("Fahrten"))}</h1><div class="sub">${e(v.name)}${v.plate ? " · " + e(v.plate) : ""}</div>
-      <table><thead><tr><th>${this.T("Datum")}</th><th>${this.T("Zeit")}</th><th>${this.T("Fahrer")}</th><th>${this.T("Zweck")}</th><th>${this.T("Start")}</th><th>${this.T("Ziel")}</th><th class="n">${this.T("Kilometerstand")} ${this.T("Start")}</th><th class="n">${this.T("Kilometerstand")} ${this.T("Ziel")}</th><th class="n">${this.T("Strecke")} (${this._dl(v)})</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="8">${this.T("Summe")}</td><td class="n">${km(tr.reduce((a, x) => a + x.km, 0))}</td></tr></tfoot></table>`;
+      ${chart}<table><thead><tr>${order.map(c => heads[c]).join("")}</tr></thead><tbody>${rows}</tbody><tfoot><tr>${ftr}</tr></tfoot></table>`;
     if (this._printOnlyHtml) return html;   // Testhilfe
     return this._printHtml(html);
   }

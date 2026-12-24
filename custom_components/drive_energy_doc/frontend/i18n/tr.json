@@ -309,5 +309,7 @@
  "fällig": "zamanı geldi",
  "überfällig": "gecikmiş",
  "Fahrzeug nicht gefunden": "Araç bulunamadı",
- "Fahrer nicht in der Liste": "Sürücü listede yok"
+ "Fahrer nicht in der Liste": "Sürücü listede yok",
+"GPS-Position": "GPS konumu",
+"Tag": "Gün"
 }

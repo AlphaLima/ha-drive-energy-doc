@@ -309,5 +309,7 @@
  "fällig": "em atraso",
  "überfällig": "vencido",
  "Fahrzeug nicht gefunden": "Veículo não encontrado",
- "Fahrer nicht in der Liste": "O condutor não está na lista"
+ "Fahrer nicht in der Liste": "O condutor não está na lista",
+"GPS-Position": "Posição GPS",
+"Tag": "Dia"
 }

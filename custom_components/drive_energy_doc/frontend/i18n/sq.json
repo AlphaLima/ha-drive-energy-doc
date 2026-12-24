@@ -309,5 +309,7 @@
  "fällig": "i duhur",
  "überfällig": "i vonuar",
  "Fahrzeug nicht gefunden": "Mjeti nuk u gjet",
- "Fahrer nicht in der Liste": "Shoferi nuk është në listë"
+ "Fahrer nicht in der Liste": "Shoferi nuk është në listë",
+"GPS-Position": "Pozicioni GPS",
+"Tag": "Ditë"
 }

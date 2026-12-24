@@ -309,5 +309,7 @@
  "fällig": "venç",
  "überfällig": "endarrerit",
  "Fahrzeug nicht gefunden": "No s'ha trobat el vehicle",
- "Fahrer nicht in der Liste": "El conductor no és a la llista"
+ "Fahrer nicht in der Liste": "El conductor no és a la llista",
+"GPS-Position": "Posició GPS",
+"Tag": "Dia"
 }

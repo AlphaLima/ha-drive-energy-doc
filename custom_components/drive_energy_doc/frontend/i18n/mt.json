@@ -309,5 +309,7 @@
  "fällig": "dovut",
  "überfällig": "skaduta",
  "Fahrzeug nicht gefunden": "Il-vettura ma nstabitx",
- "Fahrer nicht in der Liste": "Is-sewwieq mhuwiex fil-lista"
+ "Fahrer nicht in der Liste": "Is-sewwieq mhuwiex fil-lista",
+"GPS-Position": "Pożizzjoni GPS",
+"Tag": "Jum"
 }

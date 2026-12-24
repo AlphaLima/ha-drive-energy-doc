@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0b2 (2026-12-24)
+- Printing the trip log with the chart switched on includes the chart and the summary table above the list.
+- Trip log rows are tinted by driver, in the same colours as the chart; the colour button switches it off.
+- Trip log columns: start location (off by default) and GPS position can be switched on and off in the columns dialog.
+- Trip log statistics: the chart button now shows distance or number of trips per day, week, month or year, split by driver or purpose, with a table below.
+- Trip log: columns can be rearranged by dragging the header and hidden via the columns button, per vehicle; the printout follows the same order.
+- Trip log: the start column is off by default (it repeats the previous destination) and can be switched on in the columns dialog.
+- Trip log on phones: each trip is a compact card (date, time and distance, destination on one line, driver, purpose and odometer below).
+
 ## 0.2.0b1 (2026-12-23)
 - New: trip log (individual trips) under Configure → Logbook: trips are detected from the odometer and the car's position (or, without car sensors, from the driver's phone), with start and destination address, times, odometer readings and distance. After each trip a Companion app or Telegram message with one button per driver asks who drove; the driver can also be changed in the panel. The purpose (private or business) is asked with buttons as well and can be set in the list. New **Trips** view with CSV and print/PDF export, sums per driver and purpose; columns are sortable and the list can be filtered by driver, purpose and month. Service `add_trip` enters a trip by hand.
 - New: logbook notifications are off by default; *ask who drove*, *ask private or business*, the channels (Companion app, Telegram) and a standard purpose are settings, and *Send a test trip* (service `simulate_trip`) tries the questions. Car sensors (tyre pressure, warnings, oil level, inspection, windows/doors) are found automatically from the car's device and can be reported as notes in the logbook; "Inspection due" is added when a service reminder is overdue.

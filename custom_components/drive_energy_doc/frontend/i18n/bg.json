@@ -311,5 +311,7 @@
  "fällig": "дължимо",
  "überfällig": "просрочено",
  "Fahrzeug nicht gefunden": "Превозното средство не е намерено",
- "Fahrer nicht in der Liste": "Шофьорът не е в списъка"
+ "Fahrer nicht in der Liste": "Шофьорът не е в списъка",
+"GPS-Position": "GPS позиция",
+"Tag": "Ден"
 }

@@ -309,5 +309,7 @@
  "fällig": "á gjalddaga",
  "überfällig": "útrunnið",
  "Fahrzeug nicht gefunden": "Ökutæki fannst ekki",
- "Fahrer nicht in der Liste": "Ökumaður er ekki á listanum"
+ "Fahrer nicht in der Liste": "Ökumaður er ekki á listanum",
+"GPS-Position": "GPS-staðsetning",
+"Tag": "Dagur"
 }

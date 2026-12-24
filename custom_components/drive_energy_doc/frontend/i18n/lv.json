@@ -309,5 +309,7 @@
  "fällig": "jāveic",
  "überfällig": "nokavēts",
  "Fahrzeug nicht gefunden": "Transportlīdzeklis nav atrasts",
- "Fahrer nicht in der Liste": "Vadītājs nav sarakstā"
+ "Fahrer nicht in der Liste": "Vadītājs nav sarakstā",
+"GPS-Position": "GPS pozīcija",
+"Tag": "Diena"
 }

@@ -309,5 +309,7 @@
  "fällig": "forfalt",
  "überfällig": "over tiden",
  "Fahrzeug nicht gefunden": "Fant ikke kjøretøyet",
- "Fahrer nicht in der Liste": "Føreren finnes ikke i listen"
+ "Fahrer nicht in der Liste": "Føreren finnes ikke i listen",
+"GPS-Position": "GPS-posisjon",
+"Tag": "Dag"
 }

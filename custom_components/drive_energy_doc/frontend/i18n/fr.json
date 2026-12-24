@@ -309,5 +309,7 @@
  "fällig": "à faire",
  "überfällig": "en retard",
  "Fahrzeug nicht gefunden": "Véhicule introuvable",
- "Fahrer nicht in der Liste": "Le conducteur ne figure pas dans la liste"
+ "Fahrer nicht in der Liste": "Le conducteur ne figure pas dans la liste",
+"GPS-Position": "Position GPS",
+"Tag": "Jour"
 }

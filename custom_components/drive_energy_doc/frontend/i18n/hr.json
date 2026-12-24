@@ -309,5 +309,7 @@
  "fällig": "dospjelo",
  "überfällig": "zakašnjelo",
  "Fahrzeug nicht gefunden": "Vozilo nije pronađeno",
- "Fahrer nicht in der Liste": "Vozač nije na popisu"
+ "Fahrer nicht in der Liste": "Vozač nije na popisu",
+"GPS-Position": "GPS položaj",
+"Tag": "Dan"
 }

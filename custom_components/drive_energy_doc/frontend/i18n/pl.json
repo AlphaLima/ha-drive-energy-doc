@@ -309,5 +309,7 @@
  "fällig": "wymagane",
  "überfällig": "po terminie",
  "Fahrzeug nicht gefunden": "Nie znaleziono pojazdu",
- "Fahrer nicht in der Liste": "Kierowcy nie ma na liście"
+ "Fahrer nicht in der Liste": "Kierowcy nie ma na liście",
+"GPS-Position": "Pozycja GPS",
+"Tag": "Dzień"
 }

@@ -309,5 +309,7 @@
  "fällig": "erääntynyt",
  "überfällig": "myöhässä",
  "Fahrzeug nicht gefunden": "Ajoneuvoa ei löytynyt",
- "Fahrer nicht in der Liste": "Kuljettajaa ei ole luettelossa"
+ "Fahrer nicht in der Liste": "Kuljettajaa ei ole luettelossa",
+"GPS-Position": "GPS-sijainti",
+"Tag": "Päivä"
 }

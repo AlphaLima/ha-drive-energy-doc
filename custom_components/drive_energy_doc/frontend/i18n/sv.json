@@ -309,5 +309,7 @@
  "fällig": "förfallen",
  "überfällig": "försenad",
  "Fahrzeug nicht gefunden": "Fordonet hittades inte",
- "Fahrer nicht in der Liste": "Föraren finns inte i listan"
+ "Fahrer nicht in der Liste": "Föraren finns inte i listan",
+"GPS-Position": "GPS-position",
+"Tag": "Dag"
 }
