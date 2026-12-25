@@ -311,5 +311,7 @@
  "Fahrzeug nicht gefunden": "A jármű nem található",
  "Fahrer nicht in der Liste": "A vezető nincs a listán",
 "GPS-Position": "GPS-pozíció",
-"Tag": "Nap"
+"Tag": "Nap",
+"Fahrtenbuch": "Útnyilvántartás",
+"Tankbuch": "Tankolási napló"
 }

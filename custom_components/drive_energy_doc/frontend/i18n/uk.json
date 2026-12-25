@@ -313,5 +313,7 @@
  "Fahrzeug nicht gefunden": "Автомобіль не знайдено",
  "Fahrer nicht in der Liste": "Водія немає в списку",
 "GPS-Position": "Позиція GPS",
-"Tag": "День"
+"Tag": "День",
+"Fahrtenbuch": "Журнал поїздок",
+"Tankbuch": "Журнал заправок"
 }

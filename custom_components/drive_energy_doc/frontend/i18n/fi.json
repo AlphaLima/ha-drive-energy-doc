@@ -311,5 +311,7 @@
  "Fahrzeug nicht gefunden": "Ajoneuvoa ei löytynyt",
  "Fahrer nicht in der Liste": "Kuljettajaa ei ole luettelossa",
 "GPS-Position": "GPS-sijainti",
-"Tag": "Päivä"
+"Tag": "Päivä",
+"Fahrtenbuch": "Ajopäiväkirja",
+"Tankbuch": "Tankkauspäiväkirja"
 }

@@ -311,5 +311,7 @@
  "Fahrzeug nicht gefunden": "Vehicle not found",
  "Fahrer nicht in der Liste": "Driver is not in the list",
 "GPS-Position": "GPS position",
-"Tag": "Day"
+"Tag": "Day",
+"Fahrtenbuch": "Logbook",
+"Tankbuch": "Fuel log"
 }

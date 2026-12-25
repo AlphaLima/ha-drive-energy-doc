@@ -1332,9 +1332,10 @@ class Vehicle:
         entry["unit"] = {v[0].lower(): v[1] for v in messages.items().values()}.get(item.lower(), "")
         hm = (values or {}).get("time")
         if d:
-            entry["ts"] = entry["ts_start"] = datetime.combine(d, dtime(*hm) if hm else dtime(12, 0), tzinfo=dt_util.DEFAULT_TIME_ZONE).timestamp()
+            self._retime(entry, datetime.combine(d, dtime(*hm) if hm else dtime(12, 0), tzinfo=dt_util.DEFAULT_TIME_ZONE).timestamp())
         if values:
-            self._apply_values(entry, {**values, "odometer": None}, photo)   # Kilometerstand auf dem Beleg ist von Hand getippt und bei Zubehör oft falsch: stattdessen der zuletzt bekannte Stand
+            self._apply_values(entry, {**values, "odometer": None}, photo)
+            await self._locate_entry(entry)   # Kilometerstand auf dem Beleg ist von Hand getippt und bei Zubehör oft falsch: stattdessen der zuletzt bekannte Stand
         elif photo:
             entry["photos"].append(photo)
             entry["receipt"] = True
@@ -1733,6 +1734,8 @@ class Vehicle:
     def _retime(entry: dict, ts: float) -> None:
         """Zeitpunkt eines Eintrags setzen. Ein beim Anlegen vom Sensor gelesener Kilometerstand passt nur zu \"jetzt\": liegt der Zeitpunkt (z. B. Datum vom Beleg) mehr als 3 Stunden davon entfernt, wird er verworfen."""
         entry["ts"] = entry["ts_start"] = ts
+        if entry.get("lat") is not None and not entry.get("pos_source") and abs(ts - entry.get("created", ts)) > 600:
+            entry["lat"] = entry["lon"] = None   # die Position des Autos von jetzt ist nicht die vom Tanken (Beleg erst später geschickt, z. B. auf der Arbeit): lieber leer, die Tankstelle liefert sie
         if entry.get("odometer_source") == "sensor" and abs(ts - entry.get("created", ts)) > 3 * 3600:
             entry["odometer"] = None
             entry["odometer_source"] = None
@@ -1928,6 +1931,7 @@ class Vehicle:
                     entry["odometer"], entry["odometer_source"] = float(rkm), "beleg"
         else:
             self._apply_values(entry, values, photo)
+        await self._locate_entry(entry)
         self._save()
         self._notify_entities()
         warn = "" if receipt.plausible(entry) else "\n" + self.tr("⚠️ Menge × Preis passt nicht zum Betrag, bitte prüfen.")
@@ -1935,6 +1939,19 @@ class Vehicle:
         if chk and not chk["ok"]:
             warn += "\n" + self.tr("⚠️ Verbrauch ungewöhnlich: {0} bei {1} km seit dem letzten Tanken (Durchschnitt {2}), bitte Kilometerstand prüfen.", self._cons_txt(chk["cons"], chk.get("energy")), self._fmt_km(chk["driven"]), self._cons_txt(chk["avg"], chk.get("energy")))
         await self._say(self._summary(entry, self.tr("Beleg übernommen")) + warn)
+
+    async def _locate_entry(self, e: dict) -> None:
+        """Eintrag ohne Position, aber mit Anschrift (Beleg erst später geschickt): die Position der Tankstelle aus einem früheren Eintrag mit derselben Anschrift, sonst über die Anschrift."""
+        try:
+            if e.get("lat") is not None or not e.get("address"):
+                return
+            entries = [x for v in self.hass.data.get(DOMAIN, {}).get("vehicles", {}).values() for x in v.data["entries"]] or self.data["entries"]
+            target = known_position(entries, e, only_if_unambiguous=True) or await receipt.locate_address(self.hass, e["address"])
+            if target is not None:
+                e["lat"], e["lon"] = target
+                e["pos_source"] = "station"
+        except Exception:   # das Übernehmen des Belegs darf daran nie scheitern
+            _LOGGER.debug("Position der Tankstelle nicht ermittelt", exc_info=True)
 
     def _apply_values(self, entry: dict, values: dict, photo: str | None) -> None:
         q, p, t = values.get("quantity"), values.get("unit_price"), values.get("total")

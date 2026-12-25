@@ -311,5 +311,7 @@
  "Fahrzeug nicht gefunden": "Véhicule introuvable",
  "Fahrer nicht in der Liste": "Le conducteur ne figure pas dans la liste",
 "GPS-Position": "Position GPS",
-"Tag": "Jour"
+"Tag": "Jour",
+"Fahrtenbuch": "Carnet de route",
+"Tankbuch": "Carnet de carburant"
 }

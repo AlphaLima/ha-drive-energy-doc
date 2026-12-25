@@ -5,7 +5,7 @@ const FUEL_GRADES = { diesel: "Diesel", diesel_premium: "Diesel Premium", e10: "
 const COLS = ["nr", "date", "start", "end", "lfrom", "lto", "km", "station", "qty", "ctype", "kcar", "kwb", "pavg", "ppk", "price", "total", "cons", "sol", "loss", "receipt", "note", "act"];
 const DEF_HIDE = ["start", "end", "lfrom", "lto", "ctype", "kcar", "kwb", "pavg", "ppk"];   // Laden von / bis: vorhanden, aber zunächst ausgeblendet
 
-const VERSION = "0.2.0";
+const VERSION = "0.2.1";
 
 class DriveEnergyDocPanel extends HTMLElement {
   set hass(h) {
@@ -1895,6 +1895,7 @@ class DriveEnergyDocPanel extends HTMLElement {
     const g = (la, lo) => !(this._thide || []).includes("gps") && la != null && lo != null ? `<br><small>${Number(la).toFixed(5)}, ${Number(lo).toFixed(5)}</small>` : "";   // Position unter der Anschrift
     // ist das Diagramm eingeschaltet, stehen es und die Summentabelle vor der Fahrtenliste
     const chart = this._agg && this._agg !== "list" && this.shadowRoot ? [...this.shadowRoot.querySelectorAll("#aggv .cbox, table.agg")].map(n => { const c = n.cloneNode(true); c.querySelectorAll(".tip, .xh").forEach(x => x.remove()); return c.outerHTML; }).join("") : "";
+    const stamp = this._stamp((this._tf && this._tf.m) || this._tripMonth({ ts_start: Date.now() / 1000 }));   // Dateiname: der gefilterte Monat, sonst der aktuelle
     const order = this._tripCols(), dist = x => this._fmt(this._dk(v, x), 0);
     const odoHead = k => `<th class="n">${this.T("Kilometerstand")} ${this.T(k)}</th>`;
     const heads = { date: `<th>${this.T("Datum")}</th>`, time: `<th>${this.T("Zeit")}</th>`, driver: `<th>${this.T("Fahrer")}</th>`, purpose: `<th>${this.T("Zweck")}</th>`, start: `<th>${this.T("Start")}</th>`, end: `<th>${this.T("Ziel")}</th>`, odo: odoHead("Start") + odoHead("Ziel"), km: `<th class="n">${this.T("Strecke")} (${this._dl(v)})</th>` };
@@ -1917,14 +1918,16 @@ class DriveEnergyDocPanel extends HTMLElement {
     const width = k => k === "odo" ? 2 : 1, before = order.slice(0, order.indexOf("km")).reduce((a, k) => a + width(k), 0), after = order.slice(order.indexOf("km") + 1).reduce((a, k) => a + width(k), 0);
     const total = `<td class="n">${km(tr.reduce((a, x) => a + x.km, 0))}</td>`;
     const ftr = !order.includes("km") ? `<td colspan="${order.reduce((a, k) => a + width(k), 0)}">${this.T("Summe")}: ${km(tr.reduce((a, x) => a + x.km, 0))}</td>` : before ? `<td colspan="${before}">${this.T("Summe")}</td>${total}${"<td></td>".repeat(after)}` : `${total}${after ? `<td colspan="${after}">${this.T("Summe")}</td>` : ""}`;
-    const html = `<!doctype html><meta charset="utf-8"><title>${e(this.T("Fahrten"))} ${e(v.name)}${v.plate ? " " + e(v.plate) : ""}</title><style>
+    const html = `<!doctype html><meta charset="utf-8"><title>${e(this.T("Fahrtenbuch"))} ${e(v.name)}${v.plate ? " " + e(v.plate) : ""} ${stamp}</title><style>
       @page{size:A4 ${orient};margin:${orient === "portrait" ? "10mm" : "12mm"}}body{font:${orient === "portrait" ? "9.5px" : "11px"}/1.35 Arial,sans-serif;color:#000}h1{font-size:16px;margin:0 0 4px}.sub{color:#555;margin-bottom:8px}
       table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #bbb;padding:3px 5px;text-align:left;vertical-align:top}th{border-bottom:2px solid #000}.n,.d{white-space:nowrap}.n{text-align:right}tfoot td{font-weight:bold;border-top:2px solid #000}tr{-webkit-print-color-adjust:exact;print-color-adjust:exact}.cbox{margin:6px 0 12px;break-inside:avoid}.cbox .ttl{font-weight:bold;margin-bottom:2px}.cbox .lg{display:flex;gap:14px;margin-bottom:2px}.cbox .lg i{display:inline-block;width:14px;height:3px;margin-right:5px;vertical-align:middle}.chart{width:100%;max-height:80mm;display:block;font-size:11px}.chart .ax{fill:#555}.chart .gl{stroke:#ccc;stroke-width:1}.chart .ln{fill:none;stroke-width:2}.chart .dt{stroke:#fff;stroke-width:2}table.agg{margin-bottom:12px}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}${this._clr ? "" : "svg,.lg{filter:grayscale(1)}"}</style>
-      <h1>${e(this.T("Fahrten"))}</h1><div class="sub">${e(v.name)}${v.plate ? " · " + e(v.plate) : ""}</div>
+      <h1>${e(this.T("Fahrtenbuch"))}</h1><div class="sub">${e(v.name)}${v.plate ? " · " + e(v.plate) : ""}</div>
       ${chart}<table><thead><tr>${order.map(c => heads[c]).join("")}</tr></thead><tbody>${rows}</tbody><tfoot><tr>${ftr}</tr></tfoot></table>`;
     if (this._printOnlyHtml) return html;   // Testhilfe
     return this._printHtml(html);
   }
+
+  _stamp(ym) { return ym.slice(5) + "_" + ym.slice(0, 4); }   // „2026-12“ → „12_2026“ für den PDF-Dateinamen
 
   _printHtml(html) {
     const f = document.createElement("iframe");
@@ -1934,6 +1937,10 @@ class DriveEnergyDocPanel extends HTMLElement {
     f.onload = () => {
       const imgs = [...f.contentDocument.images];
       Promise.all(imgs.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))).then(() => {
+        // der Browser nimmt als PDF-Dateinamen meist den Titel der ganzen Seite: für die Dauer des Drucks den Titel des Ausdrucks setzen
+        const old = document.title, title = f.contentDocument.title;
+        const back = () => { if (document.title === title) document.title = old; };
+        if (title) { document.title = title; f.contentWindow.addEventListener("afterprint", back, { once: true }); setTimeout(back, 60000); }
         f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 60000);
       });
     };
@@ -1956,7 +1963,7 @@ class DriveEnergyDocPanel extends HTMLElement {
     const statMode = this._agg && this._agg !== "list" ? this._agg : null;
     const stat = statMode ? [...this.shadowRoot.querySelectorAll("#aggv .cbox, #lossv .cbox, table.agg")].map(n => { const c = n.cloneNode(true); c.querySelectorAll(".tip, .xh").forEach(x => x.remove()); return c.outerHTML; }).join("") : "";
     const statTitle = statMode ? this.T("Statistik") + " · " + this.T({ week: "Woche", month: "Monat", year: "Jahr", power: "Verlust nach Leistung" }[statMode] || "") : "";
-    const html = `<!doctype html><meta charset="utf-8"><title>Drive Energy Doc ${e(v.name)}${v.plate ? " " + e(v.plate) : ""}</title><style>
+    const html = `<!doctype html><meta charset="utf-8"><title>${e(this.T("Tankbuch"))} ${e(v.name)}${v.plate ? " " + e(v.plate) : ""} ${this._stamp(this._tripMonth({ ts_start: Date.now() / 1000 }))}</title><style>
       @page{size:A4 ${orient};margin:${orient === "portrait" ? "10mm" : "12mm"}}body{font:${orient === "portrait" ? "9.5px" : "11px"}/1.35 Arial,sans-serif;color:#000}h1{font-size:16px;margin:0 0 4px}
       table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #bbb;padding:3px 5px;text-align:left;vertical-align:top}
       th{border-bottom:2px solid #000}.n,.d{white-space:nowrap}.n{text-align:right}small{color:#555}
@@ -1970,16 +1977,7 @@ class DriveEnergyDocPanel extends HTMLElement {
       ${stat ? `<h3>${e(statTitle)}</h3>${stat}` : `<table><thead><tr><th class="n">${this.T("Nr.")}</th><th>${this.T("Datum")}</th><th class="n">${this._dl(v)}</th><th>${this.T("Tankstelle")}</th><th class="n">${this.T("Menge")}</th><th class="n">${this._sym}/${u}</th><th class="n">${this.T("Betrag")}</th><th class="n">${this._cl(v, v.unit)}</th><th>${this.T("Notiz")}</th></tr></thead><tbody>${rows}</tbody></table>`}
       ${photos && this._rcp && !stat ? `<h2>${this.T("Belege")}</h2>${photos}` : ""}`;
     if (this._printOnlyHtml) return html;  // Testhilfe
-    const f = document.createElement("iframe");
-    f.style.cssText = "position:fixed;width:0;height:0;border:0";
-    this.shadowRoot.appendChild(f);
-    f.srcdoc = html;
-    f.onload = () => {
-      const imgs = [...f.contentDocument.images];
-      Promise.all(imgs.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))).then(() => {
-        f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 60000);
-      });
-    };
+    return this._printHtml(html);
   }
 
   _form(v, e, pre) {   // pre: Ergebnis von scan_photo (Foto schon abgelegt), z. B. wenn der Beleg nicht lesbar war

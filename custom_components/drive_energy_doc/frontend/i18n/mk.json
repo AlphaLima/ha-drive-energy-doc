@@ -311,5 +311,7 @@
  "Fahrzeug nicht gefunden": "Возилото не е пронајдено",
  "Fahrer nicht in der Liste": "Возачот не е во списокот",
 "GPS-Position": "GPS позиција",
-"Tag": "Ден"
+"Tag": "Ден",
+"Fahrtenbuch": "Патен дневник",
+"Tankbuch": "Дневник за гориво"
 }

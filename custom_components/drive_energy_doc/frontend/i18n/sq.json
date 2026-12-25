@@ -311,5 +311,7 @@
  "Fahrzeug nicht gefunden": "Mjeti nuk u gjet",
  "Fahrer nicht in der Liste": "Shoferi nuk është në listë",
 "GPS-Position": "Pozicioni GPS",
-"Tag": "Ditë"
+"Tag": "Ditë",
+"Fahrtenbuch": "Ditari i udhëtimeve",
+"Tankbuch": "Ditari i karburantit"
 }

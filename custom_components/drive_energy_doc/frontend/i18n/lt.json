@@ -311,5 +311,7 @@
  "Fahrzeug nicht gefunden": "Transporto priemonė nerasta",
  "Fahrer nicht in der Liste": "Vairuotojo nėra sąraše",
 "GPS-Position": "GPS padėtis",
-"Tag": "Diena"
+"Tag": "Diena",
+"Fahrtenbuch": "Kelionių žurnalas",
+"Tankbuch": "Degalų žurnalas"
 }

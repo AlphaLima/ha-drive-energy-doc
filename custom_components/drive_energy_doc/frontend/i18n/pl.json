@@ -311,5 +311,7 @@
  "Fahrzeug nicht gefunden": "Nie znaleziono pojazdu",
  "Fahrer nicht in der Liste": "Kierowcy nie ma na liście",
 "GPS-Position": "Pozycja GPS",
-"Tag": "Dzień"
+"Tag": "Dzień",
+"Fahrtenbuch": "Ewidencja przebiegu",
+"Tankbuch": "Dziennik tankowań"
 }

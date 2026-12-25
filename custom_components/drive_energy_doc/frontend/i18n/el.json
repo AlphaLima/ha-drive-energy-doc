@@ -311,5 +311,7 @@
  "Fahrzeug nicht gefunden": "Το όχημα δεν βρέθηκε",
  "Fahrer nicht in der Liste": "Ο οδηγός δεν βρίσκεται στη λίστα",
 "GPS-Position": "Θέση GPS",
-"Tag": "Ημέρα"
+"Tag": "Ημέρα",
+"Fahrtenbuch": "Βιβλίο διαδρομών",
+"Tankbuch": "Βιβλίο καυσίμων"
 }

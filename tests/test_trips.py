@@ -461,3 +461,31 @@ def test_vehicle_matches_car_names_from_signal(tmp_path, monkeypatch):
     assert sim.v._car_named("Persönlich") is None and sim.v._car_named("") is None
     sim.v._sig = {"Anna": ["this", "this", "this", "other"], "Ben": ["car", "this"]}
     assert sim.v._signal_summary() == {"Anna": "this"}   # Ben: 50 % → keine klare Aussage
+
+
+def test_late_receipt_does_not_take_current_car_position(tmp_path, monkeypatch):
+    import asyncio
+    from test_vehicle_flow import Sim, vehicle
+    sim = Sim(tmp_path, monkeypatch)
+    calls = []
+
+    async def fake_locate(hass, address):
+        calls.append(address)
+        return (51.9, 6.9)
+
+    monkeypatch.setattr(vehicle.receipt, "locate_address", fake_locate)
+    known = {"id": "k", "ts": 1.0, "created": 1.0, "lat": 51.5, "lon": 6.0, "address": "Teststr. 1, 12345 Musterstadt"}
+    sim.v.data["entries"] = [known]
+    e = sim.v._new_manual_entry()
+    e["lat"], e["lon"] = 51.7, 6.3   # das Auto steht inzwischen auf der Arbeit
+    sim.v._retime(e, e["created"] - 45 * 60)   # Beleg über 40 Minuten später geschickt
+    assert e["lat"] is None
+    e["address"] = "Teststr. 1, 12345 Musterstadt"
+    asyncio.run(sim.v._locate_entry(e))
+    assert (e["lat"], e["lon"]) == (51.5, 6.0) and e["pos_source"] == "station" and not calls   # aus dem früheren Eintrag derselben Tankstelle
+    e2 = sim.v._new_manual_entry()
+    sim.v._retime(e2, e2["created"] - 60)   # kurz danach: Position des Autos bleibt
+    assert e2["lat"] == (sim.v._pos[0] if sim.v._pos else None)
+    e3 = {**e, "id": "z", "lat": None, "lon": None, "pos_source": None, "address": "Andere Str. 9, 54321 Beispielort"}
+    asyncio.run(sim.v._locate_entry(e3))
+    assert (e3["lat"], e3["lon"]) == (51.9, 6.9) and calls == ["Andere Str. 9, 54321 Beispielort"]

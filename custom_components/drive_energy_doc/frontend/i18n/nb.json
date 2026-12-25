@@ -311,5 +311,7 @@
  "Fahrzeug nicht gefunden": "Fant ikke kjøretøyet",
  "Fahrer nicht in der Liste": "Føreren finnes ikke i listen",
 "GPS-Position": "GPS-posisjon",
-"Tag": "Dag"
+"Tag": "Dag",
+"Fahrtenbuch": "Kjørebok",
+"Tankbuch": "Drivstoffbok"
 }

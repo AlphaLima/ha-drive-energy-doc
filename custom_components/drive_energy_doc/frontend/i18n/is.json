@@ -311,5 +311,7 @@
  "Fahrzeug nicht gefunden": "Ökutæki fannst ekki",
  "Fahrer nicht in der Liste": "Ökumaður er ekki á listanum",
 "GPS-Position": "GPS-staðsetning",
-"Tag": "Dagur"
+"Tag": "Dagur",
+"Fahrtenbuch": "Akstursdagbók",
+"Tankbuch": "Eldsneytisdagbók"
 }

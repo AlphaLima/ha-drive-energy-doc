@@ -311,5 +311,7 @@
  "Fahrzeug nicht gefunden": "Araç bulunamadı",
  "Fahrer nicht in der Liste": "Sürücü listede yok",
 "GPS-Position": "GPS konumu",
-"Tag": "Gün"
+"Tag": "Gün",
+"Fahrtenbuch": "Seyir defteri",
+"Tankbuch": "Yakıt defteri"
 }

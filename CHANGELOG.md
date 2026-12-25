@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 (2026-12-25)
+- Fixed: an entry made from a receipt that is sent much later (for example from work) no longer takes the car's current position. The position of the station is used instead: from an earlier entry with the same address, otherwise by searching the address.
+- Changed: the PDF file name of the printout is the title of the printout (logbook or fuel log, vehicle, plate, month), the title is shown as “Logbook” / “Fuel log”.
+
 ## 0.2.0 (2026-12-24)
 Stable release with everything from 0.1.92b1, 0.2.0b1 and 0.2.0b2. A Home Assistant restart is needed after the update.
 

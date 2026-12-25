@@ -311,5 +311,7 @@
  "Fahrzeug nicht gefunden": "No s'ha trobat el vehicle",
  "Fahrer nicht in der Liste": "El conductor no és a la llista",
 "GPS-Position": "Posició GPS",
-"Tag": "Dia"
+"Tag": "Dia",
+"Fahrtenbuch": "Llibre de ruta",
+"Tankbuch": "Llibre de repostatges"
 }
