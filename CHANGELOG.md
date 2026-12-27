@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.2b1 (2026-12-27)
+- The list shows the number of photos as a small badge on the thumbnail when an entry has more than one.
+
 ## 0.2.1 (2026-12-25)
 - Fixed: an entry made from a receipt that is sent much later (for example from work) no longer takes the car's current position. The position of the station is used instead: from an earlier entry with the same address, otherwise by searching the address.
 - Changed: the PDF file name of the printout is the title of the printout (logbook or fuel log, vehicle, plate, month), the title is shown as “Logbook” / “Fuel log”.
