@@ -2672,7 +2672,9 @@ class Vehicle:
     _STATE_WORDS = {"pending": "steht an", "due": "fällig", "overdue": "überfällig", "required": "fällig"}
 
     def problems(self) -> list[dict[str, str]]:
-        """Hinweise für die Zeile im Panelkopf: ``k`` = ``warn`` (Warnung des Autos) oder ``info`` (Service, Inspektion, offene Fenster/Türen; freundlich formuliert)."""
+        """Hinweise für die Zeile im Panelkopf: ``k`` = ``warn`` (Warnung des Autos) oder ``info`` (fälliger Service, Inspektion; freundlich formuliert).
+        Nicht angezeigt (die Hersteller-App zeigt sie auch nicht, die Cloud-Werte sind oft veraltet oder technisch): offene Fenster/Türen (das steht nur als Zeile im Fahrtenbuch nach der Fahrt),
+        der Fehlerspeicher-Zähler und Service-Meldungen, die erst „anstehen“ (noch nicht fällig sind)."""
         out: list[dict[str, str]] = []
         names = [(self.hass.states.get(e).attributes.get("friendly_name") or e) if self.hass.states.get(e) else e for e in self.o.get(CONF_TRIP_ALERTS) or []]
         pre = os.path.commonprefix(names) if len(names) > 1 else ""
@@ -2685,11 +2687,12 @@ class Vehicle:
             name = (full[len(pre):] or full).strip()
             low = (eid + " " + full).lower()
             if self._is_opening(eid, st):
-                if st.state.strip().lower() in self._OPEN:
-                    out.append({"k": "info", "t": f"{name} ({self.tr('offen')})"})
-            elif self._is_problem(eid, st.state):
+                continue
+            if self._is_problem(eid, st.state):
                 state = st.state.strip()
                 info = any(w in low for w in self._INFO_WORDS)
+                if any(w in low for w in ("memory", "speicher")) or (info and state.lower() == "pending"):
+                    continue
                 word = self._STATE_WORDS.get(state.lower())
                 text = name if eid.startswith("binary_sensor.") else f"{name}: {self.tr(word) if word else state}"
                 out.append({"k": "info" if info else "warn", "t": text})

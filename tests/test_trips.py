@@ -430,13 +430,18 @@ def test_problems_line_for_panel_header(tmp_path, monkeypatch):
     sim.v.o.update({const.CONF_TRIP_ALERTS: list(sts)})
     monkeypatch.setattr(sim.hass.states, "get", lambda eid: sts.get(eid), raising=False)
     p = sim.v.problems()
-    assert [(x["k"], x["t"]) for x in p] == [("info", "Windows (offen)"), ("warn", "Warning lights: 2"), ("warn", "Tire pressure")], p
+    assert [(x["k"], x["t"]) for x in p] == [("warn", "Warning lights: 2"), ("warn", "Tire pressure")], p   # offene Fenster stehen nicht im Kopf
     sim.v.data["service"] = {"odometer": 0.0, "interval": 1.0, "ts": 0}
     monkeypatch.setattr(vehicle.Vehicle, "current_km", lambda self: 50.0)
     assert sim.v.problems()[-1] == {"k": "info", "t": "Inspektion fällig"}
     sts["sensor.car_service_oil"] = NS(state="PENDING", attributes={"friendly_name": "Audi Service oil"})
     sim.v.o.update({const.CONF_TRIP_ALERTS: list(sts)})
-    assert {"k": "info", "t": "Service oil: steht an"} in sim.v.problems()   # Service freundlich und als Info
+    assert not any("oil" in x["t"].lower() for x in sim.v.problems())   # „steht an“ ist noch keine Meldung
+    sts["sensor.car_service_oil"] = NS(state="OVERDUE", attributes={"friendly_name": "Audi Service oil"})
+    assert {"k": "info", "t": "Service oil: überfällig"} in sim.v.problems()   # fälliger Service freundlich und als Info
+    sts["sensor.car_fault_memory"] = NS(state="32", attributes={"friendly_name": "Audi Fault memory"})
+    sim.v.o.update({const.CONF_TRIP_ALERTS: list(sts)})
+    assert not any("memory" in x["t"].lower() for x in sim.v.problems())   # Fehlerspeicher-Zähler ist technisch
 
 
 def test_infer_driver_from_in_car_signals():

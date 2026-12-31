@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2 (2026-12-31)
+- The list shows the number of photos as a small badge on the thumbnail when an entry has more than one (white number).
+- Changed: the line of notes in the panel header no longer shows open windows or doors (the logbook still notes them after a trip), the fault memory counter, or service items that are only “pending”. Many cars report these values late or technically, and the manufacturer's app does not show them. Warnings of the car and due or overdue service are still shown.
+
 ## 0.2.2b1 (2026-12-27)
 - The list shows the number of photos as a small badge on the thumbnail when an entry has more than one.
 

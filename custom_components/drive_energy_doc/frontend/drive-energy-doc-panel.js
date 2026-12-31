@@ -5,7 +5,7 @@ const FUEL_GRADES = { diesel: "Diesel", diesel_premium: "Diesel Premium", e10: "
 const COLS = ["nr", "date", "start", "end", "lfrom", "lto", "km", "station", "qty", "ctype", "kcar", "kwb", "pavg", "ppk", "price", "total", "cons", "sol", "loss", "receipt", "note", "act"];
 const DEF_HIDE = ["start", "end", "lfrom", "lto", "ctype", "kcar", "kwb", "pavg", "ppk"];   // Laden von / bis: vorhanden, aber zunächst ausgeblendet
 
-const VERSION = "0.2.2b1";
+const VERSION = "0.2.2";
 
 class DriveEnergyDocPanel extends HTMLElement {
   set hass(h) {
@@ -1074,7 +1074,7 @@ class DriveEnergyDocPanel extends HTMLElement {
       .tag{display:inline-block;padding:0 7px;border-radius:9px;background:#0ea5e9;color:#fff;font-size:11px;vertical-align:middle;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-sizing:border-box}
       .gps{font-size:10px;opacity:.85}.gps a{color:inherit}
       .thumb{height:28px;width:28px;object-fit:cover;border-radius:4px;margin-right:3px;vertical-align:middle;cursor:pointer}
-      .phw{position:relative;display:inline-block;margin-right:4px}.phn{position:absolute;right:-3px;bottom:-4px;min-width:14px;padding:0 3px;box-sizing:border-box;border-radius:7px;background:var(--primary-color);color:var(--text-primary-color,#fff);font-size:10px;line-height:14px;text-align:center;pointer-events:none}
+      .phw{position:relative;display:inline-block;margin-right:4px}.phc{position:absolute;right:-3px;bottom:-4px;min-width:14px;padding:0 3px;box-sizing:border-box;border-radius:7px;background:var(--primary-color);color:#fff;font-size:10px;line-height:14px;text-align:center;pointer-events:none}
       .no{color:var(--secondary-text-color);display:inline-flex;vertical-align:middle}
       .lb{position:fixed;inset:0;background:#000d;display:flex;align-items:center;justify-content:center;z-index:99}
       .lb img{max-width:92vw;max-height:92vh}
@@ -1284,7 +1284,7 @@ class DriveEnergyDocPanel extends HTMLElement {
         price: `<td class="n">${this._fmt(e.kind === "extra" ? e.unit_price : this._pp(v, e.unit_price, v.phev && e.energy === "electric" ? "kWh" : v.unit), 3)}${this._warn(e, "price", v)}<div class="src">${this._esc(this.T(e.price_source || ""))}</div></td>`,
         total: `<td class="n">${this._fmt(e.total)}${this._u(this._sym)}${this._warn(e, "total", v)}</td>`,
         cons: `<td class="n">${e.adblue_100km != null ? this._fmt(this._vl(v, this._p100(v, e.adblue_100km), "l"), 2) + `<div class="src">AdBlue ${this._ql(v, "l")}</div>` : e.consumption != null ? this._fmt(this._cn(v, e.consumption, e.energy === "electric" || v.energy === "electric" ? "kWh" : v.unit)) + (v.phev ? `<div class="src">${this._cl(v, e.energy === "electric" ? "kWh" : v.unit)}</div>` : "") : "–"}${this._warn(e, "cons", v)}</td>`,
-        receipt: (() => { const ph = e.photo_urls || [], im = (p, k) => `<img class="${k}" src="${p}" data-p="${p}" data-entry="${e.id}" data-name="${this._esc((e.photos || [])[ph.indexOf(p)] || "")}"${ph.length > 1 && k === "thumb" ? ` data-multi="${e.id}"` : ""} alt="${ph.indexOf(p) === 0 && e.receipt ? this.T("Beleg") : this.T("Zusatzfoto")}">`; return `<td>${ph.length > 1 ? `<span class="phw">${im(ph[0], "thumb")}<span class="phn">${ph.length}</span></span>` : ph.length ? im(ph[0], "thumb") : ""}${e.receipt || e.quantity_source === "wallbox" ? "" : `<span class="no" title="${this.T("Beleg fehlt")}">${this._ico("warn")}</span>`}</td>`; })(),
+        receipt: (() => { const ph = e.photo_urls || [], im = (p, k) => `<img class="${k}" src="${p}" data-p="${p}" data-entry="${e.id}" data-name="${this._esc((e.photos || [])[ph.indexOf(p)] || "")}"${ph.length > 1 && k === "thumb" ? ` data-multi="${e.id}"` : ""} alt="${ph.indexOf(p) === 0 && e.receipt ? this.T("Beleg") : this.T("Zusatzfoto")}">`; return `<td>${ph.length > 1 ? `<span class="phw">${im(ph[0], "thumb")}<span class="phc">${ph.length}</span></span>` : ph.length ? im(ph[0], "thumb") : ""}${e.receipt || e.quantity_source === "wallbox" ? "" : `<span class="no" title="${this.T("Beleg fehlt")}">${this._ico("warn")}</span>`}</td>`; })(),
         start: `<td>${e.ts_start && e.kind !== "extra" ? this._dt(e.ts_start, e.ts) : ""}</td>`,
         end: `<td>${e.ts_start && e.kind !== "extra" ? this._dt(e.ts, e.ts) : ""}</td>`,
         lfrom: `<td class="n">${e.level_from != null && e.kind !== "extra" ? Math.round(e.level_from) + this._u("%") : ""}</td>`,
