@@ -494,3 +494,18 @@ def test_late_receipt_does_not_take_current_car_position(tmp_path, monkeypatch):
     e3 = {**e, "id": "z", "lat": None, "lon": None, "pos_source": None, "address": "Andere Str. 9, 54321 Beispielort"}
     asyncio.run(sim.v._locate_entry(e3))
     assert (e3["lat"], e3["lon"]) == (51.9, 6.9) and calls == ["Andere Str. 9, 54321 Beispielort"]
+
+
+def test_charge_continues_only_when_it_is_the_same_charge():
+    charge = importlib.import_module("ded_flow.charge")
+    a = {"id": "a", "ts": 1000.0, "ts_start": 400.0, "level_from": 20.0, "level_to": 30.0, "odometer": 100.0, "quantity": 7.7, "total": 2.16}
+    b = {"id": "b", "ts": 1900.0, "ts_start": 1300.0, "level_from": 30.0, "level_to": 40.0, "odometer": 100.0, "quantity": 7.7, "total": 2.16}
+    assert charge.continues(a, b, 20.0)                       # Säule meldet alle paar Minuten, Auto stand still
+    assert charge.continues(a, {**b, "odometer": None, "lat": None}, None)
+    assert not charge.continues(a, {**b, "ts_start": a["ts"] + 3 * 3600})   # lange Pause: neue Ladung
+    assert not charge.continues(a, {**b, "level_from": 55.0})               # Ladestand dazwischen gefallen: gefahren oder entladen
+    assert not charge.continues(a, {**b, "odometer": 140.0})                # gefahren
+    assert not charge.continues(a, b, 2500.0)                              # anderer Ort
+    assert not charge.continues({**a, "kind": "extra"}, b)
+    m = charge.merge(a, b)
+    assert m["level_from"] == 20.0 and m["level_to"] == 40.0 and m["quantity"] == 15.4 and m["total"] == 4.32

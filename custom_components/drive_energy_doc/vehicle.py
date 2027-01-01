@@ -494,6 +494,13 @@ class Vehicle:
                     self._end_wb_run()
         if plugged is False:
             self._end_wb_run()   # abgesteckt: die nächste Lieferung ist eine neue Ladung, auch wenn sie gleich folgt
+            now = time.time()
+            if getattr(self, "_unplug_since", None) is None:
+                self._unplug_since = now
+            elif now - self._unplug_since >= 60:
+                self._unplug_ts = now   # wirklich abgesteckt (nicht nur ein kurzes Flackern des Sensors)
+        else:
+            self._unplug_since = None
         if not finished:
             self._notify_entities()
             if self.live() and time.time() - getattr(self, "_live_ts", 0) >= 60:
@@ -1078,9 +1085,14 @@ class Vehicle:
                 entry["odometer"], entry["odometer_source"] = float(od["km"]), "foto"
             if od.get("photo"):
                 entry["photos"].append(od["photo"])
+        prev = self._charge_before(entry, el) if kind == "electric" else None
         self.data["entries"].append(entry)
         self.data["pending_el" if el else "pending"] = None
         self._save()
+        if prev is not None and await self.merge_entries(prev["id"], entry["id"]):   # Fortsetzung derselben Ladung (z. B. Schnelllader, Ladestand nur alle paar Minuten): ein Eintrag
+            if self.last_entry_id == entry["id"]:
+                self.last_entry_id = prev["id"]
+            return
         self._notify_entities()
         self.hass.bus.async_fire(f"{DOMAIN}_refuel", {"vehicle": self.name, "entry": entry})
         if entry.get("quantity_source") == "wallbox":   # Heimladung: Menge von der eigenen Wallbox, es gibt keinen Beleg – nur kurz im Panel melden, keine Beleg-Bitte
@@ -2274,6 +2286,20 @@ class Vehicle:
         self._save()
         self._notify_entities()
         return {"added": added, "skipped": skipped, "updated": updated}
+
+    def _charge_before(self, entry: dict, el: bool) -> dict | None:
+        """Die Ladung davor, wenn ``entry`` nur deren Fortsetzung ist (siehe ``charge.continues``)."""
+        cands = [e for e in self.data["entries"] if e is not entry and e.get("kind") != "extra" and e["ts"] <= entry["ts"] and (e.get("energy") == "electric") == bool(el)]
+        prev = max(cands, key=lambda e: e["ts"], default=None)
+        if prev is None:
+            return None
+        unplug = getattr(self, "_unplug_ts", None)
+        if unplug is not None and prev["ts"] - 60 <= unplug <= entry.get("ts_start", entry["ts"]) + 60:
+            return None   # dazwischen war der Stecker ab: eine neue Ladung
+        d = None
+        if None not in (prev.get("lat"), prev.get("lon"), entry.get("lat"), entry.get("lon")):
+            d = haversine_m(prev["lat"], prev["lon"], entry["lat"], entry["lon"])
+        return prev if charge.continues(prev, entry, d) else None
 
     async def merge_entries(self, entry_id: str, other_id: str) -> bool:
         """Zwei Einträge derselben Ladung zusammenführen; die Ladekurven werden aneinandergehängt, der spätere Eintrag entfällt."""

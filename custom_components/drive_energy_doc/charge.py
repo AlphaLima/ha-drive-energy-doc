@@ -107,6 +107,31 @@ def avg_power_kw(qty_kwh: float | None, start_ts: float | None, end_ts: float | 
     return qty_kwh / (minutes / 60)
 
 
+CONTINUE_GAP_S = 1800      # eine neue Ladung, die so kurz nach dem Ende der vorigen beginnt, kann deren Fortsetzung sein
+CONTINUE_LEVEL_PCT = 2.0   # und beginnt beim Ladestand, bei dem die vorige endete
+CONTINUE_KM = 0.5
+CONTINUE_M = 300
+
+
+def continues(prev: dict | None, new: dict, move_m: float | None = None) -> bool:
+    """Ist ``new`` nur die Fortsetzung der Ladung ``prev`` (Säule meldet den Ladestand nur alle paar Minuten, das Auto stand dazwischen still)?
+
+    Ja, wenn beide Ladungen sind, ``new`` höchstens 30 Minuten nach dem Ende von ``prev`` beginnt, bei (fast) demselben Ladestand anfängt, wie ``prev`` endete,
+    und Kilometerstand und Ort (soweit bekannt) gleich geblieben sind. ``move_m`` ist der Abstand der beiden Orte in Metern, wenn beide bekannt sind."""
+    if not prev or "extra" in (prev.get("kind"), new.get("kind")):
+        return False
+    gap = new.get("ts_start", new["ts"]) - prev["ts"]
+    if not -60 <= gap <= CONTINUE_GAP_S:
+        return False
+    a, b = prev.get("level_to"), new.get("level_from")
+    if a is None or b is None or abs(b - a) > CONTINUE_LEVEL_PCT:
+        return False
+    oa, ob = prev.get("odometer"), new.get("odometer")
+    if oa is not None and ob is not None and abs(ob - oa) > CONTINUE_KM:
+        return False
+    return move_m is None or move_m <= CONTINUE_M
+
+
 def merge(a: dict, b: dict) -> dict:
     """Zwei Einträge derselben Ladung zu einem zusammenführen (z. B. Ladeziel erreicht und danach erhöht, Ladung dazwischen abgeschlossen).
 

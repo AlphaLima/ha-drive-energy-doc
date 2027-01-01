@@ -249,3 +249,31 @@ def test_fuel_stop_without_price_source_is_saved(tmp_path, monkeypatch):
     sim.hass.tasks.append(sim.v._finish(done))
     sim._drain()
     assert len(sim.entries) == 1 and sim.entries[0]["odometer"] == 16648 and sim.entries[0]["unit_price"] is None
+
+
+def test_flickering_plug_sensor_does_not_split_one_charge(tmp_path, monkeypatch):
+    """Öffentliche Säule: der Stecker-Sensor meldet mitten in der Ladung kurz „abgesteckt“ (Issue 7): trotzdem ein Eintrag."""
+    sim = Sim(tmp_path, monkeypatch)
+    sim.run(60, plug="charging", w=3400)
+    sim.run(5 * 60)
+    sim.run(60, soc=sim.soc + 3)
+    sim.run(3 * 60)
+    sim.run(15, plug="no car")        # Flackern
+    sim.run(60, plug="charging")
+    assert len(sim.entries) == 1      # die erste Teilladung ist abgeschlossen
+    sim.run(5 * 60)
+    sim.run(60, soc=sim.soc + 3)
+    sim.unplug()
+    assert len(sim.entries) == 1, sim.entries
+    e = sim.entries[0]
+    assert (e["level_from"], e["level_to"]) == (69, 75)
+
+
+def test_real_unplug_keeps_two_charges_apart(tmp_path, monkeypatch):
+    sim = Sim(tmp_path, monkeypatch)
+    sim.charge([6, 6, 6])
+    sim.unplug()
+    sim.run(3 * 60)
+    sim.charge([6, 6, 6])
+    sim.unplug()
+    assert len(sim.entries) == 2

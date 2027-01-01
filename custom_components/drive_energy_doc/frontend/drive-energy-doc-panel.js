@@ -5,7 +5,7 @@ const FUEL_GRADES = { diesel: "Diesel", diesel_premium: "Diesel Premium", e10: "
 const COLS = ["nr", "date", "start", "end", "lfrom", "lto", "km", "station", "qty", "ctype", "kcar", "kwb", "pavg", "ppk", "price", "total", "cons", "sol", "loss", "receipt", "note", "act"];
 const DEF_HIDE = ["start", "end", "lfrom", "lto", "ctype", "kcar", "kwb", "pavg", "ppk"];   // Laden von / bis: vorhanden, aber zunächst ausgeblendet
 
-const VERSION = "0.2.2";
+const VERSION = "0.2.3";
 
 class DriveEnergyDocPanel extends HTMLElement {
   set hass(h) {
@@ -85,7 +85,8 @@ class DriveEnergyDocPanel extends HTMLElement {
     try {
       const data = await this._hass.callWS({ type: "drive_energy_doc/list" });
       const ids = x => (x || []).map(y => y.id).join(",");
-      if (!data.length || ids(data) !== ids(this._data)) { this._load(); return; }   // Fahrzeuge (noch) nicht alle da, z. B. während eines Neustarts: nicht übernehmen, normal laden
+      if (!data.length || ids(data) !== ids(this._data)) { this._load(); return; }
+      this._loadedAt = Date.now();   // Fahrzeuge (noch) nicht alle da, z. B. während eines Neustarts: nicht übernehmen, normal laden
       this._data = data;
       if (this._dlg || this.shadowRoot.querySelector(".busy, .dlg") || !this._liveCtx) return;
       const v = data[this._tab || 0];
@@ -316,9 +317,13 @@ class DriveEnergyDocPanel extends HTMLElement {
     try { if (localStorage.getItem("deAggLab") === "0") this._aggLab = false; } catch (e) { /* ignore */ }
     try { if (localStorage.getItem("deOri") === "landscape") this._ori = "landscape"; } catch (e) { /* ignore */ }
     if (this._tabInit && location.pathname.startsWith("/drive-energy-doc")) this._linkedVehicle();   // wieder eingehängt: Link ?vehicle= beachten
+    if ((this._data || []).length && this._stale()) { this._data = []; this._sig = null; }   // alte Daten mit abgelaufenen Bild-Links nicht zeichnen: unten wird neu geladen
+    if (!this._visCb) { this._visCb = () => { if (!document.hidden && this._hass && (this._data || []).length && this._stale() && !this._dlg) this._load(); }; }
+    document.addEventListener("visibilitychange", this._visCb);   // Tab war im Hintergrund (Timer pausiert): beim Zurückkehren sofort auffrischen
     this._render();
     this._timer = setInterval(() => {   // Rückfall, falls ein Ereignis fehlt: nur solange ein Tank- oder Ladevorgang läuft, und dann nur die laufende Zeile
       if (!(this._data || []).length || this._err) this._load();   // noch keine Fahrzeuge (z. B. nach einem Neustart): ganz laden
+      else if (this._stale() && !this._dlg) this._load();   // die signierten Bild-Links laufen bald ab: neu holen, bevor der Browser sie mit abgelaufener Signatur anfragt (HA wertet das als fehlgeschlagene Anmeldung)
       else if (this._data.some(x => x.summary && (x.summary.live || (x.summary.status && x.summary.status !== "idle")))) this._liveOnly();
     }, 60000);
     if (this._hass && (!(this._data || []).length || this._err)) this._load();   // wieder eingehängt (HA hängt das Panel z. B. beim Neustart um): ohne Fahrzeuge sofort neu laden
@@ -326,10 +331,13 @@ class DriveEnergyDocPanel extends HTMLElement {
   }
   disconnectedCallback() {
     clearInterval(this._timer);
+    if (this._visCb) document.removeEventListener("visibilitychange", this._visCb);
     clearTimeout(this._emptyT);
     if (this._locCb) window.removeEventListener("location-changed", this._locCb);
     if (this._sub) { try { this._sub(); } catch (e) { /* ignore */ } this._sub = null; }
   }
+
+  _stale() { return !this._loadedAt || Date.now() - this._loadedAt > 40 * 60 * 1000; }   // Bild-Links sind 60 Minuten gültig, nach 40 wird neu geladen
 
   async _loadLang() {
     // Oberflächensprache = Sprache des HA-Benutzers; Wörterbuch i18n/<sprache>.json (Schlüssel = deutscher Text), Deutsch braucht keines
@@ -351,6 +359,7 @@ class DriveEnergyDocPanel extends HTMLElement {
   async _load() {
     try {
       const data = await this._hass.callWS({ type: "drive_energy_doc/list" });
+      this._loadedAt = Date.now();   // Alter der signierten Bild-Links (gelten 60 Minuten)
       clearTimeout(this._emptyT);
       if (!data.length) this._emptyT = setTimeout(() => this._load(), 5000);   // direkt nach einem HA-Neustart sind die Fahrzeuge evtl. noch nicht geladen: weiter nachsehen
       if (this._err) { this._err = null; this._sig = null; }
@@ -1408,7 +1417,12 @@ class DriveEnergyDocPanel extends HTMLElement {
       if (x && confirm(this.T("Fahrt vom {0} endgültig löschen?", this._date(x.ts_start)))) { await this._hass.callWS({ type: "drive_energy_doc/delete_trip", vehicle: v.id, trip: x.id }); this._load(); }
       return;
     }
-    if (act === "csv") { window.open(this._trips && v.trips_on ? v.trips_csv_url : v.csv_url, "_blank"); return; }
+    if (act === "csv") {
+      const u = this._trips && v.trips_on ? v.trips_csv_url : v.csv_url;
+      try { const r = await this._hass.callWS({ type: "auth/sign_path", path: String(u).split("?")[0], expires: 60 }); window.open(r.path, "_blank"); }   // der Link aus der Liste kann abgelaufen sein: erst beim Klick frisch signieren
+      catch (err) { window.open(u, "_blank"); }
+      return;
+    }
     if (act === "add") return this._form(v, null);
     if (act === "print") return this._trips && v.trips_on ? this._printTrips(v, this._ori) : this._print(v, this._ori);
     if (act === "plate") return this._openPlate(v);

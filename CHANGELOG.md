@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3 (2027-01-01)
+- Fixed (issue #8): image links (vehicle picture, receipt photos) and the CSV export expired after an hour in a panel that stayed open, Home Assistant counted the requests as failed logins and banned the computer. The panel now reloads its data before the links expire (also when the tab comes back to the foreground) and signs the CSV link only when you click it.
+- Fixed (issue #7): a charge at a public charger whose charge level is reported only every few minutes, or whose plug sensor flickers, was split into many small entries. A new charge that starts within 30 minutes of the previous one at the same charge level, the same odometer reading and the same place, without the plug having been pulled in between, is now merged into the previous entry.
+
 ## 0.2.2 (2026-12-31)
 - The list shows the number of photos as a small badge on the thumbnail when an entry has more than one (white number).
 - Changed: the line of notes in the panel header no longer shows open windows or doors (the logbook still notes them after a trip), the fault memory counter, or service items that are only “pending”. Many cars report these values late or technically, and the manufacturer's app does not show them. Warnings of the car and due or overdue service are still shown.
